@@ -1326,8 +1326,8 @@ for (const slot of document.querySelectorAll('.business-slot')) {
  const POLL_TICK_MS=5000;
  const networks=[
   {name:'TikTok',refreshMs:5000,id:'tt-followers',url:'/api/tiktok',field:'tiktok',account:'elbellocubano7'},
-  {name:'Facebook',refreshMs:10000,id:'fb-followers',url:'/datos/seguidores',fallbackUrl:'/api/facebook',field:'count',account:'elbellocubano'},
-  {name:'Instagram',refreshMs:15000,id:'ig-followers',url:'/api/instagram',field:'count',account:'elbellocubano'},
+  {name:'Facebook',refreshMs:30000,id:'fb-followers',url:'/api/facebook',field:'count',account:'elbellocubano'},
+  {name:'Instagram',refreshMs:30000,id:'ig-followers',url:'/api/instagram',field:'count',account:'elbellocubano'},
   {name:'YouTube',refreshMs:15000,id:'yt-subscribers',url:'/api/youtube',field:'count',account:'UCVvsVVbc0W8KIL1kRkIqWxQ'}
  ];
  const sources=networks.map(item=>({...item,
@@ -1438,7 +1438,7 @@ for (const slot of document.querySelectorAll('.business-slot')) {
  }
  async function fetchCount(s,url){
   const controller=new AbortController();
-  const timeout=setTimeout(()=>controller.abort(),s.fallbackUrl?24000:12000);
+  const timeout=setTimeout(()=>controller.abort(),12000);
   try{
    const response=await fetch(url,{signal:controller.signal,cache:'no-store',headers:{Accept:'application/json'}});
    const data=await response.json();
@@ -1452,11 +1452,6 @@ for (const slot of document.querySelectorAll('.business-slot')) {
    return data;
   }finally{clearTimeout(timeout);}
  }
- async function readCount(s){
-  if(!s.fallbackUrl)return fetchCount(s,s.url);
-  try{return await fetchCount(s,s.url);}
-  catch{return fetchCount(s,s.fallbackUrl);}
- }
  async function update(s){
   if(s.busy||document.hidden)return;
   const now=Date.now();
@@ -1464,7 +1459,7 @@ for (const slot of document.querySelectorAll('.business-slot')) {
   s.lastAttempt=now;
   s.busy=true;
   try{
-   const data=await readCount(s);
+   const data=await fetchCount(s,s.url);
    const value=data[s.field];
    const when=data.updated_at?Date.parse(data.updated_at):NaN;
    const incomingStale=data.source_stale===true;
