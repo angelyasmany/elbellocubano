@@ -73,12 +73,12 @@ async function get(url,format,ms=4500,headers={}){
  }finally{clearTimeout(timer)}
 }
 async function obtain(){
- const id=process.env.FACEBOOK_PAGE_ID;
+ const id=process.env.FACEBOOK_PAGE_ID||'120936420978175';
  const token=process.env.FACEBOOK_PAGE_ACCESS_TOKEN;
  const errors=[];
  if(id&&token){
   try{
-   const u=new URL('https://graph.facebook.com/v25.0/'+encodeURIComponent(id));
+   const u=new URL('https://graph.facebook.com/v26.0/'+encodeURIComponent(id));
    u.searchParams.set('fields','id,followers_count');
    const result=await get(u.href,'json',4500,{Authorization:'Bearer '+token});
    if(String(result.id)!==String(id))throw Error('El ID de Facebook no coincide');
