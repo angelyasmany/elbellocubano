@@ -4,13 +4,12 @@
  const fmt=new Intl.NumberFormat('es-PE');
  const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
  const VALID_FOR=30*24*60*60*1000;
- const REFRESH_MS=150000; // menos peticiones a Vercel que la actualización cada minuto
- const MIN_REFRESH_MS=90000; // no repetir al cambiar de pestaña o recuperar Internet
+ const REFRESH_TICK_MS=30000; // Facebook e Instagram cada 30 s; las otras redes cada 150 s
  const networks=[
-  {name:'TikTok',id:'tt-followers',url:'/api/tiktok',field:'tiktok',account:'elbellocubano7'},
-  {name:'Facebook',id:'fb-followers',url:'/api/facebook',field:'count',account:'elbellocubano'},
-  {name:'Instagram',id:'ig-followers',url:'/api/instagram',field:'count',account:'elbellocubano'},
-  {name:'YouTube',id:'yt-subscribers',url:'/api/youtube',field:'count',account:'UCVvsVVbc0W8KIL1kRkIqWxQ'}
+  {name:'TikTok',refreshMs:150000,id:'tt-followers',url:'/api/tiktok',field:'tiktok',account:'elbellocubano7'},
+  {name:'Facebook',refreshMs:30000,id:'fb-followers',url:'/api/facebook',field:'count',account:'elbellocubano'},
+  {name:'Instagram',refreshMs:30000,id:'ig-followers',url:'/api/instagram',field:'count',account:'elbellocubano'},
+  {name:'YouTube',refreshMs:150000,id:'yt-subscribers',url:'/api/youtube',field:'count',account:'UCVvsVVbc0W8KIL1kRkIqWxQ'}
  ];
  const sources=networks.map(item=>({...item,
   node:document.getElementById(item.id),
@@ -93,7 +92,7 @@
  async function update(s,force=false){
   if(s.busy||document.hidden)return;
   const now=Date.now();
-  if(!force&&s.lastAttempt&&now-s.lastAttempt<MIN_REFRESH_MS)return;
+  if(!force&&s.lastAttempt&&now-s.lastAttempt<s.refreshMs-200)return;
   s.lastAttempt=now;
   s.busy=true;
   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),12000);
@@ -147,7 +146,7 @@
  const show=()=>document.documentElement.classList.add('counters-ready');
  const timeout=setTimeout(show,1800);
  Promise.allSettled(first).then(()=>{clearTimeout(timeout);show();});
- setInterval(()=>sources.forEach(s=>update(s)),REFRESH_MS);
+ setInterval(()=>sources.forEach(s=>update(s)),REFRESH_TICK_MS);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)sources.forEach(s=>update(s));});
  window.addEventListener('online',()=>sources.forEach(s=>update(s)));
 })();
