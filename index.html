@@ -1323,8 +1323,8 @@ for (const slot of document.querySelectorAll('.business-slot')) {
 (()=>{'use strict';
  const fmt=new Intl.NumberFormat('es-PE');
  const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
- const INITIAL_COUNT_MS=2500;
- const FACEBOOK_COUNT_MS=2500;
+ const INITIAL_COUNT_MS=850;
+ const FACEBOOK_COUNT_MS=850;
  const DIGIT_ROLL_MS=2500;
  const FACEBOOK_WAIT_MS=6500;
  const facebookBrowser=/\b(?:FBAN|FBAV|FB_IAB|FB4A|FBIOS)\b/i.test(navigator.userAgent);
@@ -1435,14 +1435,18 @@ for (const slot of document.querySelectorAll('.business-slot')) {
  function display(s){
   label(s);
   if(!valid(s.value)||s.target===s.value)return;
-  // Cada incremento posterior a la primera lectura mueve los dígitos 2,5 s.
+  // La carga inicial es rápida; solo se anima lentamente un aumento posterior.
   if(s.target!==null&&valid(s.shown)){
-   cancelAnimationFrame(s.frame);s.frame=0;
    const previous=s.shown;
-   s.target=s.value;s.shown=s.value;
-   rollNumber(s.node,previous,s.value,DIGIT_ROLL_MS);
-   total(DIGIT_ROLL_MS);
-   revealContactWhenCountFinishes();
+   if(openingReadsFinished&&s.value>previous){
+    cancelAnimationFrame(s.frame);s.frame=0;
+    s.target=s.value;s.shown=s.value;
+    rollNumber(s.node,previous,s.value,DIGIT_ROLL_MS);
+    total(DIGIT_ROLL_MS);
+    revealContactWhenCountFinishes();
+   }else{
+    animateCount(s,INITIAL_COUNT_MS);
+   }
    return;
   }
   if(!facebookBrowser||reduced.matches||document.hidden){

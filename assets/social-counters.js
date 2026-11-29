@@ -37,6 +37,8 @@
  const totalNode=document.getElementById('reach-total');
  const reach=document.getElementById('reach');
  let totalMotion=null,totalShown=null;
+  let openingReadsFinished=false;
+  const NEW_FOLLOWER_MS=2500;
  const valid=v=>Number.isSafeInteger(v)&&v>=0;
  function animate(node,from,to,duration){
   const motion={frame:0,cancel(){if(this.frame)cancelAnimationFrame(this.frame);this.frame=0;}};
@@ -60,7 +62,8 @@
   if(!valid(s.value)||!s.visible)return;
   if(s.shown===s.value&&s.node.textContent!=='—')return;
   s.motion?.cancel();const from=s.shown;s.shown=s.value;
-  s.motion=animate(s.node,from,s.value,from===null?1400:650);
+  const duration=openingReadsFinished&&from!==null&&s.value>from?NEW_FOLLOWER_MS:850;
+   s.motion=animate(s.node,from,s.value,duration);
  }
  function restore(s){
   try{
@@ -87,7 +90,8 @@
   }
   if(totalShown===sum)return;
   totalMotion?.cancel();const old=totalShown;totalShown=sum;
-  totalMotion=animate(totalNode,old,sum,old===null?1400:650);
+  const duration=openingReadsFinished&&old!==null&&sum>old?NEW_FOLLOWER_MS:850;
+   totalMotion=animate(totalNode,old,sum,duration);
  }
  async function update(s,force=false){
   if(s.busy||document.hidden)return;
@@ -143,6 +147,7 @@
  }
  total();
  const first=sources.map(s=>update(s));
+  Promise.allSettled(first).then(()=>{openingReadsFinished=true;});
  const show=()=>document.documentElement.classList.add('counters-ready');
  const timeout=setTimeout(show,1800);
  Promise.allSettled(first).then(()=>{clearTimeout(timeout);show();});
