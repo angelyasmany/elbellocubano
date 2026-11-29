@@ -1,11 +1,5 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "functions": {
-    "api/facebook.js": {
-      "maxDuration": 30,
-      "includeFiles": "node_modules/@sparticuz/chromium/bin/**"
-    }
-  },
   "rewrites": [
     { "source": "/datos/seguidores", "destination": "/api/facebook" },
     { "source": "/api/social-counts", "destination": "/api/facebook" }
