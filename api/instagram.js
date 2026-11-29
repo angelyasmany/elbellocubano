@@ -10,6 +10,31 @@ const RETRY_MS = 30_000;
 const SOURCE_FRESH_MS = 120_000;
 const BACKUP_MAX_MS = 30 * 24 * 60 * 60 * 1000;
 
+const INSTAGRAM_ID = process.env.INSTAGRAM_USER_ID || '17841405500604008';
+const META_CACHE_MS = 30_000;
+
+async function fetchMetaFollowers() {
+  const token = process.env.FACEBOOK_PAGE_ACCESS_TOKEN;
+  if (!token) return null;
+  const url = new URL('https://graph.facebook.com/v26.0/' + encodeURIComponent(INSTAGRAM_ID));
+  url.searchParams.set('fields', 'id,username,followers_count');
+  const response = await fetch(url, {
+    headers: { Accept: 'application/json', Authorization: 'Bearer ' + token },
+    signal: AbortSignal.timeout(4500)
+  });
+  if (!response.ok) throw new Error('Meta no respondió correctamente');
+  const data = await response.json();
+  if (String(data.id) !== String(INSTAGRAM_ID) ||
+      String(data.username || '').toLowerCase() !== HANDLE ||
+      !Number.isSafeInteger(data.followers_count) ||
+      data.followers_count < 0) {
+    throw new Error('Meta no confirmó la cuenta y la cifra');
+  }
+  return { count: data.followers_count, timestamp: Date.now(),
+    stale: false, source: 'Meta Graph API' };
+}
+
+
 let lastReading;
 let nextLookup = 0;
 let pending;
@@ -47,6 +72,16 @@ function isStale(reading) {
 }
 
 async function lookup() {
+  try {
+    const metaReading = await fetchMetaFollowers();
+    if (metaReading) {
+      lastReading = metaReading;
+      nextLookup = Date.now() + META_CACHE_MS;
+      return;
+    }
+  } catch {
+    // Si Meta falla, conservar la alternativa pública y marcar su origen.
+  }
   let reading;
   for (const page of PAGES) {
     try {
@@ -95,7 +130,7 @@ async function handler(req, res) {
   res.setHeader('Cache-Control', stale ? 'no-store' : 'public, max-age=0, s-maxage=4');
   return res.status(200).json({
     consulta_ok: true, platform: 'instagram', cuenta: HANDLE, count: lastReading.count,
-    fuente: 'Livecounts.nl', source_stale: stale, estimated: false,
+    fuente: lastReading.source || 'Livecounts.nl', source_stale: stale, estimated: false,
     updated_at: new Date(lastReading.timestamp).toISOString(),
     queried_at: new Date().toISOString()
   });
