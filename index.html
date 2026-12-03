@@ -520,8 +520,8 @@ body{
 <link rel="stylesheet" href="assets/portada.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kaushan+Script&amp;family=Oleo+Script&amp;display=swap">
-<script>if(new URLSearchParams(location.search).get("fuente")==="oleo")document.documentElement.classList.add("greeting-oleo");</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kaushan+Script&amp;family=Lobster&amp;family=Oleo+Script&amp;display=swap">
+<script>const greetingFont=new URLSearchParams(location.search).get("fuente");if(greetingFont==="oleo"||greetingFont==="lobster")document.documentElement.classList.add("greeting-"+greetingFont);</script>
 <style>
   .intro h1 {
     --greeting-width: min(90%, 485px);
@@ -543,6 +543,7 @@ body{
     text-shadow: 0 1px 3px #1f261a, 0 2px 5px #26241f9c;
   }
   .greeting-oleo .greeting-lettering { font-family: "Oleo Script", "Kaushan Script", cursive; letter-spacing: -.035em; }
+  .greeting-lobster .greeting-lettering { font-family: "Lobster", "Oleo Script", cursive; letter-spacing: -.025em; }
   @media (max-width: 600px) {
     .greeting-lettering { font-size: 8.5cqw; }
   }
