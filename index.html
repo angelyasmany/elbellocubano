@@ -520,8 +520,8 @@ body{
 <link rel="stylesheet" href="assets/portada.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kalam&amp;family=Kaushan+Script&amp;family=Lobster&amp;family=Oleo+Script&amp;display=swap">
-<script>const greetingFont=new URLSearchParams(location.search).get("fuente");if(greetingFont==="oleo"||greetingFont==="lobster"||greetingFont==="kalam")document.documentElement.classList.add("greeting-"+greetingFont);</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kalam&amp;family=Kaushan+Script&amp;family=Lobster&amp;family=Oleo+Script&amp;family=Playfair+Display:ital,wght@1,600&amp;display=swap">
+<script>const greetingFont=new URLSearchParams(location.search).get("fuente");if(greetingFont==="oleo"||greetingFont==="lobster"||greetingFont==="kalam"||greetingFont==="playfair")document.documentElement.classList.add("greeting-"+greetingFont);</script>
 <style>
   .intro h1 {
     --greeting-width: min(90%, 485px);
@@ -544,6 +544,8 @@ body{
   }
   .greeting-oleo .greeting-lettering { font-family: "Oleo Script", "Kaushan Script", cursive; letter-spacing: -.035em; }
   .greeting-lobster .greeting-lettering { font-family: "Lobster", "Oleo Script", cursive; letter-spacing: -.025em; }
+  .greeting-playfair .greeting-lettering { font-family: "Playfair Display", Georgia, serif; font-style: italic; font-weight: 600; letter-spacing: -.035em; font-size: 7.25cqw; }
+  @media (max-width: 600px) { .greeting-playfair .greeting-lettering { font-size: 7.5cqw; } }
   .greeting-kalam .greeting-lettering { font-family: "Kalam", "Segoe Print", cursive; font-weight: 400; letter-spacing: -.025em; font-size: 7.8cqw; }
   @media (max-width: 600px) { .greeting-kalam .greeting-lettering { font-size: 8.1cqw; } }
   @media (max-width: 600px) {
