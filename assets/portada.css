@@ -113,9 +113,9 @@
   min-height: clamp(40px, 5.4cqw, 51px);
   margin-top: auto;
   padding: 4px 6px;
-  background: var(--verde-pastel) !important;
-  border-color: var(--verde-borde);
-  color: var(--verde-texto) !important;
+  background: var(--oliva) !important;
+  border-color: var(--oliva);
+  color: #fff !important;
   font-size: clamp(13px, 1.85cqw, 18px);
   box-shadow: none;
 }
