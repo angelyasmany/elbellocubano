@@ -520,7 +520,8 @@ body{
 <link rel="stylesheet" href="assets/portada.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kaushan+Script&amp;display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kaushan+Script&amp;family=Oleo+Script&amp;display=swap">
+<script>if(new URLSearchParams(location.search).get("fuente")==="oleo")document.documentElement.classList.add("greeting-oleo");</script>
 <style>
   .intro h1 {
     --greeting-width: min(90%, 485px);
@@ -532,7 +533,7 @@ body{
     width: var(--greeting-width);
     aspect-ratio: 476 / 111;
     font-family: "Kaushan Script", "Segoe Script", "Brush Script MT", cursive;
-    font-size: 7.2cqw;
+    font-size: 8cqw;
     font-style: normal;
     font-weight: 400;
     line-height: 1;
@@ -541,8 +542,9 @@ body{
     color: #fff8e9;
     text-shadow: 0 1px 3px #1f261a, 0 2px 5px #26241f9c;
   }
+  .greeting-oleo .greeting-lettering { font-family: "Oleo Script", "Kaushan Script", cursive; letter-spacing: -.035em; }
   @media (max-width: 600px) {
-    .greeting-lettering { font-size: 7.7cqw; }
+    .greeting-lettering { font-size: 8.5cqw; }
   }
   .community-menu summary { color: #233f23; }
   .community-menu summary:hover, .community-menu[open] summary { opacity: 1; }
