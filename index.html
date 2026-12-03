@@ -546,6 +546,8 @@ body{
   .greeting-lobster .greeting-lettering { font-family: "Lobster", "Oleo Script", cursive; letter-spacing: -.025em; }
   .greeting-archivo .greeting-lettering { font-family: "Archivo", Arial, Helvetica, sans-serif; font-style: normal; font-weight: 800; letter-spacing: -.035em; font-size: 6.6cqw; }
   .greeting-archivo .hero .intro { top: 5.4cqw; }
+  /* Acercar exclusivamente el saludo al contacto, sin alterar el flujo. */
+  .greeting-archivo .greeting-lettering { transform: translateY(clamp(4px, 1.5cqw, 14px)); }
   .greeting-archivo .hero-contact-group { margin-top: -.8cqw; }
   @media (max-width: 600px) {
     .greeting-archivo .greeting-lettering { font-size: 6.8cqw; }
