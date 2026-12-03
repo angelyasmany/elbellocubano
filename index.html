@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 
-<html lang="es">
+<html lang="es" class="greeting-archivo">
 <head>
 <!-- Google Analytics 4 -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-74TMP500Q3"></script>
@@ -520,7 +520,7 @@ body{
 <link rel="stylesheet" href="assets/portada.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kaushan+Script&amp;display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@800&amp;display=swap">
 <style>
   .intro h1 {
     --greeting-width: min(90%, 485px);
@@ -540,6 +540,15 @@ body{
     white-space: nowrap;
     color: #fff8e9;
     text-shadow: 0 1px 3px #1f261a, 0 2px 5px #26241f9c;
+  }
+  .greeting-archivo .greeting-lettering { font-family: "Archivo", Arial, Helvetica, sans-serif; font-style: normal; font-weight: 800; letter-spacing: -.035em; font-size: 6.6cqw; }
+  .greeting-archivo .hero .intro { top: 5.4cqw; }
+  /* Acercar exclusivamente el saludo al contacto, sin alterar el flujo. */
+  .greeting-archivo .greeting-lettering { transform: translateY(clamp(7px, 2.4cqw, 23px)); }
+  .greeting-archivo .hero-contact-group { margin-top: -.8cqw; }
+  @media (max-width: 600px) {
+    .greeting-archivo .greeting-lettering { font-size: 6.8cqw; }
+    .greeting-archivo .hero .intro { top: clamp(4px, 1.5cqw, 10px); }
   }
   @media (max-width: 600px) {
     .greeting-lettering { font-size: 7.7cqw; }
