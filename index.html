@@ -544,8 +544,13 @@ body{
   }
   .greeting-oleo .greeting-lettering { font-family: "Oleo Script", "Kaushan Script", cursive; letter-spacing: -.035em; }
   .greeting-lobster .greeting-lettering { font-family: "Lobster", "Oleo Script", cursive; letter-spacing: -.025em; }
-  .greeting-archivo .greeting-lettering { font-family: "Archivo", Arial, Helvetica, sans-serif; font-style: normal; font-weight: 800; letter-spacing: -.035em; font-size: 7.2cqw; }
-  @media (max-width: 600px) { .greeting-archivo .greeting-lettering { font-size: 7.4cqw; } }
+  .greeting-archivo .greeting-lettering { font-family: "Archivo", Arial, Helvetica, sans-serif; font-style: normal; font-weight: 800; letter-spacing: -.035em; font-size: 6.6cqw; }
+  .greeting-archivo .hero .intro { top: 5.4cqw; }
+  .greeting-archivo .hero-contact-group { margin-top: -.8cqw; }
+  @media (max-width: 600px) {
+    .greeting-archivo .greeting-lettering { font-size: 6.8cqw; }
+    .greeting-archivo .hero .intro { top: clamp(4px, 1.5cqw, 10px); }
+  }
   .greeting-playfair .greeting-lettering { font-family: "Playfair Display", Georgia, serif; font-style: italic; font-weight: 600; letter-spacing: -.035em; font-size: 7.25cqw; }
   @media (max-width: 600px) { .greeting-playfair .greeting-lettering { font-size: 7.5cqw; } }
   .greeting-kalam .greeting-lettering { font-family: "Kalam", "Segoe Print", cursive; font-weight: 400; letter-spacing: -.025em; font-size: 7.8cqw; }
