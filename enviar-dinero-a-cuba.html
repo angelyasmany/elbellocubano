@@ -110,7 +110,7 @@
    }
    details.open=true;
    const end=open?inner.getBoundingClientRect().height:0;
-   const current=panel.animate([{height:start+'px',opacity:alpha},{height:end+'px',opacity:open?1:0}],{duration:open?700:650,easing:'cubic-bezier(.22,.68,.25,1)',fill:'both'});
+   const current=panel.animate([{height:start+'px',opacity:alpha},{height:end+'px',opacity:open?1:0}],{duration:open?560:520,easing:'cubic-bezier(.22,.68,.25,1)',fill:'both'});
    anim=current;
    current.onfinish=()=>{
      if(anim!==current)return;
