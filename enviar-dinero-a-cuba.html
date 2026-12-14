@@ -124,12 +124,14 @@
  function check(){
    scheduled=false;
    const y=Math.max(0,window.scrollY),delta=y-lastY;lastY=y;
-   if(Math.abs(delta)<1)return;
+   if(delta===0)return;
    const nextDirection=delta>0?1:-1;
    if(nextDirection!==direction){direction=nextDirection;distance=0;}
    distance+=Math.abs(delta);
    const rect=summary.getBoundingClientRect(),vh=window.innerHeight;
-   if(direction===1&&!desired&&distance>=8&&rect.bottom>0&&rect.top<vh*.95){setExpanded(true);distance=0;}
+   const remaining=Math.max(0,(document.scrollingElement||document.documentElement).scrollHeight-y-vh);
+   const nearEnd=remaining<=32;
+   if(direction===1&&!desired&&rect.bottom>0&&rect.top<vh&&(nearEnd||(distance>=8&&rect.top<vh*.95))){setExpanded(true);distance=0;}
    else if(direction===-1&&desired&&distance>=28&&!panel.contains(document.activeElement)){setExpanded(false);distance=0;}
  }
  window.addEventListener('scroll',()=>{if(!scheduled){scheduled=true;requestAnimationFrame(check);}},{passive:true});
