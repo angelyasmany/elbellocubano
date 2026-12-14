@@ -883,6 +883,11 @@ body{
     border-color: #53aa8a !important;
   }
 </style>
+<style>
+  .mc-consultation-date{display:flex;align-items:center;justify-content:center;gap:.35em;flex-wrap:wrap;margin:-4px 4px 7px;color:#3c5b75;font:650 clamp(10px,2.8vw,12px)/1.35 Arial,Helvetica,sans-serif;font-variant-numeric:tabular-nums;text-align:center}
+  .mc-consultation-date time{font-weight:750}
+  @media(max-height:760px){.mc-consultation-date{margin:0 4px 4px}}
+</style>
 </head>
 <body>
 
@@ -1117,6 +1122,7 @@ for (const slot of document.querySelectorAll('.business-slot')) {
   <article aria-label="Transfint Cuba" class="mc-agency mc-transfint">
 <a aria-label="Abrir la calculadora de Transfint Cuba, elegir país y moneda de pago" class="mc-brand" href="https://transfint.com/#calculadora" rel="noopener noreferrer" target="_blank"><img alt="Transfint Cuba" class="mc-logo" height="63" loading="lazy" src="assets/transfint-logo-limpio.webp" width="270"/></a>
 <iframe id="transfint-calc" class="transfint-calc" data-src="https://transfint.com/calculadora-mini.html" title="Calculadora de Transfint Cuba" scrolling="no"></iframe>
+<p class="mc-consultation-date">Consulta del tipo de cambio: <time id="mc-consultation-time"></time></p>
 <input type="hidden" id="ebc-monto" value="1"><span id="ebc-unit-a" hidden>S/</span>
 <div class="mc-prompt">
 
@@ -1130,6 +1136,32 @@ for (const slot of document.querySelectorAll('.business-slot')) {
 (function(){'use strict';
  var overlay=document.getElementById('money-choice'),panel=overlay.querySelector('.money-choice-panel');
  var previouslyFocused=null;
+ // Fecha y hora de consulta en Perú, no fecha de actualización de la tasa del proveedor.
+ var consultationTime=document.getElementById('mc-consultation-time');
+ var consultationTimer=null;
+ var consultationFormat=new Intl.DateTimeFormat('es-PE',{
+  timeZone:'America/Lima',day:'2-digit',month:'2-digit',year:'numeric',
+  hour:'2-digit',minute:'2-digit',hourCycle:'h23'
+ });
+ function updateConsultationTime(){
+  if(!consultationTime)return;
+  var now=new Date(),parts={};
+  consultationFormat.formatToParts(now).forEach(function(p){parts[p.type]=p.value});
+  var label=parts.day+'/'+parts.month+'/'+parts.year+' · '+parts.hour+':'+parts.minute+' (hora Perú)';
+  if(consultationTime.textContent!==label){
+   consultationTime.dateTime=now.toISOString();
+   consultationTime.textContent=label;
+  }
+ }
+ function startConsultationClock(){
+  updateConsultationTime();
+  clearInterval(consultationTimer);
+  consultationTimer=setInterval(updateConsultationTime,1000);
+ }
+ function stopConsultationClock(){clearInterval(consultationTimer);consultationTimer=null}
+ document.addEventListener('visibilitychange',function(){
+  if(!overlay.hidden&&!document.hidden)updateConsultationTime();
+ });
  var texts={
    efectivo:'Hola, vengo de la página del Bello Cubano y deseo enviar dinero en efectivo a Cuba. Provincia de entrega: ',
    tarjeta:'Hola, vengo de la página del Bello Cubano y deseo enviar dinero a una tarjeta en Cuba. Tipo de tarjeta: ',
@@ -1138,6 +1170,7 @@ for (const slot of document.querySelectorAll('.business-slot')) {
  function show(){
   previouslyFocused=document.activeElement;
   overlay.hidden=false;
+  startConsultationClock();
   const calculator=panel.querySelector('#transfint-calc[data-src]');
   if(calculator){
    calculator.src=calculator.dataset.src;
@@ -1147,7 +1180,7 @@ for (const slot of document.querySelectorAll('.business-slot')) {
   document.body.style.overflow='hidden';
   panel.focus();
  }
- function close(){overlay.hidden=true;document.body.style.overflow='';if(previouslyFocused&&previouslyFocused.focus)previouslyFocused.focus({preventScroll:true})}
+ function close(){overlay.hidden=true;stopConsultationClock();document.body.style.overflow='';if(previouslyFocused&&previouslyFocused.focus)previouslyFocused.focus({preventScroll:true})}
  overlay.querySelector('.money-choice-close').addEventListener('click',close);
  overlay.querySelectorAll('.mc-more[aria-controls]').forEach(function(button){
   var countries=document.getElementById(button.getAttribute('aria-controls'));
