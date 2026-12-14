@@ -36,7 +36,7 @@
 <details><summary>¿Puedo enviar dinero a una tarjeta en Cuba?</summary><p>Consulta con la agencia qué tarjetas y monedas admite y qué datos necesita para completar el envío.</p></details>
 <details><summary>¿Cuánto cuesta y cuánto demora un envío?</summary><p>El precio y el plazo dependen del importe, la modalidad y las condiciones de la agencia. Confirma el costo total y la fecha estimada de entrega antes de enviar.</p></details>
 <details><summary>¿Cómo puedo consultar desde otro país?</summary><p>Consulta el país de origen y la ruta disponible en <a href="https://transfint.com/#calculadora" target="_blank" rel="noopener noreferrer">Transfint Cuba</a>.</p></details></details></section>
-<section class="card compact-card"><details><summary>Sobre El Bello Cubano y contacto</summary><p>Soy El Bello Cubano, creador de contenido cubano en Perú. En esta página reúno información práctica y el acceso al cotizador de Transfint Cuba para quienes quieren ayudar a su familia. La agencia es quien confirma las condiciones y realiza el servicio; El Bello Cubano no recibe tu dinero en esta página.</p><a class="btn" id="contacto-bello" href="https://wa.me/51964912979?text=Hola%2C%20Bello%20Cubano.%20Vengo%20de%20tu%20gu%C3%ADa%20de%20env%C3%ADo%20de%20dinero%20a%20Cuba%20y%20tengo%20una%20consulta." target="_blank" rel="noopener noreferrer">Escríbeme si necesitas orientación</a><p class="muted" style="margin-top:12px">También puedes seguir a El Bello Cubano en <a href="https://www.tiktok.com/@elbellocubano7" target="_blank" rel="noopener noreferrer">TikTok</a> y <a href="https://www.youtube.com/@elbellocubano" target="_blank" rel="noopener noreferrer">YouTube</a> para mantener el contacto directo.</p></details></section>
+<section class="card compact-card" id="sobre-bello"><details><summary>Sobre El Bello Cubano y contacto</summary><p>Soy El Bello Cubano, creador de contenido cubano en Perú. En esta página reúno información práctica y el acceso al cotizador de Transfint Cuba para quienes quieren ayudar a su familia. La agencia es quien confirma las condiciones y realiza el servicio; El Bello Cubano no recibe tu dinero en esta página.</p><a class="btn" id="contacto-bello" href="https://wa.me/51964912979?text=Hola%2C%20Bello%20Cubano.%20Vengo%20de%20tu%20gu%C3%ADa%20de%20env%C3%ADo%20de%20dinero%20a%20Cuba%20y%20tengo%20una%20consulta." target="_blank" rel="noopener noreferrer">Escríbeme si necesitas orientación</a></details></section>
 
 </main><footer>El Bello Cubano · Perú · Dios te bendiga.</footer>
 <script>
@@ -87,6 +87,27 @@
  }
  function onScroll(){if(!done&&!scheduled){scheduled=true;requestAnimationFrame(check);}}
  trigger.addEventListener('click',stop,{once:true});
+ window.addEventListener('scroll',onScroll,{passive:true});
+})();
+</script>
+<script>
+(function(){
+ const section=document.getElementById('sobre-bello'),details=section?.querySelector('details'),summary=details?.querySelector('summary');
+ if(!summary)return;
+ let done=false,scheduled=false;
+ function stop(){done=true;window.removeEventListener('scroll',onScroll);}
+ function check(){
+   scheduled=false;
+   if(done||window.scrollY<12)return;
+   const rect=summary.getBoundingClientRect(),viewport=window.innerHeight;
+   const nearEnd=document.documentElement.scrollHeight-(window.scrollY+viewport)<=90;
+   if(rect.bottom>0&&rect.top<viewport&&(rect.bottom<=viewport*.94||nearEnd)){
+     stop();
+     if(!details.open)details.open=true;
+   }
+ }
+ function onScroll(){if(!done&&!scheduled){scheduled=true;requestAnimationFrame(check);}}
+ summary.addEventListener('click',stop,{once:true});
  window.addEventListener('scroll',onScroll,{passive:true});
 })();
 </script>
