@@ -1,0 +1,30 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function googleUser(uid) {
+      return request.auth != null && request.auth.uid == uid
+        && request.auth.token.firebase.sign_in_provider == 'google.com';
+    }
+    match /remittance_review_submissions/{uid} {
+      allow get: if googleUser(uid);
+      allow list: if false;
+      allow create: if googleUser(uid)
+        && request.resource.data.keys().hasOnly(['rating','comment','displayName','createdAt','status'])
+        && request.resource.data.keys().hasAll(['rating','comment','displayName','createdAt','status'])
+        && request.resource.data.rating is int
+        && request.resource.data.rating >= 1 && request.resource.data.rating <= 5
+        && request.resource.data.comment is string
+        && request.resource.data.comment.size() >= 10 && request.resource.data.comment.size() <= 600
+        && request.resource.data.displayName is string
+        && request.resource.data.displayName.size() >= 1 && request.resource.data.displayName.size() <= 80
+        && (request.resource.data.displayName == 'Anónimo' || request.resource.data.displayName == request.auth.token.name)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.status == 'pending';
+      allow update, delete: if false;
+    }
+    match /remittance_reviews_public/{id} {
+      allow read: if true;
+      allow write: if false;
+    }
+  }
+}
