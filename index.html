@@ -861,7 +861,7 @@ body{
     min-width: 0;
   }
 </style>
-<style>.business-grid .business img{height:auto;aspect-ratio:3/2;object-fit:contain;background:#f5f3ee}.business-grid .tank-card img{filter:none;transition:filter .2s}.business-grid .tank-card:hover img,.business-grid .tank-card:focus-visible img{filter:grayscale(1)}.business-grid .business figcaption{padding:.8em .25em;line-height:1.2}</style></head>
+<style>.business-grid .business img{height:auto;aspect-ratio:3/2;object-fit:contain;background:#f5f3ee}.business-grid .tank-card img{filter:none}.business-grid .tank-card figure{position:relative;overflow:hidden}.business-grid .tank-card figure::after{content:"";position:absolute;top:0;bottom:0;left:-65%;width:40%;pointer-events:none;background:linear-gradient(105deg,transparent,#9cdaff88,transparent);transform:skewX(-18deg);opacity:0}.business-grid .tank-card:is(:hover,:focus-visible) figure::after{animation:tank-shine .55s ease-out both}.business-grid .tank-card:is(:hover,:focus-visible){transform:translateY(-4px);box-shadow:0 8px 18px #1766b035}@keyframes tank-shine{0%{left:-65%;opacity:0}15%{opacity:1}85%{opacity:1}100%{left:135%;opacity:0}}@media(prefers-reduced-motion:reduce){.business-grid .tank-card:is(:hover,:focus-visible){transform:none}.business-grid .tank-card figure::after{animation:none!important}}.business-grid .business figcaption{padding:.8em .25em;line-height:1.2}</style></head>
 <body>
 
 <main class="site">
