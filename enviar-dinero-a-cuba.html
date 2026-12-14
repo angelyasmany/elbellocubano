@@ -65,37 +65,13 @@
  document.getElementById('contacto-bello').addEventListener('click',()=>{if(typeof window.gtag==='function')window.gtag('event','remesa_orientacion_click')});
  if(['elbellocubano.com','www.elbellocubano.com'].includes(location.hostname)){window.dataLayer=window.dataLayer||[];window.gtag=function(){dataLayer.push(arguments)};gtag('js',new Date());gtag('config','G-74TMP500Q3');const tag=document.createElement('script');tag.async=true;tag.src='https://www.googletagmanager.com/gtag/js?id=G-74TMP500Q3';document.head.appendChild(tag)}
 })();
-</script><script>
-(function(){
- const card=document.querySelector('.review-card'),details=card?.querySelector('.review-preview'),trigger=card?.querySelector('.review-trigger');
- if(!card||!details||!trigger)return;
- let done=false,scheduled=false;
- function stop(){done=true;window.removeEventListener('scroll',onScroll);}
- function check(){
-   scheduled=false;
-   if(done||window.scrollY<12)return;
-   const rect=trigger.getBoundingClientRect(),viewport=window.innerHeight;
-   if(rect.top>=0&&rect.bottom<=viewport*.94){
-     stop();
-     if(details.open)return;
-     card.classList.add('review-arrived');details.open=true;
-     const panel=details.querySelector('.review-panel');
-     if(panel&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
-       panel.addEventListener('animationend',function(e){if(e.animationName==='review-unfold')card.classList.remove('review-arrived');},{once:true});
-     }else card.classList.remove('review-arrived');
-   }
- }
- function onScroll(){if(!done&&!scheduled){scheduled=true;requestAnimationFrame(check);}}
- trigger.addEventListener('click',stop,{once:true});
- window.addEventListener('scroll',onScroll,{passive:true});
-})();
 </script>
 <script>
 (function(){
  const section=document.getElementById('sobre-bello'),details=section?.querySelector('details'),summary=details?.querySelector('summary'),panel=details?.querySelector('.about-panel'),inner=panel?.querySelector('.about-inner');
  if(!summary||!panel||!inner)return;
  const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
- let desired=details.open,anim=null,lastY=Math.max(0,window.scrollY),direction=0,distance=0,scheduled=false;
+ let desired=details.open,anim=null;
  function setExpanded(open){
    if(open===desired)return;
    const start=details.open?panel.getBoundingClientRect().height:0;
@@ -116,25 +92,10 @@
      if(anim!==current)return;
      if(!desired)details.open=false;
      current.cancel();anim=null;
-     lastY=Math.max(0,window.scrollY);direction=0;distance=0;
    };
  }
  summary.setAttribute('aria-expanded',String(desired));panel.inert=!desired;
- summary.addEventListener('click',e=>{e.preventDefault();setExpanded(!desired);distance=0;direction=0;});
- function check(){
-   scheduled=false;
-   const y=Math.max(0,window.scrollY),delta=y-lastY;lastY=y;
-   if(delta===0)return;
-   const nextDirection=delta>0?1:-1;
-   if(nextDirection!==direction){direction=nextDirection;distance=0;}
-   distance+=Math.abs(delta);
-   const rect=summary.getBoundingClientRect(),vh=window.innerHeight;
-   const remaining=Math.max(0,(document.scrollingElement||document.documentElement).scrollHeight-y-vh);
-   const nearEnd=remaining<=32;
-   if(direction===1&&!desired&&rect.bottom>0&&rect.top<vh&&(nearEnd||(distance>=8&&rect.top<vh*.95))){setExpanded(true);distance=0;}
-   else if(direction===-1&&desired&&distance>=28&&!panel.contains(document.activeElement)){setExpanded(false);distance=0;}
- }
- window.addEventListener('scroll',()=>{if(!scheduled){scheduled=true;requestAnimationFrame(check);}},{passive:true});
+ summary.addEventListener('click',e=>{e.preventDefault();setExpanded(!desired);});
 })();
 </script>
 </body></html>
