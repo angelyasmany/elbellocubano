@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 
-<html lang="es">
+<html lang="es" class="greeting-archivo">
 <head>
 <!-- Google Analytics 4 -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-74TMP500Q3"></script>
@@ -520,8 +520,7 @@ body{
 <link rel="stylesheet" href="assets/portada.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@800&amp;family=Kalam&amp;family=Kaushan+Script&amp;family=Lobster&amp;family=Oleo+Script&amp;family=Playfair+Display:ital,wght@1,600&amp;display=swap">
-<script>const greetingFont=new URLSearchParams(location.search).get("fuente");if(greetingFont==="oleo"||greetingFont==="lobster"||greetingFont==="kalam"||greetingFont==="playfair"||greetingFont==="archivo")document.documentElement.classList.add("greeting-"+greetingFont);</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@800&amp;display=swap">
 <style>
   .intro h1 {
     --greeting-width: min(90%, 485px);
@@ -533,7 +532,7 @@ body{
     width: var(--greeting-width);
     aspect-ratio: 476 / 111;
     font-family: "Kaushan Script", "Segoe Script", "Brush Script MT", cursive;
-    font-size: 8cqw;
+    font-size: 7.2cqw;
     font-style: normal;
     font-weight: 400;
     line-height: 1;
@@ -542,8 +541,6 @@ body{
     color: #fff8e9;
     text-shadow: 0 1px 3px #1f261a, 0 2px 5px #26241f9c;
   }
-  .greeting-oleo .greeting-lettering { font-family: "Oleo Script", "Kaushan Script", cursive; letter-spacing: -.035em; }
-  .greeting-lobster .greeting-lettering { font-family: "Lobster", "Oleo Script", cursive; letter-spacing: -.025em; }
   .greeting-archivo .greeting-lettering { font-family: "Archivo", Arial, Helvetica, sans-serif; font-style: normal; font-weight: 800; letter-spacing: -.035em; font-size: 6.6cqw; }
   .greeting-archivo .hero .intro { top: 5.4cqw; }
   /* Acercar exclusivamente el saludo al contacto, sin alterar el flujo. */
@@ -553,12 +550,8 @@ body{
     .greeting-archivo .greeting-lettering { font-size: 6.8cqw; }
     .greeting-archivo .hero .intro { top: clamp(4px, 1.5cqw, 10px); }
   }
-  .greeting-playfair .greeting-lettering { font-family: "Playfair Display", Georgia, serif; font-style: italic; font-weight: 600; letter-spacing: -.035em; font-size: 7.25cqw; }
-  @media (max-width: 600px) { .greeting-playfair .greeting-lettering { font-size: 7.5cqw; } }
-  .greeting-kalam .greeting-lettering { font-family: "Kalam", "Segoe Print", cursive; font-weight: 400; letter-spacing: -.025em; font-size: 7.8cqw; }
-  @media (max-width: 600px) { .greeting-kalam .greeting-lettering { font-size: 8.1cqw; } }
   @media (max-width: 600px) {
-    .greeting-lettering { font-size: 8.5cqw; }
+    .greeting-lettering { font-size: 7.7cqw; }
   }
   .community-menu summary { color: #233f23; }
   .community-menu summary:hover, .community-menu[open] summary { opacity: 1; }
@@ -868,26 +861,6 @@ body{
     min-width: 0;
   }
 </style>
-<style>
-  /* Prueba: verde agua suave aprobado para propuesta visual. */
-  .hero-contact-group .hero-contact,
-  .services .service .action:not(.soon) {
-    background: #64b99a !important;
-    color: #103d2d !important;
-    border-color: #64b99a !important;
-  }
-  .hero-contact-group .hero-contact:is(:hover, :focus-visible, :active),
-  .services .service .action:not(.soon):is(:hover, :focus-visible, :active) {
-    background: #53aa8a !important;
-    color: #103d2d !important;
-    border-color: #53aa8a !important;
-  }
-</style>
-<style>
-  .mc-consultation-date{display:flex;align-items:center;justify-content:center;gap:.35em;flex-wrap:wrap;margin:-4px 4px 7px;color:#3c5b75;font:650 clamp(10px,2.8vw,12px)/1.35 Arial,Helvetica,sans-serif;font-variant-numeric:tabular-nums;text-align:center}
-  .mc-consultation-date time{font-weight:750}
-  @media(max-height:760px){.mc-consultation-date{margin:0 4px 4px}}
-</style>
 </head>
 <body>
 
@@ -1122,7 +1095,6 @@ for (const slot of document.querySelectorAll('.business-slot')) {
   <article aria-label="Transfint Cuba" class="mc-agency mc-transfint">
 <a aria-label="Abrir la calculadora de Transfint Cuba, elegir país y moneda de pago" class="mc-brand" href="https://transfint.com/#calculadora" rel="noopener noreferrer" target="_blank"><img alt="Transfint Cuba" class="mc-logo" height="63" loading="lazy" src="assets/transfint-logo-limpio.webp" width="270"/></a>
 <iframe id="transfint-calc" class="transfint-calc" data-src="https://transfint.com/calculadora-mini.html" title="Calculadora de Transfint Cuba" scrolling="no"></iframe>
-<p class="mc-consultation-date">Consulta del tipo de cambio: <time id="mc-consultation-time"></time></p>
 <input type="hidden" id="ebc-monto" value="1"><span id="ebc-unit-a" hidden>S/</span>
 <div class="mc-prompt">
 
@@ -1136,32 +1108,6 @@ for (const slot of document.querySelectorAll('.business-slot')) {
 (function(){'use strict';
  var overlay=document.getElementById('money-choice'),panel=overlay.querySelector('.money-choice-panel');
  var previouslyFocused=null;
- // Fecha y hora de consulta en Perú, no fecha de actualización de la tasa del proveedor.
- var consultationTime=document.getElementById('mc-consultation-time');
- var consultationTimer=null;
- var consultationFormat=new Intl.DateTimeFormat('es-PE',{
-  timeZone:'America/Lima',day:'2-digit',month:'2-digit',year:'numeric',
-  hour:'2-digit',minute:'2-digit',hourCycle:'h23'
- });
- function updateConsultationTime(){
-  if(!consultationTime)return;
-  var now=new Date(),parts={};
-  consultationFormat.formatToParts(now).forEach(function(p){parts[p.type]=p.value});
-  var label=parts.day+'/'+parts.month+'/'+parts.year+' · '+parts.hour+':'+parts.minute+' (hora Perú)';
-  if(consultationTime.textContent!==label){
-   consultationTime.dateTime=now.toISOString();
-   consultationTime.textContent=label;
-  }
- }
- function startConsultationClock(){
-  updateConsultationTime();
-  clearInterval(consultationTimer);
-  consultationTimer=setInterval(updateConsultationTime,1000);
- }
- function stopConsultationClock(){clearInterval(consultationTimer);consultationTimer=null}
- document.addEventListener('visibilitychange',function(){
-  if(!overlay.hidden&&!document.hidden)updateConsultationTime();
- });
  var texts={
    efectivo:'Hola, vengo de la página del Bello Cubano y deseo enviar dinero en efectivo a Cuba. Provincia de entrega: ',
    tarjeta:'Hola, vengo de la página del Bello Cubano y deseo enviar dinero a una tarjeta en Cuba. Tipo de tarjeta: ',
@@ -1170,7 +1116,6 @@ for (const slot of document.querySelectorAll('.business-slot')) {
  function show(){
   previouslyFocused=document.activeElement;
   overlay.hidden=false;
-  startConsultationClock();
   const calculator=panel.querySelector('#transfint-calc[data-src]');
   if(calculator){
    calculator.src=calculator.dataset.src;
@@ -1180,7 +1125,7 @@ for (const slot of document.querySelectorAll('.business-slot')) {
   document.body.style.overflow='hidden';
   panel.focus();
  }
- function close(){overlay.hidden=true;stopConsultationClock();document.body.style.overflow='';if(previouslyFocused&&previouslyFocused.focus)previouslyFocused.focus({preventScroll:true})}
+ function close(){overlay.hidden=true;document.body.style.overflow='';if(previouslyFocused&&previouslyFocused.focus)previouslyFocused.focus({preventScroll:true})}
  overlay.querySelector('.money-choice-close').addEventListener('click',close);
  overlay.querySelectorAll('.mc-more[aria-controls]').forEach(function(button){
   var countries=document.getElementById(button.getAttribute('aria-controls'));
