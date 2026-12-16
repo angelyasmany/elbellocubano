@@ -861,7 +861,26 @@ body{
     min-width: 0;
   }
 </style>
-<style>.business-grid .business img{height:auto;aspect-ratio:3/2;object-fit:contain;background:#f5f3ee}.business-grid .business[href="masajes-profesionales.html"] img,.business-grid .tank-card img{object-fit:cover;object-position:center;filter:none}.business-grid .tank-card figure{position:relative;overflow:hidden}.business-grid .tank-card figure::after{content:"";position:absolute;top:0;bottom:0;left:-65%;width:40%;pointer-events:none;background:linear-gradient(105deg,transparent,#9cdaff88,transparent);transform:skewX(-18deg);opacity:0}.business-grid .tank-card:is(:hover,:focus-visible) figure::after{animation:tank-shine .55s ease-out both}.business-grid .tank-card:is(:hover,:focus-visible){transform:translateY(-4px);box-shadow:0 8px 18px #1766b035}@keyframes tank-shine{0%{left:-65%;opacity:0}15%{opacity:1}85%{opacity:1}100%{left:135%;opacity:0}}@media(prefers-reduced-motion:reduce){.business-grid .tank-card:is(:hover,:focus-visible){transform:none}.business-grid .tank-card figure::after{animation:none!important}}.business-grid .business figcaption{padding:.8em .25em;line-height:1.2}</style></head>
+<style>.business-grid .business img{height:auto;aspect-ratio:3/2;object-fit:contain;background:#f5f3ee}.business-grid .business[href="masajes-profesionales.html"] img,.business-grid .tank-card img{object-fit:cover;object-position:center;filter:none}.business-grid .tank-card figure{position:relative;overflow:hidden}.business-grid .tank-card figure::after{content:"";position:absolute;top:0;bottom:0;left:-65%;width:40%;pointer-events:none;background:linear-gradient(105deg,transparent,#9cdaff88,transparent);transform:skewX(-18deg);opacity:0}.business-grid .tank-card:is(:hover,:focus-visible) figure::after{animation:tank-shine .55s ease-out both}.business-grid .tank-card:is(:hover,:focus-visible){transform:translateY(-4px);box-shadow:0 8px 18px #1766b035}@keyframes tank-shine{0%{left:-65%;opacity:0}15%{opacity:1}85%{opacity:1}100%{left:135%;opacity:0}}@media(prefers-reduced-motion:reduce){.business-grid .tank-card:is(:hover,:focus-visible){transform:none}.business-grid .tank-card figure::after{animation:none!important}}.business-grid .business figcaption{padding:.8em .25em;line-height:1.2}</style><style id="ebc-service-hover-shine">
+/* Reutiliza el destello blanco de los botones de portada al pasar el cursor. */
+@keyframes bello-button-shine-hover {
+  0% {left:-65%;opacity:0}
+  12% {opacity:1}
+  85% {left:135%;opacity:1}
+  100% {left:135%;opacity:0}
+}
+@media (prefers-reduced-motion:no-preference) {
+  .services .service .action:not(.soon):focus-visible::after {
+    animation:bello-button-shine-hover 1.05s ease-in-out 1 both;
+  }
+}
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  .services .service .action:not(.soon):hover::after {
+    animation:bello-button-shine-hover 1.05s ease-in-out 1 both;
+  }
+}
+</style>
+</head>
 <body>
 
 <main class="site">
