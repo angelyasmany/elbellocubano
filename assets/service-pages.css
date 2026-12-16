@@ -56,5 +56,5 @@ body.service-page{margin:0;background:#FFFEF9;color:#18181b;font-family:Inter,sy
 
 .service-page .calculator-card .action-whatsapp{width:24px;height:24px;fill:currentColor;flex:none;color:#22654c}
 .service-page .calculator-card .btn[aria-disabled=true] .action-whatsapp{color:#68756b}
-.catalog-page .learning-category .catalog-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+.catalog-page .learning-category .catalog-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media(max-width:600px){.catalog-page .learning-category .catalog-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
