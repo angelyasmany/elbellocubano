@@ -64,3 +64,18 @@ body.service-page{margin:0;background:#FFFEF9;color:#18181b;font-family:Inter,sy
 .service-page .transfer-steps{font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:clamp(16px,4.2vw,23px);font-weight:800;line-height:1.25;margin:9px 0 13px}
 .transfer-icons{display:flex;align-items:center;justify-content:center;gap:7px}
 .transfer-icons .method-icon{font-size:21px;line-height:1}
+
+.service-page .transfer-steps{color:#18181b}
+.calculator-card .method-icon{font-size:22px;line-height:1}
+.calculator-card .transfer-label{display:flex;align-items:center;justify-content:center;gap:4px;line-height:1.2}
+.service-page .calculator-card .transfer-label .action-whatsapp{width:16px;height:16px;flex:0 0 16px}
+.care-page .care-card{display:flex;flex-direction:column}
+.care-card .care-info{display:flex;flex-direction:column;flex:1}
+.care-whatsapp{display:flex;align-items:center;justify-content:center;gap:8px;background:#405d39;color:white;border-radius:12px;padding:11px 8px;margin-top:auto;text-align:center;text-decoration:none;font-size:14px;font-weight:700}
+.care-whatsapp svg{width:20px;height:20px;flex:none;fill:currentColor}
+.care-whatsapp[aria-disabled="true"]{background:#e6ece7;color:#52645b}
+.care-info ul{margin-bottom:16px}
+
+.care-contact{margin-top:auto}
+.care-contact .care-whatsapp{width:100%;border:0;font-family:inherit}
+.care-contact-note{display:block;text-align:center;font-size:11px;color:#62635f;margin:6px 0 0}
