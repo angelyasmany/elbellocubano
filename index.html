@@ -862,13 +862,16 @@ body{
   }
 </style>
 <style>.business-grid .business img{height:auto;aspect-ratio:3/2;object-fit:contain;background:#f5f3ee}.business-grid .business[href="masajes-profesionales.html"] img,.business-grid .tank-card img{object-fit:cover;object-position:center;filter:none}.business-grid .tank-card figure{position:relative;overflow:hidden}.business-grid .tank-card figure::after{content:"";position:absolute;top:0;bottom:0;left:-65%;width:40%;pointer-events:none;background:linear-gradient(105deg,transparent,#9cdaff88,transparent);transform:skewX(-18deg);opacity:0}.business-grid .tank-card:is(:hover,:focus-visible) figure::after{animation:tank-shine .55s ease-out both}.business-grid .tank-card:is(:hover,:focus-visible){transform:translateY(-4px);box-shadow:0 8px 18px #1766b035}@keyframes tank-shine{0%{left:-65%;opacity:0}15%{opacity:1}85%{opacity:1}100%{left:135%;opacity:0}}@media(prefers-reduced-motion:reduce){.business-grid .tank-card:is(:hover,:focus-visible){transform:none}.business-grid .tank-card figure::after{animation:none!important}}.business-grid .business figcaption{padding:.8em .25em;line-height:1.2}</style><style id="ebc-service-auto-shine">
-/* Mismo destello blanco, programado uno a uno sin depender del cursor. */
-.services .service .action.ebc-shine-scheduled::after {animation:none;opacity:0}
-.services .service .action.ebc-shine-scheduled.ebc-shining::after {animation:ebc-auto-sweep 1.3s ease-in-out 1 both}
+/* Destello blanco ancho y suave, sin efecto al pasar el cursor. */
+.services .service .action.ebc-shine-scheduled::after {
+  animation:none;opacity:0;width:68%;left:-80%;
+  background:linear-gradient(105deg,transparent 0%,rgba(255,255,255,.75) 42%,rgba(255,255,255,.75) 58%,transparent 100%);
+}
+.services .service .action.ebc-shine-scheduled.ebc-shining::after {animation:ebc-auto-sweep 2.1s ease-in-out 1 both}
 @keyframes ebc-auto-sweep {
-  0% {left:-65%;opacity:0}
-  23% {opacity:1}
-  85% {left:135%;opacity:1}
+  0% {left:-80%;opacity:0}
+  15% {opacity:1}
+  88% {left:135%;opacity:1}
   100% {left:135%;opacity:0}
 }
 </style>
@@ -1493,15 +1496,12 @@ for (const slot of document.querySelectorAll('.business-slot')) {
 </script>
 
 <script>
-/* Primera ronda solicitada; después mezclar de nuevo en cada ronda. */
+/* Mezclar cada ronda desde la primera, evitando repetir el orden anterior. */
 (function(){
-  var kinds=['promocion','musica','envio','paquetes'];
-  var buttons=kinds.map(function(kind){
-    return document.querySelector('.services .service[data-kind="'+kind+'"] .action:not(.soon)');
-  }).filter(Boolean);
+  var buttons=Array.from(document.querySelectorAll('.services .service .action:not(.soon)'));
   if(!buttons.length)return;
   buttons.forEach(function(b){b.classList.add('ebc-shine-scheduled')});
-  var queue=buttons.slice(),previous=null,last=null;
+  var queue=[],previous=null,last=null,previousOrder=[];
   function refill(){
     queue=buttons.slice();
     for(var i=queue.length-1;i>0;i--){
@@ -1509,6 +1509,8 @@ for (const slot of document.querySelectorAll('.business-slot')) {
       var tmp=queue[i];queue[i]=queue[j];queue[j]=tmp;
     }
     if(queue.length>1&&queue[0]===last){queue.push(queue.shift())}
+    if(queue.length>2&&queue.every(function(b,i){return b===previousOrder[i]})){queue.push(queue.shift())}
+    previousOrder=queue.slice();
   }
   function next(){
     if(!queue.length)refill();
@@ -1516,9 +1518,9 @@ for (const slot of document.querySelectorAll('.business-slot')) {
     var button=queue.shift();
     button.classList.add('ebc-shining');
     previous=last=button;
-    window.setTimeout(next,2100+Math.random()*1400);
+    window.setTimeout(next,2800+Math.random()*1500);
   }
-  window.setTimeout(next,1600);
+  window.setTimeout(next,1000+Math.random()*1600);
 })();
 </script>
 </body>
