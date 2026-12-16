@@ -28,3 +28,28 @@ body.service-page{margin:0;background:#FFFEF9;color:#18181b;font-family:Inter,sy
 @media(max-width:550px){.service-header{padding:10px 12px 0}.service-intro{margin-bottom:18px}.service-content{padding:0 12px 18px}.service-content section{padding:18px}}
 @media(max-width:390px){.service-header{gap:8px}.service-header .back-home{width:36px;height:40px;min-height:40px}.service-header .back-home svg{width:31px;height:31px}.service-header .service-avatar{width:30px;height:30px}}
 @media(prefers-reduced-motion:reduce){.service-header .back-home{transition:none}}
+
+/* Small product cards and separate professional service profiles. */
+.catalog-page,.care-page{max-width:980px}
+.catalog-page .opening-note{background:#f8f3e2;border:1px solid #eadfb8;border-radius:15px;padding:12px 16px;text-align:center;font-size:14px;color:#554a2e;margin:0 0 22px}
+.catalog-page .catalog-category{background:transparent;box-shadow:none;border:0;padding:0;margin:0 0 24px}
+.catalog-category h2{margin:0 0 12px}
+.catalog-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.catalog-category:first-of-type .catalog-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+.catalog-product{display:flex;flex-direction:column;background:white;border:1px solid #e4e4e7;border-radius:16px;overflow:hidden;box-shadow:0 4px 12px #18181b08;min-width:0}
+.catalog-product img{display:block;width:100%;height:auto;aspect-ratio:6/5;object-fit:contain;background:#faf7f2}
+.catalog-product .product-info{padding:10px 12px 12px}
+.catalog-product h3{font-size:clamp(13px,2.7vw,16px);line-height:1.25;margin:0 0 5px;font-weight:750}
+.product-price{color:#62635f;font-size:12px;font-weight:600}
+.reference-note{color:#62635f;text-align:center;font-size:12px;margin:0}
+.care-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.care-page .care-card{padding:0;overflow:hidden;margin:0}
+.care-card figure{margin:0;position:relative}
+.care-card figure img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover}
+.care-card figcaption{font-size:10px;text-align:right;color:#52525b;padding:5px 12px 0}
+.care-info{padding:15px 20px 20px}
+.care-info h2{margin-bottom:8px}
+.care-info p{font-size:14px;margin:0 0 10px;color:#52525b}
+.care-info ul{padding-left:19px;margin:0;font-size:14px;line-height:1.5}
+.care-info li{margin-bottom:5px}
+@media(max-width:600px){.catalog-grid,.catalog-category:first-of-type .catalog-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.care-grid{grid-template-columns:1fr;gap:14px}.catalog-product .product-info{padding:8px 9px 10px}}
