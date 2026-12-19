@@ -5,57 +5,27 @@ const scrypt = promisify(crypto.scrypt);
 
 // No development codes or alternative password-reset bypasses are accepted.
 function enabledChannels() {
-  const configured = /^AC[a-f0-9]{32}$/i.test(process.env.TWILIO_ACCOUNT_SID || '')
-    && !!process.env.TWILIO_AUTH_TOKEN
-    && /^VA[a-f0-9]{32}$/i.test(process.env.TWILIO_VERIFY_SERVICE_SID || '');
-  const enabled = (process.env.BELLO_RECOVERY_CHANNELS || '').split(',');
-  return {email: !!process.env.RESEND_API_KEY || configured && enabled.includes('email'), sms: configured && enabled.includes('sms')};
+  return {email: !!process.env.RESEND_API_KEY, sms: false};
 }
 
 module.exports = function createRecovery({read, write, sign, safeEqual, fail, throttle}) {
   const invalid = () => fail(400, 'El código no es válido o ha caducado. Solicita uno nuevo.');
-  function contact(channel, value) {
-    if (channel === 'email') {
-      const email = String(value || '').trim().toLowerCase();
-      if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
-        throw fail(400, 'Escribe un correo válido.');
-      return email;
-    }
-    if (channel === 'sms') {
-      const phone = String(value || '').replace(/[\s()-]/g, '');
-      if (!/^\+[1-9]\d{7,14}$/.test(phone))
-        throw fail(400, 'Incluye + y el código de país. Ejemplo: +51 999 999 999.');
-      return phone;
-    }
-    throw fail(400, 'Elige correo electrónico o teléfono por SMS.');
+  const COOLDOWN = 60_000, CODE_TTL = 600_000, FLOW_TTL = 1_800_000;
+  function contact(value) {
+    const email = String(value || '').trim().toLowerCase();
+    if (email.length > 254 || !/^[^\s@<>,;\x00-\x1f]+@[^\s@<>,;\x00-\x1f]+\.[^\s@<>,;\x00-\x1f]+$/.test(email))
+      throw fail(400, 'Escribe un correo válido.');
+    return email;
   }
   function requireChannel(channel) {
-    if (!['email','sms'].includes(channel)) throw fail(400, 'Elige correo electrónico o teléfono por SMS.');
-    if (!enabledChannels()[channel]) throw fail(503, 'El envío de códigos por este medio aún no está activado.');
-  }
-  async function verifyApi(endpoint, params) {
-    let response;
-    try {
-      response = await fetch('https://verify.twilio.com/v2/Services/' + process.env.TWILIO_VERIFY_SERVICE_SID + '/' + endpoint, {
-        method: 'POST', redirect: 'error', signal: AbortSignal.timeout(12000),
-        headers: {'Content-Type':'application/x-www-form-urlencoded',
-          Authorization:'Basic ' + Buffer.from(process.env.TWILIO_ACCOUNT_SID + ':' + process.env.TWILIO_AUTH_TOKEN).toString('base64')},
-        body: new URLSearchParams(params)
-      });
-    } catch { throw fail(503, 'No se pudo contactar con el servicio de códigos. Inténtalo de nuevo.'); }
-    if (!response.ok) {
-      if (response.status === 429) throw fail(429, 'Espera unos minutos antes de solicitar otro código.');
-      if (endpoint === 'VerificationCheck' && [400,404].includes(response.status)) throw invalid();
-      throw fail(503, 'No se pudo completar la verificación. Inténtalo de nuevo.');
-    }
-    return response.json();
+    if (channel !== 'email') throw fail(400, 'Solo está disponible el correo electrónico.');
+    if (!enabledChannels().email) throw fail(503, 'El envío de códigos por correo aún no está activado.');
   }
   function digest(id, purpose, to, code) {
     return sign(JSON.stringify(['resend-v1', id, purpose, to, code]));
   }
 
-  async function sendEmail(to, purpose) {
-    const code = String(crypto.randomInt(100000, 1000000));
+  async function sendEmail(to, purpose, code) {
     const action = purpose === 'enroll' ? 'verificar tu correo' : 'restablecer tu contraseña';
     const response = await fetch('https://api.resend.com/emails', {
       method: 'POST', redirect: 'error', signal: AbortSignal.timeout(12000),
@@ -66,8 +36,12 @@ module.exports = function createRecovery({read, write, sign, safeEqual, fail, th
         text: 'Tu código para ' + action + ' es ' + code + '. Caduca en 10 minutos. No lo compartas. Si no lo pediste, ignora este mensaje.'
       })
     });
-    if (!response.ok || !(await response.json()).id) throw new Error('Delivery failed');
-    return code;
+    if (!response.ok) {
+      console.warn('Resend: envío rechazado, HTTP ' + response.status);
+      throw new Error('Delivery failed');
+    }
+    if (!(await response.json()).id) throw new Error('Delivery failed');
+    console.info('Resend: solicitud de correo aceptada');
   }
 
   async function passwordMatches(admin, value) {
@@ -79,57 +53,87 @@ module.exports = function createRecovery({read, write, sign, safeEqual, fail, th
     const r = admin?.recovery || {};
     return {channels: enabledChannels(), contacts: {
       email: r.email?.verifiedAt ? r.email.value : null,
-      sms: r.sms?.verifiedAt ? r.sms.value : null
+      sms: null
     }};
   }
-  async function start(req, input, state, purpose) {
-    const channel = String(input.channel || '');
-    requireChannel(channel);
-    const to = contact(channel, input.contact);
-    // Persistent budgets: IP, destination, and account-wide delivery budget.
+  async function deliveryBudget(req, destination) {
     await throttle(req, 'recovery-send-ip', 5);
-    await throttle(req, 'recovery-send-to:' + sign(to), 3, 15*60*1000, true);
+    await throttle(req, 'recovery-send-to:' + destination, 3, 15*60*1000, true);
     await throttle(req, 'recovery-send-account', 12, 60*60*1000, true);
+    await throttle(req, 'recovery-send-day', 90, 24*60*60*1000, true);
+  }
+  function result(id, purpose) {
+    return {challenge:id, resendAfter:COOLDOWN/1000, message:purpose === 'enroll'
+      ? 'Revisa tu correo y la carpeta de spam. El código caduca en 10 minutos.'
+      : 'Si ese correo está verificado en tu cuenta, recibirás un código. Revisa también el correo no deseado.'};
+  }
+  async function deliver(file, id, record, etag) {
+    if (!record.to) return;
+    let code, emailDigest;
+    do {
+      code = String(crypto.randomInt(100000, 1000000));
+      emailDigest = digest(id, record.purpose, record.to, code);
+    } while ((record.previousDigests || []).some(old => safeEqual(old, emailDigest)));
+    try {
+      await sendEmail(record.to, record.purpose, code);
+    } catch {
+      console.warn('Resend: error al completar solicitud de correo');
+      if (record.purpose === 'enroll') throw fail(503, 'No se pudo enviar el correo. Inténtalo de nuevo.');
+      return; // Do not reveal whether a reset address exists.
+    }
+    await write(file, {...record, emailDigest, expires:Date.now()+CODE_TTL}, etag);
+  }
+  async function start(req, input, state, purpose) {
+    requireChannel(String(input.channel || ''));
+    const to = contact(input.contact);
+    const destination = sign(to);
+    await deliveryBudget(req, destination);
     const admin = state?.data.admin;
     if (purpose === 'enroll') {
       await throttle(req, 'recovery-enroll-password', 5);
       if (!admin || !await passwordMatches(admin, input.currentPassword))
         throw fail(400, 'La contraseña actual no es correcta.');
     }
-    const registered = admin?.recovery?.[channel];
+    const registered = admin?.recovery?.email;
     const eligible = purpose === 'enroll' || !!(registered?.verifiedAt && safeEqual(registered.value, to));
     const id = crypto.randomBytes(24).toString('base64url');
-    let sid = null;
-    let emailDigest = null;
-    if (eligible && channel === 'email' && process.env.RESEND_API_KEY) {
-      if (/[<>,;\x00-\x1f]/.test(to)) throw fail(400, 'Escribe un correo válido.');
-      try {
-        emailDigest = digest(id, purpose, to, await sendEmail(to, purpose));
-      } catch {
-        if (purpose === 'enroll') throw fail(503, 'No se pudo enviar el correo. Inténtalo de nuevo.');
-        // Keep the public reset response identical for unknown addresses.
-      }
-    } else if (eligible) {
-      const sent = await verifyApi('Verifications', {To:to, Channel:channel, Locale:'es'});
-      if (sent.status !== 'pending' || !/^VE[a-f0-9]{32}$/i.test(sent.sid || ''))
-        throw fail(503, 'No se pudo iniciar la verificación.');
-      sid = sent.sid;
-    }
-    await write('recovery/' + id + '.json', {purpose, channel, to:eligible ? to : null, sid, emailDigest,
-      owner:admin?.version || null, expires:Date.now()+10*60*1000, attempts:0, used:false});
-    // Same response for registered and unknown recovery destinations.
-    return {challenge:id, message:purpose === 'enroll' ? 'Revisa el código recibido. Caduca en 10 minutos.'
-      : 'Si ese dato está verificado en tu cuenta, recibirás un código. Revisa también el correo no deseado.'};
+    const file = 'recovery/' + id + '.json';
+    const now = Date.now();
+    const record = {purpose, channel:'email', to:eligible ? to : null, destination, emailDigest:null,
+      owner:admin?.version || null, createdAt:now, resendAt:now+COOLDOWN, expires:now+CODE_TTL, attempts:0, used:false};
+    const created = await write(file, record);
+    await deliver(file, id, record, created.etag);
+    return result(id, purpose);
+  }
+  async function resend(req, input, state, purpose) {
+    requireChannel('email');
+    const id = String(input.challenge || '');
+    if (!/^[A-Za-z0-9_-]{32}$/.test(id)) throw invalid();
+    const file = 'recovery/' + id + '.json';
+    const old = await read(file);
+    const c = old?.data;
+    const now = Date.now();
+    if (!c || c.channel !== 'email' || c.purpose !== purpose || c.used ||
+        !c.createdAt || now >= c.createdAt+FLOW_TTL || c.owner !== (state?.data.admin?.version || null)) throw invalid();
+    if (now < c.resendAt) throw fail(429, 'Espera un minuto antes de reenviar el código.');
+    await deliveryBudget(req, c.destination);
+    const registered = state?.data.admin?.recovery?.email;
+    const to = purpose === 'enroll' || (registered?.verifiedAt && c.to && safeEqual(registered.value,c.to)) ? c.to : null;
+    // The conditional write invalidates the old code before another email is sent.
+    const next = {...c, to, previousDigests:[...(c.previousDigests || []), ...(c.emailDigest ? [c.emailDigest] : [])], emailDigest:null, resendAt:now+COOLDOWN, expires:now+CODE_TTL, attempts:0};
+    const claimed = await write(file, next, old.etag);
+    await deliver(file, id, next, claimed.etag);
+    return result(id, purpose);
   }
   async function finish(req, input, state, purpose) {
     await throttle(req, 'recovery-check-ip', 12);
     const id = String(input.challenge || '');
     const code = String(input.code || '').trim();
-    if (!/^[A-Za-z0-9_-]{32}$/.test(id) || !/^\d{4,10}$/.test(code)) throw invalid();
+    if (!/^[A-Za-z0-9_-]{32}$/.test(id) || !/^\d{6}$/.test(code)) throw invalid();
     const file = 'recovery/' + id + '.json';
     const record = await read(file);
     const c = record?.data;
-    if (!c || c.purpose !== purpose || c.used || c.attempts >= 5 || c.expires <= Date.now()
+    if (!c || !c.emailDigest || c.purpose !== purpose || c.used || c.attempts >= 5 || c.expires <= Date.now()
         || c.owner !== state?.data.admin?.version) throw invalid();
     requireChannel(c.channel);
     let newPassword;
@@ -141,13 +145,7 @@ module.exports = function createRecovery({read, write, sign, safeEqual, fail, th
     // Claim each attempt before checking it. A parallel request cannot reuse it.
     const claimed = {...c, attempts:c.attempts+1};
     const claim = await write(file, claimed, record.etag);
-    if (c.channel === 'email' && c.emailDigest) {
-      if (!safeEqual(c.emailDigest, digest(id, purpose, c.to, code))) throw invalid();
-    } else {
-      if (!c.sid) throw invalid();
-      const check = await verifyApi('VerificationCheck', {VerificationSid:c.sid, Code:code});
-      if (check.status !== 'approved' || check.sid !== c.sid || check.to !== c.to) throw invalid();
-    }
+    if (!c.emailDigest || !safeEqual(c.emailDigest, digest(id, purpose, c.to, code))) throw invalid();
     await write(file, {...claimed, used:true}, claim.etag);
     const latest = await read('registry.json');
     if (latest?.data.admin?.version !== c.owner) throw invalid();
@@ -164,5 +162,5 @@ module.exports = function createRecovery({read, write, sign, safeEqual, fail, th
     await write('registry.json', {...latest.data, admin, revision:latest.data.revision+1}, latest.etag);
     return purpose === 'enroll' ? {ok:true, ...status(admin)} : {ok:true, message:'Contraseña actualizada. Inicia sesión con la nueva contraseña.'};
   }
-  return {status, start, finish};
+  return {status, start, resend, finish};
 };
