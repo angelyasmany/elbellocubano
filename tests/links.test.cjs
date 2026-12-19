@@ -146,3 +146,44 @@ test('delivery request limits persist and unsupported channels stay disabled',as
   assert.equal(messages.length,0);
 });
 
+
+
+test('trash is reversible, keeps logos and reserves the permanent slug',async()=>{
+  await setup();const made=await call('save',brand());revision=made.data.revision;const id=made.data.brand.id;
+  const before=JSON.parse(files.get(prefix+'registry.json').bytes).admin;
+  let r=await call('trash',{id,revision});assert.equal(r.statusCode,200);revision=r.data.revision;
+  const listing=await call('brands');assert.equal(listing.data.brands.length,0);assert.equal(listing.data.trash.length,1);assert(listing.data.trash[0].deletedAt);
+  assert.equal((await call('',null,{public:true,query:{slug:'zapatos-pepito'}})).statusCode,404);
+  assert.equal((await call('save',brand())).statusCode,409);
+  assert.equal((await call('save',brand({id}))).statusCode,409);
+  assert.equal((await call('activate',{id,revision})).statusCode,409);
+  r=await call('restore',{id,revision});assert.equal(r.statusCode,200);assert.equal(r.data.brand.active,false);assert.equal(r.data.brand.slug,'zapatos-pepito');revision=r.data.revision;
+  assert.equal((await call('brands')).data.trash.length,0);
+  r=await call('activate',{id,revision});assert.equal(r.statusCode,200);revision=r.data.revision;
+  assert.equal((await call('',null,{public:true,query:{slug:'zapatos-pepito'}})).statusCode,200);
+  r=await call('pause',{id,revision});assert.equal(r.statusCode,200);
+  assert.equal((await call('',null,{public:true,query:{slug:'zapatos-pepito'}})).statusCode,404);
+  const after=JSON.parse(files.get(prefix+'registry.json').bytes).admin;assert.deepEqual(after,before);
+});
+test('trash and restore require authentication, CSRF and current revision',async()=>{
+  await setup();const made=await call('save',brand());revision=made.data.revision;const id=made.data.brand.id;const saved=cookie;
+  cookie='';assert.equal((await call('trash',{id,revision})).statusCode,401);cookie=saved;
+  assert.equal((await call('trash',{id,revision},{headers:{'x-csrf-token':'wrong'}})).statusCode,403);
+  assert.equal((await call('trash',{id,revision:1})).statusCode,409);
+  assert.equal((await call('restore',{id,revision})).statusCode,409);
+  assert.equal((await call('trash',{id:'missing',revision})).statusCode,404);
+});
+test('country prefix agrees with the number and legacy phones remain editable',async()=>{
+  await setup();let r=await call('save',brand({country:'PE'}));assert.equal(r.statusCode,200);assert.equal(r.data.brand.country,'PE');revision=r.data.revision;const id=r.data.brand.id;
+  assert.equal((await call('save',brand({id,country:'CU'}))).statusCode,400);
+  r=await call('save',brand({id,country:'CU',phone:'+5351234567'}));assert.equal(r.statusCode,200);assert.equal(r.data.brand.country,'CU');assert.equal(r.data.brand.phone,'5351234567');
+});
+test('deleted brand logos remain private and are restored without deleting files',async()=>{
+  await setup();const logoData='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/a9sAAAAASUVORK5CYII=';
+  let r=await call('save',brand({logoData}));revision=r.data.revision;const id=r.data.brand.id;
+  r=await call('trash',{id,revision});revision=r.data.revision;assert.equal([...files.keys()].filter(p=>p.includes('/logos/')).length,1);
+  assert.equal((await call('',null,{public:true,query:{slug:'zapatos-pepito',asset:'logo'}})).statusCode,404);
+  assert.equal((await call('logo',null,{query:{slug:'zapatos-pepito'}})).statusCode,200);
+  r=await call('restore',{id,revision});assert.equal(r.data.brand.hasLogo,true);revision=r.data.revision;
+  await call('activate',{id,revision});assert.equal((await call('',null,{public:true,query:{slug:'zapatos-pepito',asset:'logo'}})).statusCode,200);
+});

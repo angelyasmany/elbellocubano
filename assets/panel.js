@@ -2,33 +2,89 @@
 const $=id=>document.getElementById(id);
 const initialToken=new URLSearchParams(location.hash.slice(1)).get('configurar');
 if(location.hash)history.replaceState(null,'',location.pathname+location.search);
-let csrf='',revision=0,brands=[],editing=null,logoData,logoBusy=false,slugChanged=false,setupMode=false,toastTimer;
+let csrf='',revision=0,brands=[],trash=[],currentView='brands',deleting=null,editing=null,logoData,logoBusy=false,slugChanged=false,setupMode=false,toastTimer;
 const show=(id,visible=true)=>{const node=$(id);node.hidden=!visible;if(node.parentElement?.classList.contains('password-field'))node.parentElement.hidden=!visible;};
 function toast(message){$('toast').textContent=message;show('toast');clearTimeout(toastTimer);toastTimer=setTimeout(()=>show('toast',false),5000);}
 function error(id,message){$(id).textContent=message;show(id,!!message);}
 async function api(action,data){const res=await fetch('/api/enlaces?action='+action,{method:data?'POST':'GET',credentials:'same-origin',headers:data?{'Content-Type':'application/json','X-CSRF-Token':csrf}:{Accept:'application/json'},...(data?{body:JSON.stringify(data)}:{})});let payload;try{payload=await res.json();}catch{throw new Error('No se pudo leer la respuesta del servidor.');}if(!res.ok){const e=new Error(payload.error||'No se pudo completar la operación.');e.status=res.status;if(res.status===401&&action!=='login'&&!action.startsWith('recovery-'))showAuth(false);throw e;}return payload;}
 function showAuth(setup){setupMode=setup;show('app',false);show('auth-screen');show('auth-loading',false);show('auth-form');$('auth-title').textContent=setup?'Crea tu acceso privado':'Bienvenido de nuevo';$('auth-description').textContent=setup?'Elige el usuario y la contraseña del administrador principal.':'Entra para administrar tus marcas y enlaces.';$('auth-submit').textContent=setup?'Crear mi cuenta':'Entrar al panel';$('password').minLength=setup?12:1;$('password').autocomplete=setup?'new-password':'current-password';show('confirm-label',setup);show('confirm-password',setup);$('confirm-password').required=setup;show('forgot-password',!setup);hidePasswords();}
-async function load(){const result=await api('brands');brands=result.brands;revision=result.revision;render();}
+async function load(){const result=await api('brands');brands=result.brands;trash=result.trash||[];revision=result.revision;render();}
 async function enter(result){csrf=result.csrf;$('admin-name').textContent=result.username;show('auth-screen',false);show('app');await load();await loadSecurity();}
 function initials(name){return name.trim().split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase()||'BC';}
 function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;}
 function linkFor(b){return location.origin+'/'+b.slug;}
-function render(){const query=$('search').value.trim().toLowerCase();const list=$('brand-list');list.replaceChildren();$('total-count').textContent=brands.length;$('active-count').textContent=brands.filter(b=>b.active).length;$('paused-count').textContent=brands.filter(b=>!b.active).length;const filtered=brands.filter(b=>(b.name+' '+b.slug+' '+b.phone).toLowerCase().includes(query));show('empty',!brands.length);show('no-results',!!brands.length&&!filtered.length);for(const b of filtered){const row=el('article','brand-row');let logo;if(b.hasLogo){logo=el('img','brand-logo');logo.src='/api/enlaces?action=logo&slug='+encodeURIComponent(b.slug)+'&v='+encodeURIComponent(b.updatedAt);logo.alt='Logo de '+b.name;}else logo=el('span','brand-logo',initials(b.name));const info=el('div','brand-info');info.append(el('h3','',b.name));const url=el('a','',location.host+'/'+b.slug);url.href=linkFor(b);url.target='_blank';url.rel='noopener noreferrer';info.append(url,el('div','brand-phone','+'+b.phone));const status=el('button','status-button'+(b.active?'':' paused'),b.active?'Activo':'En pausa');status.type='button';status.title=b.active?'Pausar este enlace':'Activar este enlace';status.setAttribute('aria-label',status.title+' de '+b.name);status.onclick=()=>toggle(b,status);const actions=el('div','row-actions');const copy=el('button','','Copiar');copy.type='button';copy.setAttribute('aria-label','Copiar enlace de '+b.name);copy.onclick=()=>copyLink(b);const edit=el('button','','Editar');edit.type='button';edit.setAttribute('aria-label','Editar '+b.name);edit.onclick=()=>openEditor(b);actions.append(copy,edit);row.append(logo,info,status,actions);list.append(row);}}
+function render(){
+  const inTrash=currentView==='trash',query=$('search').value.trim().toLocaleLowerCase('es');
+  const list=$('brand-list');list.replaceChildren();
+  $('total-count').textContent=brands.length;$('active-count').textContent=brands.filter(b=>b.active).length;$('paused-count').textContent=brands.filter(b=>!b.active).length;$('trash-count').textContent=trash.length;
+  $('view-brands').setAttribute('aria-pressed',String(!inTrash));$('view-trash').setAttribute('aria-pressed',String(inTrash));$('list-heading').textContent=inTrash?'Papelera':'Mis enlaces';
+  const source=inTrash?trash:brands;const filtered=source.filter(b=>(b.name+' '+b.slug+' '+b.phone).toLocaleLowerCase('es').includes(query));
+  show('empty',!source.length);$('empty-heading').textContent=inTrash?'La papelera está vacía':'Crea tu primera marca';show('empty-create',!inTrash);show('no-results',!!source.length&&!filtered.length);
+  for(const b of filtered){
+    const row=el('article','brand-row');let logo;
+    if(b.hasLogo){logo=el('img','brand-logo');logo.src='/api/enlaces?action=logo&slug='+encodeURIComponent(b.slug)+'&v='+encodeURIComponent(b.updatedAt);logo.alt='Logo de '+b.name;}
+    else logo=el('span','brand-logo',initials(b.name));
+    const info=el('div','brand-info');info.append(el('h3','',b.name));
+    const url=el(inTrash?'span':'a','brand-url',location.host+'/'+b.slug);
+    if(!inTrash){url.href=linkFor(b);url.target='_blank';url.rel='noopener noreferrer';}
+    info.append(url,el('div','brand-phone','+'+b.phone));
+    const status=el('span','status-button'+(b.active&&!inTrash?'':' paused'),inTrash?'En papelera':b.active?'Activo':'En pausa');
+    const actions=el('div','row-actions');
+    const button=(label,action,cls='')=>{const btn=el('button',cls,label);btn.type='button';btn.setAttribute('aria-label',label+' '+b.name);btn.onclick=()=>action(btn);actions.append(btn);};
+    if(inTrash){button('Restaurar',btn=>changeBrandState(b,'restore',btn));}
+    else{
+      button('Copiar',()=>copyLink(b));button('Editar',()=>openEditor(b));
+      button(b.active?'Pausar':'Activar',btn=>changeBrandState(b,b.active?'pause':'activate',btn));
+      button('Eliminar',()=>{deleting=b;error('trash-error','');$('trash-confirm-name').textContent=b.name;$('trash-confirm').showModal();},'delete-button');
+    }
+    row.append(logo,info,status,actions);list.append(row);
+  }
+}
+async function changeBrandState(b,action,button){
+  button.disabled=true;try{
+    await api(action,{id:b.id,revision});await load();
+    const messages={trash:'Marca movida a la papelera.',restore:'Marca restaurada en pausa. Puedes activarla cuando quieras.',pause:'Enlace en pausa.',activate:'Enlace activo.'};toast(messages[action]);
+    if(action==='trash')$('trash-confirm').close();
+  }catch(e){if(action==='trash')error('trash-error',e.message);else toast(e.message);if(e.status===409)await load();}
+  finally{button.disabled=false;}
+}
+function setView(view){currentView=view;$('search').value='';render();}
 async function copyLink(b){try{await navigator.clipboard.writeText(linkFor(b));toast('Enlace copiado. Ya puedes compartirlo.');}catch{const input=document.createElement('textarea');input.value=linkFor(b);document.body.append(input);input.select();const copied=document.execCommand('copy');input.remove();toast(copied?'Enlace copiado.':'No se pudo copiar. Mantén pulsado el enlace para copiarlo.');}}
-async function toggle(b,button){button.disabled=true;try{await api('save',{...b,active:!b.active,revision});await load();toast(b.active?'Enlace en pausa. La dirección se conserva.':'Enlace activado.');}catch(e){toast(e.message);if(e.status===409)await load();}finally{button.disabled=false;}}
 function normalizeSlug(name){return name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,63).replace(/-$/,'');}
-function openEditor(brand=null){editing=brand;logoData=undefined;logoBusy=false;slugChanged=!!brand;error('editor-error','');$('brand-form').reset();$('brand-id').value=brand?.id||'';$('brand-name').value=brand?.name||'';$('brand-slug').value=brand?.slug||'';$('brand-slug').readOnly=!!brand;$('brand-phone').value=brand?'+'+brand.phone:'';$('brand-message').value=brand?.message||'';$('brand-active').checked=brand?.active??true;$('editor-title').textContent=brand?'Editar marca':'Nueva marca';$('save-brand').textContent=brand?'Guardar cambios':'Crear enlace';$('slug-origin').textContent=location.host+'/';$('slug-note').textContent=brand?'Esta dirección es permanente y no cambia al editar la marca.':'Elige bien la dirección: se conserva después de crearla.';show('remove-logo',!!brand?.hasLogo);$('preview-logo').removeAttribute('src');if(brand?.hasLogo)$('preview-logo').src='/api/enlaces?action=logo&slug='+encodeURIComponent(brand.slug)+'&v='+encodeURIComponent(brand.updatedAt);updatePreview();$('editor').showModal();$('brand-name').focus();}
+function openEditor(brand=null){editing=brand;logoData=undefined;logoBusy=false;slugChanged=!!brand;error('editor-error','');$('brand-form').reset();$('brand-id').value=brand?.id||'';$('brand-name').value=brand?.name||'';$('brand-slug').value=brand?.slug||'';$('brand-slug').readOnly=!!brand;setBrandPhone(brand);$('brand-message').value=brand?.message||'';$('brand-active').checked=brand?.active??true;$('editor-title').textContent=brand?'Editar marca':'Nueva marca';$('save-brand').textContent=brand?'Guardar cambios':'Crear enlace';$('slug-origin').textContent=location.host+'/';$('slug-note').textContent=brand?'Dirección permanente.':'Solo letras, números y guiones.';show('remove-logo',!!brand?.hasLogo);$('preview-logo').removeAttribute('src');if(brand?.hasLogo)$('preview-logo').src='/api/enlaces?action=logo&slug='+encodeURIComponent(brand.slug)+'&v='+encodeURIComponent(brand.updatedAt);updatePreview();$('editor').showModal();$('brand-name').focus();}
 function closeEditor(){$('editor').close();}
 function updatePreview(){const name=$('brand-name').value.trim()||'Tu marca';$('preview-name').textContent=name;$('preview-initials').textContent=initials(name);$('preview-message').textContent=$('brand-message').value.trim()||'Tu mensaje de bienvenida aparecerá aquí.';const has=!!$('preview-logo').getAttribute('src');show('preview-logo',has);show('preview-initials',!has);}
 async function prepareLogo(file){if(!file)return;if(!['image/jpeg','image/png','image/webp'].includes(file.type))throw new Error('Elige una imagen PNG, JPG o WebP.');if(file.size>8*1024*1024)throw new Error('El archivo debe ocupar menos de 8 MB.');const bitmap=await createImageBitmap(file);try{const scale=Math.min(1,512/Math.max(bitmap.width,bitmap.height));const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);let data=canvas.toDataURL('image/webp',.85);if(data.length>300000)data=canvas.toDataURL('image/webp',.55);if(data.length>330000)throw new Error('La imagen sigue siendo muy grande. Usa una imagen más sencilla.');logoData=data;$('preview-logo').src=data;show('remove-logo');updatePreview();}finally{bitmap.close();}}
 $('auth-form').addEventListener('submit',async e=>{e.preventDefault();error('auth-error','');if(setupMode&&$('password').value!==$('confirm-password').value)return error('auth-error','Las contraseñas no coinciden.');$('auth-submit').disabled=true;try{const data={username:$('username').value.trim(),password:$('password').value,...(setupMode?{token:initialToken}:{})};const result=await api(setupMode?'setup':'login',data);$('password').value='';$('confirm-password').value='';await enter(result);}catch(err){error('auth-error',err.message);}finally{$('auth-submit').disabled=false;}});
 $('logout').onclick=async()=>{try{await api('logout',{});csrf='';brands=[];showAuth(false);toast('Sesión cerrada.');}catch(e){toast(e.message);}};
+$('view-brands').onclick=()=>setView('brands');$('view-trash').onclick=()=>setView('trash');
+$('cancel-trash').onclick=()=>{$('trash-confirm').close();deleting=null;};
+$('confirm-trash').onclick=()=>{if(deleting)changeBrandState(deleting,'trash',$('confirm-trash'));};
+const countrySelect=$('brand-country');
+for(const country of BELLO_COUNTRIES){const option=el('option','',country.flag+' '+country.name+' ('+country.code+')');option.value=country.iso;countrySelect.append(option);}
+countrySelect.value='PE';
+function selectedCountry(){return BELLO_COUNTRIES.find(c=>c.iso===countrySelect.value)||BELLO_COUNTRIES.find(c=>c.iso==='PE');}
+function fullBrandPhone(){return selectedCountry().code+$('brand-phone').value.replace(/[^0-9]/g,'');}
+function setBrandPhone(brand){
+  const phone=brand?'+'+brand.phone:'';
+  let country=BELLO_COUNTRIES.find(c=>c.iso===brand?.country);
+  if(!country&&phone){country=BELLO_COUNTRIES.filter(c=>phone.startsWith(c.code)).sort((a,b)=>b.code.length-a.code.length).find(c=>c.iso==='PE')||BELLO_COUNTRIES.filter(c=>phone.startsWith(c.code)).sort((a,b)=>b.code.length-a.code.length)[0];}
+  countrySelect.value=country?.iso||'PE';$('phone-prefix').textContent=selectedCountry().code;
+  $('brand-phone').value=phone?phone.slice(selectedCountry().code.length):'';
+}
+countrySelect.onchange=()=>{$('phone-prefix').textContent=selectedCountry().code;};
+$('brand-phone').addEventListener('input',()=>{
+  const raw=$('brand-phone').value.trim();if(!raw.startsWith('+'))return;
+  const digits='+'+raw.replace(/[^0-9]/g,'');const selected=selectedCountry();
+  const match=digits.startsWith(selected.code)?selected:BELLO_COUNTRIES.filter(c=>digits.startsWith(c.code)).sort((a,b)=>b.code.length-a.code.length)[0];
+  if(match){countrySelect.value=match.iso;$('phone-prefix').textContent=match.code;$('brand-phone').value=digits.slice(match.code.length);}
+});
 $('new-brand').onclick=()=>openEditor();$('empty-create').onclick=()=>openEditor();$('close-editor').onclick=closeEditor;$('cancel-editor').onclick=closeEditor;$('search').oninput=render;
 $('brand-name').oninput=()=>{if(!slugChanged)$('brand-slug').value=normalizeSlug($('brand-name').value);updatePreview();};$('brand-slug').oninput=()=>{slugChanged=true;};$('brand-message').oninput=updatePreview;
 $('brand-logo').onchange=async()=>{error('editor-error','');logoBusy=true;$('save-brand').disabled=true;try{await prepareLogo($('brand-logo').files[0]);}catch(e){error('editor-error',e.message);$('brand-logo').value='';}finally{logoBusy=false;$('save-brand').disabled=false;}};
 $('remove-logo').onclick=()=>{logoData=null;$('brand-logo').value='';$('preview-logo').removeAttribute('src');show('remove-logo',false);updatePreview();};
-$('try-whatsapp').onclick=()=>{const phone=$('brand-phone').value.replace(/[\s()+-]/g,'');if(!/^[1-9]\d{7,14}$/.test(phone))return error('editor-error','Escribe un número de WhatsApp válido con su código de país.');const target='https://wa.me/'+phone+'?text='+encodeURIComponent($('brand-message').value);window.open(target,'_blank','noopener,noreferrer');};
-$('brand-form').addEventListener('submit',async e=>{e.preventDefault();if(logoBusy)return;error('editor-error','');$('save-brand').disabled=true;try{const data={revision,id:$('brand-id').value||undefined,name:$('brand-name').value,slug:$('brand-slug').value.trim(),phone:$('brand-phone').value,message:$('brand-message').value,active:$('brand-active').checked,...(logoData!==undefined?{logoData}:{})};await api('save',data);closeEditor();await load();toast(editing?'Cambios guardados. Tu enlace sigue siendo el mismo.':'Marca creada. Ya puedes copiar y compartir su enlace.');}catch(err){error('editor-error',err.message);if(err.status===409){await load();closeEditor();toast(err.message+' Abre la marca de nuevo para editarla.');}}finally{$('save-brand').disabled=false;}});
+$('try-whatsapp').onclick=()=>{const phone=fullBrandPhone().replace('+','');if(!/^[1-9]\d{7,14}$/.test(phone))return error('editor-error','Escribe un número de WhatsApp válido con su código de país.');const target='https://wa.me/'+phone+'?text='+encodeURIComponent($('brand-message').value);window.open(target,'_blank','noopener,noreferrer');};
+$('brand-form').addEventListener('submit',async e=>{e.preventDefault();if(logoBusy)return;error('editor-error','');$('save-brand').disabled=true;try{const data={revision,id:$('brand-id').value||undefined,name:$('brand-name').value,slug:$('brand-slug').value.trim(),phone:fullBrandPhone(),country:$('brand-country').value,message:$('brand-message').value,active:$('brand-active').checked,...(logoData!==undefined?{logoData}:{})};await api('save',data);closeEditor();currentView='brands';await load();toast(editing?'Cambios guardados. Tu enlace sigue siendo el mismo.':'Marca creada. Ya puedes copiar y compartir su enlace.');}catch(err){error('editor-error',err.message);if(err.status===409){await load();closeEditor();toast(err.message+' Abre la marca de nuevo para editarla.');}}finally{$('save-brand').disabled=false;}});
 async function initPanel(){try{const status=await api('status');recoveryChannels=status.recoveryChannels||{email:false,sms:false};if(status.authenticated)await enter(status);else if(status.configured)showAuth(false);else if(initialToken)showAuth(true);else{$('auth-loading').replaceChildren(el('h2','','Configuración privada'),el('p','','Abre el enlace privado de configuración inicial para crear tu cuenta de administrador.'));}}catch(e){$('auth-loading').replaceChildren(el('h2','','No se pudo abrir el panel'),el('p','',e.message));}}
 document.addEventListener('DOMContentLoaded',initPanel,{once:true});
 

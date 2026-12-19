@@ -1,4 +1,4 @@
-# Recuperación del administrador (versión de prueba)
+# Recuperación del administrador 
 
 El panel incorpora mostrar/ocultar contraseña y recuperación por correo o SMS.
 La entrega de códigos permanece desactivada hasta conectar Twilio Verify. No hay
@@ -11,7 +11,7 @@ códigos de demostración, SMS simulados ni contraseñas alternativas.
    y Verify Fraud Guard. Confirmar con el propietario los costos antes de activar.
 3. Para correo, conectar SendGrid al servicio Verify y verificar el remitente o
    dominio. Configurar la plantilla de verificación según la documentación.
-4. Añadir como variables secretas en Vercel (Preview, rama de esta prueba):
+4. Añadir como variables secretas en Vercel (Production):
    `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_VERIFY_SERVICE_SID`.
 5. Establecer `BELLO_RECOVERY_CHANNELS=email,sms`, o solo el canal realmente
    configurado, y volver a desplegar. No poner claves en GitHub o en el navegador.
@@ -35,10 +35,11 @@ códigos de demostración, SMS simulados ni contraseñas alternativas.
 
 ## Paso posterior a producción
 
-Esta implementación solo está en la rama de prueba. Para main deben configurarse
-las variables de producción y decidir expresamente la migración de registros y
-credenciales de la prueba. No activar la cuenta de producción por accidente ni
-reutilizar un enlace de configuración inicial que se haya publicado.
+Main reutiliza el almacén privado y el namespace `enlaces-prueba/v1/` para conservar
+la cuenta del administrador, contraseñas y marcas existentes. Ese nombre interno
+se mantiene por compatibilidad; los enlaces públicos usan `elbellocubano.com/marca`.
+La clave de sesiones de producción se configura por separado. No reutilizar un
+enlace de configuración inicial que se haya publicado.
 
 Fuentes oficiales:
 - https://www.twilio.com/docs/verify/api/verification

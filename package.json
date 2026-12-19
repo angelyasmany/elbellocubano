@@ -5,7 +5,8 @@
     "node": "24.x"
   },
   "dependencies": {
-    "@vercel/blob": "3.0.0"
+    "@vercel/blob": "3.0.0",
+    "libphonenumber-js": "1.13.19"
   },
   "scripts": {
     "test:links": "node --test tests/links.test.cjs"

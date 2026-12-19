@@ -3,6 +3,9 @@ const crypto = require('node:crypto');
 const { promisify } = require('node:util');
 const scrypt = promisify(crypto.scrypt);
 const blob = require('@vercel/blob');
+const {parsePhoneNumberFromString, getCountryCallingCode, getCountries} = require('libphonenumber-js/min');
+const COUNTRIES = new Set(getCountries());
+// Keep the existing private namespace so main retains the administrator and brands.
 const ROOT = 'enlaces-prueba/v1/';
 const COOKIE = '__Host-bello_admin';
 const RESERVED = new Set(['panel','api','index','assets','datos','promociones','robots','sitemap','admin','login','favicon','enviar-dinero','tienda-de-instrumentos','limpieza-de-tanques','masajes-profesionales']);
@@ -68,7 +71,10 @@ function cleanBrand(input,old) {
   if(!/^[1-9]\d{7,14}$/.test(phone))throw fail(400,'Incluye el código de país y un número válido, sin el cero inicial.');
   if(message.length>1500)throw fail(400,'El mensaje puede tener hasta 1500 caracteres.');
   if(typeof input.active!=='boolean')throw fail(400,'El estado no es válido.');
-  return {id:old?.id||crypto.randomUUID(),name,slug,phone,message,active:input.active,logoPath:old?.logoPath||null,createdAt:old?.createdAt||new Date().toISOString(),updatedAt:new Date().toISOString()};
+  const country = input.country || (phone===old?.phone ? old?.country : null) || parsePhoneNumberFromString('+'+phone)?.country || null;
+  if(country && (!COUNTRIES.has(country)||!phone.startsWith(getCountryCallingCode(country))))
+    throw fail(400,'El código de país no coincide con el teléfono.');
+  return {id:old?.id||crypto.randomUUID(),name,slug,phone,country,message,active:input.active,logoPath:old?.logoPath||null,createdAt:old?.createdAt||new Date().toISOString(),updatedAt:new Date().toISOString()};
 }
 function decodeLogo(value) {
   if(typeof value!=='string')throw fail(400,'La imagen no es válida.');
@@ -80,7 +86,7 @@ function decodeLogo(value) {
   if(!valid)throw fail(400,'El contenido de la imagen no coincide con su formato.');
   return {bytes,type:'image/'+m[1],extension:m[1]};
 }
-function publicBrand(b) {const {logoPath,...safe}=b;return {...safe,hasLogo:!!logoPath};}
+function publicBrand(b) {const {logoPath,...safe}=b;return {...safe,country:b.country||parsePhoneNumberFromString('+'+b.phone)?.country||null,hasLogo:!!logoPath};}
 async function serveLogo(res,b) {
   if(!b?.logoPath)throw fail(404,'No hay imagen disponible.');
   const r=await blob.get(b.logoPath,{access:'private',useCache:false});if(!r||r.statusCode!==200)throw fail(404,'Imagen no disponible.');
@@ -94,7 +100,7 @@ async function adminHandler(req,res) {
       if(action==='status')return json(res,200,{configured:!!state?.data.admin,authenticated:!!s,recoveryChannels:recovery.status().channels,...(s?{username:state.data.admin.username,csrf:s.csrf}:{})});
       if(!s)throw fail(401,'Inicia sesión para continuar.');
       if(action==='recovery-settings')return json(res,200,recovery.status(state.data.admin));
-      if(action==='brands')return json(res,200,{revision:state.data.revision,brands:state.data.brands.map(publicBrand)});
+      if(action==='brands')return json(res,200,{revision:state.data.revision,brands:state.data.brands.filter(b=>!b.deletedAt).map(publicBrand),trash:state.data.brands.filter(b=>b.deletedAt).map(publicBrand)});
       if(action==='logo')return await serveLogo(res,state.data.brands.find(b=>b.slug===req.query.slug));
       throw fail(404,'Operación no disponible.');
     }
@@ -122,13 +128,26 @@ async function adminHandler(req,res) {
     if(action==='recovery-enroll-start')return json(res,200,await recovery.start(req,input,state,'enroll'));
     if(action==='recovery-enroll-finish')return json(res,200,await recovery.finish(req,input,state,'enroll'));
     if(action==='logout'){res.setHeader('Set-Cookie',`${COOKIE}=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0`);return json(res,200,{ok:true});}
-    if(action!=='save')throw fail(404,'Operación no disponible.');
+    if(!['save','trash','restore','pause','activate'].includes(action))throw fail(404,'Operación no disponible.');
     if(input.revision!==state.data.revision)throw fail(409,'Los datos cambiaron. Actualiza antes de guardar.');
     const old=input.id?state.data.brands.find(b=>b.id===input.id):null;
     if(input.id&&!old)throw fail(404,'La marca ya no está disponible.');
+    if(action!=='save'){
+      if(!old)throw fail(404,'No se encontró la marca.');
+      if(action==='restore'&&!old.deletedAt)throw fail(409,'La marca ya está fuera de la papelera.');
+      if(action!=='restore'&&old.deletedAt)throw fail(409,'Restaura primero la marca desde la papelera.');
+      const updated={...old,updatedAt:new Date().toISOString()};
+      if(action==='trash'){updated.deletedAt=updated.updatedAt;updated.active=false;}
+      if(action==='restore'){delete updated.deletedAt;updated.active=false;}
+      if(action==='pause')updated.active=false;
+      if(action==='activate')updated.active=true;
+      await write('registry.json',{...state.data,brands:state.data.brands.map(b=>b.id===old.id?updated:b),revision:state.data.revision+1},state.etag);
+      return json(res,200,{brand:publicBrand(updated),revision:state.data.revision+1});
+    }
+    if(old?.deletedAt)throw fail(409,'Restaura primero la marca desde la papelera.');
     const b=cleanBrand(input,old);
     if(state.data.brands.some(x=>x.slug===b.slug&&x.id!==b.id))throw fail(409,'Esa ruta ya está ocupada. Elige otra.');
-    if(!old&&state.data.brands.length>=100)throw fail(400,'Esta primera prueba admite hasta 100 marcas.');
+    if(!old&&state.data.brands.filter(b=>!b.deletedAt).length>=100)throw fail(400,'El panel admite hasta 100 marcas fuera de la papelera.');
     if(input.logoData===null)b.logoPath=null;
     else if(input.logoData!==undefined){const img=decodeLogo(input.logoData);const uploaded=await blob.put(ROOT+'logos/'+crypto.randomUUID()+'.'+img.extension,img.bytes,{access:'private',contentType:img.type,addRandomSuffix:false});b.logoPath=uploaded.pathname;}
     const brands=old?state.data.brands.map(x=>x.id===b.id?b:x):[b,...state.data.brands];
@@ -143,7 +162,7 @@ async function publicHandler(req,res) {
     if(!['GET','HEAD'].includes(req.method)){res.setHeader('Allow','GET, HEAD');throw fail(405,'Método no permitido.');}
     const slug=String(req.query?.slug||'');if(!/^[a-z0-9-]{2,63}$/.test(slug))throw fail(404,'Enlace no disponible.');
     const state=await read('registry.json');const b=state?.data.brands.find(x=>x.slug===slug);
-    if(!b||!b.active)throw fail(404,'Este enlace no está disponible en este momento.');
+    if(!b||!b.active||b.deletedAt)throw fail(404,'Este enlace no está disponible en este momento.');
     if(req.query.asset==='logo')return req.method==='HEAD'?res.end():await serveLogo(res,b);
     const target='https://wa.me/'+b.phone+(b.message?'?text='+encodeURIComponent(b.message):'');
     const nonce=crypto.randomBytes(18).toString('base64');
