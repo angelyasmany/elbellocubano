@@ -3,14 +3,13 @@ const crypto = require('node:crypto');
 const {promisify} = require('node:util');
 const scrypt = promisify(crypto.scrypt);
 
-// Twilio owns code generation, delivery, expiration and verification.
 // No development codes or alternative password-reset bypasses are accepted.
 function enabledChannels() {
   const configured = /^AC[a-f0-9]{32}$/i.test(process.env.TWILIO_ACCOUNT_SID || '')
     && !!process.env.TWILIO_AUTH_TOKEN
     && /^VA[a-f0-9]{32}$/i.test(process.env.TWILIO_VERIFY_SERVICE_SID || '');
   const enabled = (process.env.BELLO_RECOVERY_CHANNELS || '').split(',');
-  return {email: configured && enabled.includes('email'), sms: configured && enabled.includes('sms')};
+  return {email: !!process.env.RESEND_API_KEY || configured && enabled.includes('email'), sms: configured && enabled.includes('sms')};
 }
 
 module.exports = function createRecovery({read, write, sign, safeEqual, fail, throttle}) {
@@ -51,6 +50,26 @@ module.exports = function createRecovery({read, write, sign, safeEqual, fail, th
     }
     return response.json();
   }
+  function digest(id, purpose, to, code) {
+    return sign(JSON.stringify(['resend-v1', id, purpose, to, code]));
+  }
+
+  async function sendEmail(to, purpose) {
+    const code = String(crypto.randomInt(100000, 1000000));
+    const action = purpose === 'enroll' ? 'verificar tu correo' : 'restablecer tu contraseña';
+    const response = await fetch('https://api.resend.com/emails', {
+      method: 'POST', redirect: 'error', signal: AbortSignal.timeout(12000),
+      headers: {'Content-Type':'application/json', Authorization:'Bearer ' + process.env.RESEND_API_KEY},
+      body: JSON.stringify({
+        from: 'El Bello Cubano <seguridad@elbellocubano.com>',
+        to: [to], subject: 'Código para ' + action + ' | El Bello Cubano',
+        text: 'Tu código para ' + action + ' es ' + code + '. Caduca en 10 minutos. No lo compartas. Si no lo pediste, ignora este mensaje.'
+      })
+    });
+    if (!response.ok || !(await response.json()).id) throw new Error('Delivery failed');
+    return code;
+  }
+
   async function passwordMatches(admin, value) {
     const password = String(value || '');
     if (!password || password.length > 128) return false;
@@ -81,13 +100,22 @@ module.exports = function createRecovery({read, write, sign, safeEqual, fail, th
     const eligible = purpose === 'enroll' || !!(registered?.verifiedAt && safeEqual(registered.value, to));
     const id = crypto.randomBytes(24).toString('base64url');
     let sid = null;
-    if (eligible) {
+    let emailDigest = null;
+    if (eligible && channel === 'email' && process.env.RESEND_API_KEY) {
+      if (/[<>,;\x00-\x1f]/.test(to)) throw fail(400, 'Escribe un correo válido.');
+      try {
+        emailDigest = digest(id, purpose, to, await sendEmail(to, purpose));
+      } catch {
+        if (purpose === 'enroll') throw fail(503, 'No se pudo enviar el correo. Inténtalo de nuevo.');
+        // Keep the public reset response identical for unknown addresses.
+      }
+    } else if (eligible) {
       const sent = await verifyApi('Verifications', {To:to, Channel:channel, Locale:'es'});
       if (sent.status !== 'pending' || !/^VE[a-f0-9]{32}$/i.test(sent.sid || ''))
         throw fail(503, 'No se pudo iniciar la verificación.');
       sid = sent.sid;
     }
-    await write('recovery/' + id + '.json', {purpose, channel, to:eligible ? to : null, sid,
+    await write('recovery/' + id + '.json', {purpose, channel, to:eligible ? to : null, sid, emailDigest,
       owner:admin?.version || null, expires:Date.now()+10*60*1000, attempts:0, used:false});
     // Same response for registered and unknown recovery destinations.
     return {challenge:id, message:purpose === 'enroll' ? 'Revisa el código recibido. Caduca en 10 minutos.'
@@ -113,9 +141,13 @@ module.exports = function createRecovery({read, write, sign, safeEqual, fail, th
     // Claim each attempt before checking it. A parallel request cannot reuse it.
     const claimed = {...c, attempts:c.attempts+1};
     const claim = await write(file, claimed, record.etag);
-    if (!c.sid) throw invalid();
-    const check = await verifyApi('VerificationCheck', {VerificationSid:c.sid, Code:code});
-    if (check.status !== 'approved' || check.sid !== c.sid || check.to !== c.to) throw invalid();
+    if (c.channel === 'email' && c.emailDigest) {
+      if (!safeEqual(c.emailDigest, digest(id, purpose, c.to, code))) throw invalid();
+    } else {
+      if (!c.sid) throw invalid();
+      const check = await verifyApi('VerificationCheck', {VerificationSid:c.sid, Code:code});
+      if (check.status !== 'approved' || check.sid !== c.sid || check.to !== c.to) throw invalid();
+    }
     await write(file, {...claimed, used:true}, claim.etag);
     const latest = await read('registry.json');
     if (latest?.data.admin?.version !== c.owner) throw invalid();
