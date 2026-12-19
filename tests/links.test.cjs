@@ -469,3 +469,32 @@ test('mail and platform DNS labels cannot be used as newly created brands',async
   await setup();
   for(const slug of ['send','rsend','www','resend','mail','tracking','admin'])assert.equal((await call('save',brand({slug}))).statusCode,400,slug);
 });
+
+test('duplicate name distinguishes created, paused, trashed, restored and purged links',async()=>{
+  await setup();
+  let r=await call('save',brand());revision=r.data.revision;const id=r.data.brand.id;
+  const duplicate=async(code,pattern)=>{const result=await call('save',brand());assert.equal(result.statusCode,409);assert.equal(result.data.code,code);assert.match(result.data.error,pattern);};
+  await duplicate('SLUG_EXISTS',/ya está creado/);
+  r=await call('pause',{id,revision});revision=r.data.revision;
+  await duplicate('SLUG_EXISTS',/ya está creado/);
+  r=await call('trash',{id,revision});revision=r.data.revision;
+  await duplicate('SLUG_IN_TRASH',/papelera/);
+  r=await call('restore',{id,revision});revision=r.data.revision;
+  await duplicate('SLUG_EXISTS',/ya está creado/);
+  r=await call('trash',{id,revision});revision=r.data.revision;
+  r=await call('purge',{id,revision,confirm:true});assert.equal(r.statusCode,200);revision=r.data.revision;
+  assert.equal((await call('save',brand())).statusCode,200);
+});
+
+test('routing proxy intercepts brand root before homepage, preserves source and blocks tenant panel',async()=>{
+  const {default:proxy}=await import('../brand-proxy.mjs');
+  const r=proxy(new Request('https://zapatos-pepito.elbellocubano.com/?utm_source=instagram&slug=otro&asset=logo'));
+  const destination=new URL(r.headers.get('x-middleware-rewrite'));
+  assert.equal(destination.hostname,'zapatos-pepito.elbellocubano.com');
+  assert.equal(destination.pathname,'/api/link');
+  assert.equal(destination.searchParams.get('slug'),'zapatos-pepito');
+  assert.equal(destination.searchParams.get('utm_source'),'instagram');
+  assert.equal(destination.searchParams.has('asset'),false);
+  assert.equal(proxy(new Request('https://zapatos-pepito.elbellocubano.com/enlaces')).status,404);
+  for(const host of ['elbellocubano.com','www.elbellocubano.com','preview.vercel.app'])assert.equal(proxy(new Request('https://'+host+'/')).headers.get('x-middleware-next'),'1');
+});
