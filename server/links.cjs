@@ -12,11 +12,36 @@ const RESERVED = new Set(['panel','enlaces','api','index','assets','datos','prom
 const fail = (status, message) => Object.assign(new Error(message), { status });
 const safeEqual = (a,b) => { const x=Buffer.from(String(a)),y=Buffer.from(String(b)); return x.length===y.length && crypto.timingSafeEqual(x,y); };
 const escape = s => String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-async function read(path) {
-  const r = await blob.get(ROOT+path,{access:'private',useCache:false});
-  if (!r) return null;
-  if(r.statusCode!==200) throw fail(503,'No se pudo leer el almacenamiento.');
-  return {data:JSON.parse(await new Response(r.stream).text()),etag:r.blob.etag};
+// The download response's HTTP ETag may be missing or differ from the
+// storage API's conditional-write ETag. Read canonical metadata around the
+// uncached download, so a concurrent overwrite cannot pair old data with a
+// newer write token. Never fall back to an unconditional overwrite.
+async function metadata(path) {
+  try {
+    const info=await blob.head(ROOT+path);
+    if(typeof info.etag!=='string'||!info.etag.trim())throw fail(503,'No se pudo comprobar la versión del almacenamiento. Inténtalo de nuevo.');
+    return info.etag;
+  } catch(e) {
+    if(e instanceof blob.BlobNotFoundError)return null;
+    throw e;
+  }
+}
+async function download(path) {
+  const r=await blob.get(ROOT+path,{access:'private',useCache:false});
+  if(!r)return null;
+  if(r.statusCode!==200)throw fail(503,'No se pudo leer el almacenamiento.');
+  return JSON.parse(await new Response(r.stream).text());
+}
+async function read(path,forWrite=true) {
+  if(!forWrite){const data=await download(path);return data===null?null:{data};}
+  for(let i=0;i<3;i++){
+    const before=await metadata(path);
+    const data=await download(path);
+    const after=await metadata(path);
+    if(before===after&&((before===null)===(data===null)))
+      return data===null?null:{data,etag:after};
+  }
+  throw fail(409,'Los datos cambiaron durante la lectura. Inténtalo de nuevo.');
 }
 async function write(path,data,etag) {
   try { return await blob.put(ROOT+path,JSON.stringify(data),{access:'private',contentType:'application/json',addRandomSuffix:false,allowOverwrite:!!etag,...(etag?{ifMatch:etag}:{})}); }
@@ -108,7 +133,7 @@ async function serveShareImage(req,res,b) {
 async function adminHandler(req,res) {
   headers(res);
   try {
-    secret();const state=await read('registry.json');const s=session(req,state);const action=String(req.query?.action||'status');
+    secret();const state=await read('registry.json',req.method==='POST');const s=session(req,state);const action=String(req.query?.action||'status');
     if(req.method==='GET') {
       if(action==='status')return json(res,200,{configured:!!state?.data.admin,authenticated:!!s,recoveryChannels:recovery.status().channels,...(s?{username:state.data.admin.username,csrf:s.csrf}:{})});
       if(!s)throw fail(401,'Inicia sesión para continuar.');
@@ -208,7 +233,7 @@ async function publicHandler(req,res) {
   try {
     if(!['GET','HEAD'].includes(req.method)){res.setHeader('Allow','GET, HEAD');throw fail(405,'Método no permitido.');}
     const slug=String(req.query?.slug||'');if(!/^[a-z0-9-]{2,63}$/.test(slug))throw fail(404,'Enlace no disponible.');
-    const state=await read('registry.json');const b=state?.data.brands.find(x=>x.slug===slug);
+    const state=await read('registry.json',false);const b=state?.data.brands.find(x=>x.slug===slug);
     if(!b||!b.active||b.deletedAt)throw fail(404,'Este enlace no está disponible en este momento.');
     if(req.query.asset==='logo')return req.method==='HEAD'?res.end():await serveLogo(res,b);
     if(req.query.asset==='share')return await serveShareImage(req,res,b);
@@ -229,4 +254,5 @@ async function publicHandler(req,res) {
   }catch(e){res.setHeader('Content-Type','text/html; charset=utf-8');res.statusCode=e.status||503;res.end(`<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Enlace no disponible</title><body><h1>${escape(e.status?e.message:'Servicio temporalmente no disponible.')}</h1></body></html>`);}
 }
 module.exports={adminHandler,publicHandler,cleanBrand,decodeLogo};
+
 
