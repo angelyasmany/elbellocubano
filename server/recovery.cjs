@@ -49,10 +49,22 @@ module.exports = function createRecovery({read, write, sign, safeEqual, fail, th
     if (!password || password.length > 128) return false;
     return safeEqual((await scrypt(password, admin.salt, 64)).toString('hex'), admin.hash);
   }
+  // Return a reference only; the full verified address stays in private storage.
+  function maskEmail(value) {
+    const email = String(value || '');
+    const at = email.lastIndexOf('@');
+    if (at < 1 || at === email.length-1) return null;
+    const local = Array.from(email.slice(0, at));
+    const domain = email.slice(at+1);
+    const visible = local.length >= 8 ? 2 : local.length >= 4 ? 1 : 0;
+    const prefix = visible ? local.slice(0, visible).join('') : local.length > 1 ? local[0] : '';
+    const suffix = visible ? local.slice(-visible).join('') : '';
+    return prefix + '••••' + suffix + '@' + domain;
+  }
   function status(admin) {
     const r = admin?.recovery || {};
     return {channels: enabledChannels(), contacts: {
-      email: r.email?.verifiedAt ? r.email.value : null,
+      email: r.email?.verifiedAt ? maskEmail(r.email.value) : null,
       sms: null
     }};
   }
