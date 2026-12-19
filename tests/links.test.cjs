@@ -487,7 +487,7 @@ test('duplicate name distinguishes created, paused, trashed, restored and purged
 });
 
 test('routing proxy intercepts brand root before homepage, preserves source and blocks tenant panel',async()=>{
-  const {default:proxy}=await import('../brand-proxy.mjs');
+  const {default:proxy}=await import('../brand-proxy.js');
   const r=proxy(new Request('https://zapatos-pepito.elbellocubano.com/?utm_source=instagram&slug=otro&asset=logo'));
   const destination=new URL(r.headers.get('x-middleware-rewrite'));
   assert.equal(destination.hostname,'zapatos-pepito.elbellocubano.com');
