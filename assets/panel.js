@@ -38,7 +38,7 @@ function render(){
     else{
       const toggle=button(b.active?'Activo':'En pausa',btn=>changeBrandState(b,b.active?'pause':'activate',btn),'state-toggle '+(b.active?'is-active':'is-paused'));
       toggle.setAttribute('aria-label',(b.active?'Pausar ':'Activar ')+b.name);
-      const icon=el('span','toggle-icon',b.active?'●':'Ⅱ');icon.setAttribute('aria-hidden','true');toggle.prepend(icon);
+      const icon=el('span','toggle-icon '+(b.active?'active-indicator':'pause-indicator'));icon.setAttribute('aria-hidden','true');toggle.prepend(icon);
       toggle.setAttribute('aria-pressed',String(b.active));toggle.title=b.active?'Pausar el enlace':'Activar el enlace';
       button('Editar',()=>openEditor(b),'edit-button');button('Copiar',()=>copyLink(b),'copy-button');
       button('Eliminar',()=>{deleting=b;error('trash-error','');$('trash-confirm-name').textContent=b.name;$('trash-confirm').showModal();},'delete-button');
