@@ -4,8 +4,10 @@ const assert=require('node:assert/strict');
 const crypto=require('node:crypto');
 const files=new Map();let etag=0,conflict=false;
 class BlobPreconditionFailedError extends Error {}
-const fake={BlobPreconditionFailedError,
-  async get(path,options){assert.equal(options.access,'private');assert.equal(options.useCache,false);const f=files.get(path);if(!f)return null;return {statusCode:200,blob:{etag:f.etag,contentType:f.type},stream:new Response(f.bytes).body};},
+class BlobNotFoundError extends Error {}
+const fake={BlobPreconditionFailedError,BlobNotFoundError,
+  async head(path){const f=files.get(path);if(!f)throw new BlobNotFoundError();return {etag:f.etag};},
+  async get(path,options){assert.equal(options.access,'private');assert.equal(options.useCache,false);const f=files.get(path);if(!f)return null;return {statusCode:200,blob:{etag:'W/"download-'+f.etag+'"',contentType:f.type},stream:new Response(f.bytes).body};},
   async put(path,body,options){assert.equal(options.access,'private');const old=files.get(path);if(conflict===true||conflict===path||options.ifMatch&&options.ifMatch!==old?.etag||!options.allowOverwrite&&old){conflict=false;throw new BlobPreconditionFailedError('Precondition failed');}const f={etag:'etag-'+(++etag),bytes:Buffer.from(body),type:options.contentType};files.set(path,f);return {pathname:path,etag:f.etag};},
   async del(path){files.delete(path);}
 };
@@ -355,4 +357,41 @@ test('purging a link without an image does not delete unrelated files',async()=>
   r=await call('purge',{id,revision,confirm:true});assert.equal(r.statusCode,200);
   assert.equal([...files.keys()].filter(k=>k.includes('/logos/')).length,1);
   assert.equal((await call('brands')).data.brands[0].slug,'otra-marca');
+});
+
+
+test('all link mutations work even when the download has no ETag',async()=>{
+  const original=fake.get;
+  fake.get=async(...args)=>{const result=await original(...args);if(result)result.blob.etag='';return result;};
+  try{
+    await setup();
+    let r=await call('save',brand({logoData:purgePng}));assert.equal(r.statusCode,200);revision=r.data.revision;const id=r.data.brand.id;
+    r=await call('save',brand({id,name:'Edited'}));assert.equal(r.statusCode,200);revision=r.data.revision;
+    for(const action of ['pause','activate','trash','restore','trash','purge']){
+      r=await call(action,{id,revision,confirm:true});assert.equal(r.statusCode,200,action);revision=r.data.revision;
+    }
+    const list=await call('brands');assert.deepEqual(list.data.brands,[]);assert.deepEqual(list.data.trash,[]);
+    assert.equal([...files.keys()].filter(x=>x.includes('/logos/')).length,0);
+  }finally{fake.get=original;}
+});
+test('a change during download is reread rather than pairing old data with newer metadata',async()=>{
+  await setup();const original=fake.get;let changed=false;
+  fake.get=async(path,options)=>{
+    const result=await original(path,options);
+    if(!changed&&path===prefix+'registry.json'){
+      changed=true;const f=files.get(path);const data=JSON.parse(f.bytes);data.revision++;
+      files.set(path,{...f,etag:'etag-'+(++etag),bytes:Buffer.from(JSON.stringify(data))});
+    }
+    return result;
+  };
+  try{assert.equal((await call('save',brand())).statusCode,409);}
+  finally{fake.get=original;}
+  const list=await call('brands');assert.equal(list.data.revision,2);assert.equal(list.data.brands.length,0);
+});
+test('missing canonical metadata cannot trigger an unconditional overwrite',async()=>{
+  await setup();const original=fake.head;
+  fake.head=async(path)=>({...await original(path),etag:''});
+  try{assert.equal((await call('save',brand())).statusCode,503);}
+  finally{fake.head=original;}
+  assert.equal((await call('brands')).data.revision,1);
 });
