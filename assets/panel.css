@@ -35,3 +35,7 @@
 /* Larger subtitle, with the faith message only at the bottom of each view. */
 .auth-intro-copy p{font-size:clamp(1.55rem,2.85vw,2.45rem);line-height:1.16;max-width:540px}.auth-screen{grid-template-rows:1fr auto}.auth-page-footer{grid-column:1/-1;text-align:center;color:#3d7050;font-size:.75rem;line-height:1.35;padding:10px 18px 12px;background:#f4f7f5}.app-brand{gap:0}
 @media(max-width:760px){.auth-screen{grid-template-rows:auto 1fr auto}.auth-intro-copy p{font-size:clamp(1.4rem,5.8vw,1.8rem);max-width:none;line-height:1.16}.auth-page-footer{padding:6px 16px 10px}}
+
+/* Minimal welcome: one white heading; two discreet lines in each footer. */
+.auth-intro-copy h1{margin:0;color:#fff}.auth-page-footer,.faith-footer{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px}.faith-signature{font:inherit;color:inherit}.auth-card h2{margin-top:0}
+@media(max-width:760px){.auth-intro-copy h1{margin:0}.auth-card h2{margin-top:0}}
