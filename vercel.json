@@ -109,7 +109,7 @@
     }
   ],
   "proxy": {
-    "entrypoint": "brand-proxy.mjs",
+    "entrypoint": "brand-proxy.js",
     "matcher": [
       "/:path*"
     ]
