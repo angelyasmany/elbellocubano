@@ -1,6 +1,9 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "installCommand": "npm ci --ignore-scripts",
   "rewrites": [
+    { "source": "/panel", "destination": "/panel.html" },
+    { "source": "/api/enlaces", "destination": "/api/links" },
     {
       "source": "/datos/seguidores",
       "destination": "/api/facebook"
@@ -8,6 +11,19 @@
     {
       "source": "/api/social-counts",
       "destination": "/api/facebook"
+    },
+    { "source": "/:slug([a-z0-9][a-z0-9-]{0,61}[a-z0-9])", "destination": "/api/link?slug=:slug" }
+  ],
+  "headers": [
+    {
+      "source": "/panel(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "private, no-store" },
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow" },
+        { "key": "Referrer-Policy", "value": "no-referrer" },
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "Content-Security-Policy", "value": "default-src 'self'; img-src 'self' data:; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'" }
+      ]
     }
   ],
   "redirects": [
@@ -34,3 +50,4 @@
     }
   ]
 }
+
