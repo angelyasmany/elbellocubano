@@ -75,14 +75,14 @@ test('recovery enrollment needs auth, CSRF, current password and a code',async()
   cookie=savedCookie;
   assert.equal((await call('recovery-enroll-finish',{challenge:started.data.challenge,code:messages.at(-1).code},{headers:{'x-csrf-token':'wrong'}})).statusCode,403);
   assert.equal((await call('recovery-enroll-finish',{challenge:started.data.challenge,code:messages.at(-1).code})).statusCode,200);
-  assert.equal((await call('recovery-settings')).data.contacts.email,'bello@example.com');
+  assert.equal((await call('recovery-settings')).data.contacts.email,'b••••o@example.com');
 });
 test('verified email can reset the password and keeps all brands',async()=>{
   for(const [channel,contact] of [['email','bello@example.com']]){
     files.clear();cookie='';csrf='';messages=[];await setup();configureDelivery();
     await enroll('email','bello@example.com');
     const settings=(await call('recovery-settings')).data;
-    assert.equal(settings.contacts.email,'bello@example.com');assert.equal(settings.contacts.sms,null);
+    assert.equal(settings.contacts.email,'b••••o@example.com');assert.equal(settings.contacts.sms,null);
     const stored=JSON.parse(files.get(prefix+'registry.json').bytes);
     const created=await call('save',brand({revision:stored.revision}));assert.equal(created.statusCode,200);
     const oldCookie=cookie;cookie='';
@@ -274,4 +274,29 @@ test('resend failed provider invalidates old code and does not mark email verifi
 test('resend cannot extend an expired recovery flow indefinitely',async()=>{
   await setup();configureDelivery();const r=await call('recovery-enroll-start',{channel:'email',contact:'bello@example.com',currentPassword:'una-clave-larga-de-prueba'});const challenge=r.data.challenge;const f=files.get(prefix+'recovery/'+challenge+'.json');const d=JSON.parse(f.bytes);d.createdAt=Date.now()-1800001;d.resendAt=0;f.bytes=Buffer.from(JSON.stringify(d));
   assert.equal((await call('recovery-enroll-resend',{challenge})).statusCode,400);assert.equal(messages.length,1);
+});
+
+test('verified email is masked in security settings and enrollment response, but stored privately',async()=>{
+  await setup();configureDelivery();const address='abcdefghijk@gmail.com';
+  const start=await call('recovery-enroll-start',{channel:'email',contact:address,currentPassword:'una-clave-larga-de-prueba'});
+  assert.equal(start.statusCode,200);
+  const finished=await call('recovery-enroll-finish',{challenge:start.data.challenge,code:messages.at(-1).code});
+  assert.equal(finished.statusCode,200);
+  assert.equal(finished.data.contacts.email,'ab••••jk@gmail.com');
+  assert(!JSON.stringify(finished.data).includes(address));
+  const settings=await call('recovery-settings');assert.equal(settings.data.contacts.email,'ab••••jk@gmail.com');
+  assert(!JSON.stringify(settings.data).includes(address));
+  assert.equal(JSON.parse(files.get(prefix+'registry.json').bytes).admin.recovery.email.value,address);
+  cookie='';assert.equal((await call('recovery-settings')).statusCode,401);
+  const reset=await call('recovery-start',{channel:'email',contact:address});
+  assert.equal(reset.statusCode,200);assert.equal(messages.at(-1).to,address);
+});
+test('short email usernames never appear complete in security settings',async()=>{
+  for(const [address,masked] of [['a@gmail.com','••••@gmail.com'],['ab@gmail.com','a••••@gmail.com'],['abc@gmail.com','a••••@gmail.com'],['abcd@gmail.com','a••••d@gmail.com']]){
+    files.clear();cookie='';csrf='';messages=[];await setup();configureDelivery();
+    const start=await call('recovery-enroll-start',{channel:'email',contact:address,currentPassword:'una-clave-larga-de-prueba'});
+    assert.equal(start.statusCode,200);
+    const done=await call('recovery-enroll-finish',{challenge:start.data.challenge,code:messages.at(-1).code});
+    assert.equal(done.statusCode,200);assert.equal(done.data.contacts.email,masked);
+  }
 });
