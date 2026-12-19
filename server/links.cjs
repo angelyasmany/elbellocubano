@@ -8,7 +8,7 @@ const COUNTRIES = new Set(getCountries());
 // Keep the existing private namespace so main retains the administrator and brands.
 const ROOT = 'enlaces-prueba/v1/';
 const COOKIE = '__Host-bello_admin';
-const RESERVED = new Set(['panel','api','index','assets','datos','promociones','robots','sitemap','admin','login','favicon','enviar-dinero','tienda-de-instrumentos','limpieza-de-tanques','masajes-profesionales']);
+const RESERVED = new Set(['panel','enlaces','api','index','assets','datos','promociones','robots','sitemap','admin','login','favicon','enviar-dinero','tienda-de-instrumentos','limpieza-de-tanques','masajes-profesionales']);
 const fail = (status, message) => Object.assign(new Error(message), { status });
 const safeEqual = (a,b) => { const x=Buffer.from(String(a)),y=Buffer.from(String(b)); return x.length===y.length && crypto.timingSafeEqual(x,y); };
 const escape = s => String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
