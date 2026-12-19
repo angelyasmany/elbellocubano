@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id);
 const initialToken=new URLSearchParams(location.hash.slice(1)).get('configurar');
 if(location.hash)history.replaceState(null,'',location.pathname+location.search);
-let csrf='',revision=0,brands=[],trash=[],currentView='brands',deleting=null,editing=null,logoData,logoBusy=false,slugChanged=false,setupMode=false,toastTimer;
+let csrf='',revision=0,brands=[],trash=[],currentView='brands',deleting=null,purgeTarget=null,purgeBusy=false,editing=null,logoData,logoBusy=false,slugChanged=false,setupMode=false,toastTimer;
 const show=(id,visible=true)=>{const node=$(id);node.hidden=!visible;if(node.parentElement?.classList.contains('password-field'))node.parentElement.hidden=!visible;};
 function toast(message){$('toast').textContent=message;show('toast');clearTimeout(toastTimer);toastTimer=setTimeout(()=>show('toast',false),5000);}
 function error(id,message){$(id).textContent=message;show(id,!!message);}
@@ -25,8 +25,8 @@ function render(){
   const source=inTrash?trash:brands;const filtered=source.filter(b=>(b.name+' '+b.slug+' '+b.phone).toLocaleLowerCase('es').includes(query));
   show('empty',!source.length);$('empty-heading').textContent=inTrash?'La papelera está vacía':'Crea tu primera marca';show('empty-create',!inTrash);show('no-results',!!source.length&&!filtered.length);
   for(const b of filtered){
-    const row=el('article','brand-row');let logo;
-    if(b.hasLogo){logo=el('img','brand-logo');logo.src='/api/enlaces?action=logo&slug='+encodeURIComponent(b.slug)+'&v='+encodeURIComponent(b.updatedAt);logo.alt='Logo de '+b.name;}
+    const row=el('article','brand-row'+(inTrash?' trash-row':''));let logo;
+    if(b.hasLogo&&!b.purgingAt){logo=el('img','brand-logo');logo.src='/api/enlaces?action=logo&slug='+encodeURIComponent(b.slug)+'&v='+encodeURIComponent(b.updatedAt);logo.alt='Logo de '+b.name;}
     else logo=el('span','brand-logo',initials(b.name));
     const info=el('div','brand-info');info.append(el('h3','',b.name));
     const url=el(inTrash?'span':'a','brand-url',location.host+'/'+b.slug);
@@ -34,7 +34,14 @@ function render(){
     info.append(url,el('div','brand-phone','+'+b.phone));
     const actions=el('div','row-actions');
     const button=(label,action,cls='')=>{const btn=el('button',cls,label);btn.type='button';btn.setAttribute('aria-label',label+' '+b.name);btn.onclick=()=>action(btn);actions.append(btn);return btn;};
-    if(inTrash){button('Restaurar',btn=>changeBrandState(b,'restore',btn));}
+    if(inTrash){
+      if(!b.purgingAt)button('Restaurar',btn=>changeBrandState(b,'restore',btn));
+      else info.append(el('div','purge-pending','Eliminación pendiente'));
+      button(b.purgingAt?'Completar eliminación':'Eliminar definitivamente',()=>{
+        purgeTarget=b;error('purge-error','');$('purge-confirm-name').textContent=b.name;
+        $('purge-confirm').showModal();
+      },'delete-button');
+    }
     else{
       const toggle=button(b.active?'Activo':'En pausa',btn=>changeBrandState(b,b.active?'pause':'activate',btn),'state-toggle '+(b.active?'is-active':'is-paused'));
       toggle.setAttribute('aria-label',(b.active?'Pausar ':'Activar ')+b.name);
@@ -54,6 +61,25 @@ async function changeBrandState(b,action,button){
   }catch(e){if(action==='trash')error('trash-error',e.message);else toast(e.message);if(e.status===409)await load();}
   finally{button.disabled=false;}
 }
+async function purgeBrand(){
+  if(!purgeTarget||purgeBusy)return;
+  const target=purgeTarget;purgeBusy=true;
+  const submit=$('confirm-purge'),cancel=$('cancel-purge');submit.disabled=cancel.disabled=true;
+  error('purge-error','');
+  try{
+    await api('purge',{id:target.id,revision,confirm:true});
+    $('purge-confirm').close();purgeTarget=null;
+    await load();toast('Enlace e imagen eliminados definitivamente.');
+  }catch(e){
+    error('purge-error',e.message);
+    try{
+      await load();
+      const latest=trash.find(b=>b.id===target.id);
+      if(latest)purgeTarget=latest;
+      else {$('purge-confirm').close();purgeTarget=null;toast('El enlace ya no está en la papelera.');}
+    }catch{ /* Keep the error and retry available. */ }
+  }finally{purgeBusy=false;submit.disabled=cancel.disabled=false;}
+}
 function setView(view){currentView=view;$('search').value='';render();if(view==='trash')$('back-to-links').focus({preventScroll:true});}
 async function copyLink(b){try{await navigator.clipboard.writeText(linkFor(b));toast('Enlace copiado. Ya puedes compartirlo.');}catch{const input=document.createElement('textarea');input.value=linkFor(b);document.body.append(input);input.select();const copied=document.execCommand('copy');input.remove();toast(copied?'Enlace copiado.':'No se pudo copiar. Mantén pulsado el enlace para copiarlo.');}}
 function normalizeSlug(name){return name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,63).replace(/-$/,'');}
@@ -72,6 +98,9 @@ $('back-to-links').onclick=()=>{setView('brands');$('new-brand').focus({preventS
 $('view-brands').onclick=()=>setView('brands');$('view-trash').onclick=()=>{setView('trash');closeAccountMenu();};
 $('cancel-trash').onclick=()=>{$('trash-confirm').close();deleting=null;};
 $('confirm-trash').onclick=()=>{if(deleting)changeBrandState(deleting,'trash',$('confirm-trash'));};
+$('cancel-purge').onclick=()=>{if(!purgeBusy){$('purge-confirm').close();purgeTarget=null;}};
+$('confirm-purge').onclick=purgeBrand;
+$('purge-confirm').addEventListener('cancel',e=>{if(purgeBusy)e.preventDefault();else purgeTarget=null;});
 const countrySelect=$('brand-country');
 for(const country of BELLO_COUNTRIES){const option=el('option','',country.flag+' '+country.name+' ('+country.code+')');option.value=country.iso;countrySelect.append(option);}
 countrySelect.value='PE';
