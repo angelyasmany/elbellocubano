@@ -120,6 +120,7 @@ async function adminHandler(req,res) {
     if(req.method!=='POST'){res.setHeader('Allow','GET, POST');throw fail(405,'Método no permitido.');}
     sameOrigin(req);const input=await body(req);
     if(action==='recovery-start')return json(res,200,await recovery.start(req,input,state,'reset'));
+    if(action==='recovery-resend')return json(res,200,await recovery.resend(req,input,state,'reset'));
     if(action==='recovery-finish')return json(res,200,await recovery.finish(req,input,state,'reset'));
     if(action==='setup') {
       if(state?.data.admin)throw fail(409,'El administrador ya está creado. Inicia sesión.');
@@ -139,6 +140,7 @@ async function adminHandler(req,res) {
     if(!s)throw fail(401,'Inicia sesión para continuar.');
     if(!safeEqual(s.csrf,req.headers['x-csrf-token']||''))throw fail(403,'Tu sesión cambió. Actualiza el panel.');
     if(action==='recovery-enroll-start')return json(res,200,await recovery.start(req,input,state,'enroll'));
+    if(action==='recovery-enroll-resend')return json(res,200,await recovery.resend(req,input,state,'enroll'));
     if(action==='recovery-enroll-finish')return json(res,200,await recovery.finish(req,input,state,'enroll'));
     if(action==='logout'){res.setHeader('Set-Cookie',`${COOKIE}=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0`);return json(res,200,{ok:true});}
     if(!['save','trash','restore','pause','activate'].includes(action))throw fail(404,'Operación no disponible.');
