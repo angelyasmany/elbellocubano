@@ -17,7 +17,7 @@ async function read(path) {
 }
 async function write(path,data,etag) {
   try { return await blob.put(ROOT+path,JSON.stringify(data),{access:'private',contentType:'application/json',addRandomSuffix:false,allowOverwrite:!!etag,...(etag?{ifMatch:etag}:{})}); }
-  catch(e) { if(e.name==='BlobPreconditionFailedError'||/already exists|already_exists/i.test(e.message)) throw fail(409,'Los datos cambiaron. Actualiza el panel y vuelve a intentarlo.'); throw e; }
+  catch(e) { if(e instanceof blob.BlobPreconditionFailedError||/already exists|already_exists/i.test(e.message)) throw fail(409,'Los datos cambiaron. Actualiza el panel y vuelve a intentarlo.'); throw e; }
 }
 function headers(res) {
   res.setHeader('Cache-Control','private, no-store, max-age=0');

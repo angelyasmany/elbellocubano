@@ -3,9 +3,10 @@ const {test,beforeEach}=require('node:test');
 const assert=require('node:assert/strict');
 const crypto=require('node:crypto');
 const files=new Map();let etag=0,conflict=false;
-const fake={
+class BlobPreconditionFailedError extends Error {}
+const fake={BlobPreconditionFailedError,
   async get(path,options){assert.equal(options.access,'private');assert.equal(options.useCache,false);const f=files.get(path);if(!f)return null;return {statusCode:200,blob:{etag:f.etag,contentType:f.type},stream:new Response(f.bytes).body};},
-  async put(path,body,options){assert.equal(options.access,'private');const old=files.get(path);if(conflict||options.ifMatch&&options.ifMatch!==old?.etag||!options.allowOverwrite&&old){conflict=false;throw Object.assign(new Error('Precondition failed'),{name:'BlobPreconditionFailedError'});}const f={etag:'etag-'+(++etag),bytes:Buffer.from(body),type:options.contentType};files.set(path,f);return {pathname:path,etag:f.etag};},
+  async put(path,body,options){assert.equal(options.access,'private');const old=files.get(path);if(conflict||options.ifMatch&&options.ifMatch!==old?.etag||!options.allowOverwrite&&old){conflict=false;throw new BlobPreconditionFailedError('Precondition failed');}const f={etag:'etag-'+(++etag),bytes:Buffer.from(body),type:options.contentType};files.set(path,f);return {pathname:path,etag:f.etag};},
   async del(path){files.delete(path);}
 };
 const sdkPath=require.resolve('@vercel/blob');require.cache[sdkPath]={id:sdkPath,filename:sdkPath,loaded:true,exports:fake};
