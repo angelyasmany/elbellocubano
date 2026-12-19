@@ -16,19 +16,27 @@ function linkFor(b){return location.origin+'/'+b.slug;}
 function render(){
   const inTrash=currentView==='trash',query=$('search').value.trim().toLocaleLowerCase('es');
   show('brands-heading',!inTrash);show('brand-stats',!inTrash);show('view-tabs',!inTrash);show('trash-toolbar',inTrash);
-  $('search').placeholder=inTrash?'Buscar en la papelera…':'Buscar una marca o un enlace…';
+  $('search').placeholder=inTrash?'Buscar en la papelera…':'Buscar marca o enlace…';
   $('search').setAttribute('aria-label',inTrash?'Buscar en la papelera':'Buscar marca o enlace');
   $('empty-symbol').textContent=inTrash?'🗑':'＋';
   const list=$('brand-list');list.replaceChildren();
   $('total-count').textContent=brands.length;$('active-count').textContent=brands.filter(b=>b.active).length;$('paused-count').textContent=brands.filter(b=>!b.active).length;$('trash-count').textContent=trash.length;
-  $('view-brands').setAttribute('aria-pressed',String(!inTrash));$('view-trash').setAttribute('aria-pressed',String(inTrash));$('list-heading').textContent=inTrash?'Papelera':'Marcas';
+  $('view-trash').setAttribute('aria-pressed',String(inTrash));$('list-heading').textContent=inTrash?'Papelera':'Marcas';
   const source=inTrash?trash:brands;const filtered=source.filter(b=>(b.name+' '+b.slug+' '+b.phone).toLocaleLowerCase('es').includes(query));
   show('empty',!source.length);$('empty-heading').textContent=inTrash?'La papelera está vacía':'Crea tu primera marca';show('empty-create',!inTrash);show('no-results',!!source.length&&!filtered.length);
   for(const b of filtered){
     const row=el('article','brand-row'+(inTrash?' trash-row':''));let logo;
     if(b.hasLogo&&!b.purgingAt){logo=el('img','brand-logo');logo.src='/api/enlaces?action=logo&slug='+encodeURIComponent(b.slug)+'&v='+encodeURIComponent(b.updatedAt);logo.alt='Logo de '+b.name;}
     else logo=el('span','brand-logo',initials(b.name));
-    const info=el('div','brand-info');info.append(el('h3','',b.name));
+    const info=el('div','brand-info'),title=el('div','brand-title');title.append(el('h3','',b.name));
+    if(!inTrash){
+      const details=el('button','brand-statistics-button');details.type='button';details.title='Estadísticas';
+      details.setAttribute('aria-label','Estadísticas de '+b.name);details.setAttribute('aria-haspopup','dialog');
+      const symbol=el('span','brand-statistics-icon','i');symbol.setAttribute('aria-hidden','true');details.append(symbol);
+      details.onclick=()=>{$('statistics-brand-name').textContent=b.name;$('brand-statistics').showModal();};
+      title.append(details);
+    }
+    info.append(title);
     const url=el(inTrash?'span':'a','brand-url',location.host+'/'+b.slug);
     if(!inTrash){url.href=linkFor(b);url.target='_blank';url.rel='noopener noreferrer';}
     info.append(url,el('div','brand-phone','+'+b.phone));
@@ -95,7 +103,8 @@ $('account-menu').addEventListener('click',e=>{if(e.target.closest('button'))clo
 document.addEventListener('click',e=>{if(!$('account-settings').contains(e.target))closeAccountMenu();});
 $('account-settings').addEventListener('keydown',e=>{if(e.key==='Escape'){closeAccountMenu();$('settings-toggle').focus();}});
 $('back-to-links').onclick=()=>{setView('brands');$('new-brand').focus({preventScroll:true});};
-$('view-brands').onclick=()=>setView('brands');$('view-trash').onclick=()=>{setView('trash');closeAccountMenu();};
+$('view-trash').onclick=()=>{setView('trash');closeAccountMenu();};
+$('close-brand-statistics').onclick=$('done-brand-statistics').onclick=()=>$('brand-statistics').close();
 $('cancel-trash').onclick=()=>{$('trash-confirm').close();deleting=null;};
 $('confirm-trash').onclick=()=>{if(deleting)changeBrandState(deleting,'trash',$('confirm-trash'));};
 $('cancel-purge').onclick=()=>{if(!purgeBusy){$('purge-confirm').close();purgeTarget=null;}};
