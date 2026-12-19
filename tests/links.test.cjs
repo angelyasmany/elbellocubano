@@ -447,3 +447,25 @@ test('international locations and social app attribution are independent of Lima
   assert.deepEqual(new Set(report.sources.map(x=>x.name)),new Set(samples.map(x=>x[3])));
   assert.equal(report.recent[0].city,'San Juan');
 });
+
+
+test('subdomains resolve the brand from the hostname and preserve old links and shared statistics',async()=>{
+  await setup();let r=await call('save',brand({phone:'+51 999 999 999'}));revision=r.data.revision;const id=r.data.brand.id;assert.equal(r.data.brand.subdomainAvailable,true);
+  r=await call('save',brand({slug:'otra-marca',phone:'+53 51234567'}));revision=r.data.revision;
+  const old=await call('',null,clickOptions('zapatos-pepito'));
+  const sub=await call('',null,clickOptions('otra-marca',{host:'zapatos-pepito.elbellocubano.com'}));
+  assert.equal(sub.statusCode,302);assert.equal(sub.headers.location,old.headers.location);
+  assert.equal((await call('statistics',null,{query:{id}})).data.total,2);
+  const preview=await call('',null,{public:true,headers:{host:'zapatos-pepito.elbellocubano.com'},query:{slug:'otra-marca'}});
+  assert.match(preview.body,/https:\/\/zapatos-pepito\.elbellocubano\.com\//);
+  assert.match(preview.headers['content-security-policy'],/https:\/\/elbellocubano\.com/);
+  assert.equal((await call('',null,{public:true,headers:{host:'marca-inexistente.elbellocubano.com'},query:{slug:'zapatos-pepito'}})).statusCode,404);
+  assert.equal((await call('',null,{public:true,headers:{host:'zapatos-pepito.elbellocubano.com'},query:{subdomainPath:'panel'}})).statusCode,404);
+  assert.equal((await call('brands',null,{headers:{host:'zapatos-pepito.elbellocubano.com'}})).statusCode,404);
+  r=await call('pause',{id,revision});revision=r.data.revision;
+  assert.equal((await call('',null,clickOptions('zapatos-pepito',{host:'zapatos-pepito.elbellocubano.com'}))).statusCode,404);
+});
+test('mail and platform DNS labels cannot be used as newly created brands',async()=>{
+  await setup();
+  for(const slug of ['send','rsend','www','resend','mail','tracking','admin'])assert.equal((await call('save',brand({slug}))).statusCode,400,slug);
+});
