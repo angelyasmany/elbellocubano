@@ -16,9 +16,9 @@ const escape = s => String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>
 // storage API's conditional-write ETag. Read canonical metadata around the
 // uncached download, so a concurrent overwrite cannot pair old data with a
 // newer write token. Never fall back to an unconditional overwrite.
-async function metadata(path) {
+async function metadata(path,abortSignal) {
   try {
-    const info=await blob.head(ROOT+path);
+    const info=await blob.head(ROOT+path,{abortSignal});
     if(typeof info.etag!=='string'||!info.etag.trim())throw fail(503,'No se pudo comprobar la versión del almacenamiento. Inténtalo de nuevo.');
     return info.etag;
   } catch(e) {
@@ -26,26 +26,96 @@ async function metadata(path) {
     throw e;
   }
 }
-async function download(path) {
-  const r=await blob.get(ROOT+path,{access:'private',useCache:false});
+async function download(path,abortSignal) {
+  const r=await blob.get(ROOT+path,{access:'private',useCache:false,abortSignal});
   if(!r)return null;
   if(r.statusCode!==200)throw fail(503,'No se pudo leer el almacenamiento.');
   return JSON.parse(await new Response(r.stream).text());
 }
-async function read(path,forWrite=true) {
-  if(!forWrite){const data=await download(path);return data===null?null:{data};}
+async function read(path,forWrite=true,abortSignal) {
+  if(!forWrite){const data=await download(path,abortSignal);return data===null?null:{data};}
   for(let i=0;i<3;i++){
-    const before=await metadata(path);
-    const data=await download(path);
-    const after=await metadata(path);
+    const before=await metadata(path,abortSignal);
+    const data=await download(path,abortSignal);
+    const after=await metadata(path,abortSignal);
     if(before===after&&((before===null)===(data===null)))
       return data===null?null:{data,etag:after};
   }
   throw fail(409,'Los datos cambiaron durante la lectura. Inténtalo de nuevo.');
 }
-async function write(path,data,etag) {
-  try { return await blob.put(ROOT+path,JSON.stringify(data),{access:'private',contentType:'application/json',addRandomSuffix:false,allowOverwrite:!!etag,...(etag?{ifMatch:etag}:{})}); }
+async function write(path,data,etag,abortSignal) {
+  try { return await blob.put(ROOT+path,JSON.stringify(data),{access:'private',contentType:'application/json',addRandomSuffix:false,allowOverwrite:!!etag,abortSignal,...(etag?{ifMatch:etag}:{})}); }
   catch(e) { if(e instanceof blob.BlobPreconditionFailedError||/already exists|already_exists/i.test(e.message)) throw fail(409,'Los datos cambiaron. Actualiza el panel y vuelve a intentarlo.'); throw e; }
+}
+// Analytics stay separate from the registry and never store raw IPs, URLs,
+ // phone numbers, cookie identifiers or full user-agent strings.
+const STATS_DAYS=90, STATS_RECENT=500, STATS_UNIQUE=2000;
+const statsPath=id=>'statistics/'+crypto.createHash('sha256').update(String(id)).digest('hex')+'.json';
+const limaDay=ms=>new Date(ms-5*3600000).toISOString().slice(0,10);
+const dayAgo=(day,n)=>new Date(Date.parse(day+'T00:00:00Z')-n*86400000).toISOString().slice(0,10);
+const emptyStats=()=>({total:0,days:{},recent:[],uniqueDay:'',uniqueKeys:[]});
+function clickMetadata(req,now){
+  const h=req.headers,ua=String(h['user-agent']||'').slice(0,512);
+  if(req.method!=='GET'||!ua||/bot|crawl|spider|preview|facebookexternalhit|facebot|meta-externalagent|whatsapp|slack|discord|telegram|skypeuripreview|headless|curl|wget/i.test(ua)||/prefetch|prerender/i.test(String(h.purpose||'')+' '+String(h['sec-purpose']||'')))return null;
+  const country=String(h['x-vercel-ip-country']||'').toUpperCase();
+  let city='';try{city=decodeURIComponent(String(h['x-vercel-ip-city']||'')).normalize('NFC').replace(/[^\p{L}\p{M} .'-]/gu,'').trim().slice(0,60);}catch{}
+  const os=/android/i.test(ua)?'Android':/iPhone|iPad|iPod/i.test(ua)?'iOS':/Windows/i.test(ua)?'Windows':/Macintosh|Mac OS/i.test(ua)?'macOS':/Linux/i.test(ua)?'Linux':'Otro';
+  const device=/iPad|Tablet|Android(?!.*Mobile)/i.test(ua)?'Tablet':/Mobile|iPhone|Android/i.test(ua)?'Móvil':/Windows|Macintosh|Linux/i.test(ua)?'Computadora':'Otro';
+  const browser=/Edg/i.test(ua)?'Edge':/Firefox|FxiOS/i.test(ua)?'Firefox':/Chrome|CriOS/i.test(ua)?'Chrome':/Safari/i.test(ua)?'Safari':/Opera|OPR/i.test(ua)?'Opera':'Otro';
+  let host='';try{host=new URL(String(h.referer||'')).hostname.toLowerCase();}catch{}
+  const u=String(req.query?.utm_source||'').toLowerCase().slice(0,40);
+  const known=[['Facebook',['facebook.com','fb.com'],['facebook','fb']],['Instagram',['instagram.com'],['instagram','ig']],['TikTok',['tiktok.com'],['tiktok']],['WhatsApp',['whatsapp.com','wa.me'],['whatsapp']],['YouTube',['youtube.com','youtu.be'],['youtube']],['Google',['google.com','google.com.pe'],['google']],['X',['x.com','twitter.com','t.co'],['twitter','x']]];
+  const source=known.find(([name,domains,aliases])=>aliases.includes(u)||domains.some(d=>host===d||host.endsWith('.'+d)))?.[0]||(host?'Otro sitio':'Directo / desconocido');
+  return {at:new Date(now).toISOString(),country:/^[A-Z]{2}$/.test(country)&&COUNTRIES.has(country)?country:'Desconocido',city:city||'Desconocida',device,os,browser,source};
+}
+function countBy(map,key){map[key]=(map[key]||0)+1;}
+async function recordClick(req,brand){
+  const now=Date.now(),event=clickMetadata(req,now);if(!event)return;
+  const path=statsPath(brand.id),day=limaDay(now),cutoff=dayAgo(day,STATS_DAYS-1);
+  // A bounded deadline prevents storage outages from blocking the redirect.
+  const signal=AbortSignal.timeout(2500);
+  for(let attempt=0;attempt<3&&!signal.aborted;attempt++){
+    try{
+      let old=await read(path,true,signal);
+      if(!old){
+        // Create only an empty sentinel; a deleted brand cannot gain new click data.
+        const created=await write(path,emptyStats(),undefined,signal);
+        old={data:emptyStats(),etag:created.etag};
+        if(!old.etag)continue;
+      }
+      // Validate after obtaining the analytics ETag. Purge removes the blob,
+      // so any in-flight conditional write using the old ETag cannot recreate it.
+      const registry=await read('registry.json',false,signal);
+      const current=registry?.data.brands.find(b=>b.id===brand.id);
+      if(!current||current.purgingAt){
+        await blob.del(ROOT+path,{ifMatch:old.etag,abortSignal:signal}).catch(()=>{});
+        return;
+      }
+      if(current.deletedAt||!current.active)return;
+      const d=old.data;
+      d.total++;for(const k of Object.keys(d.days))if(k<cutoff)delete d.days[k];
+      const bucket=d.days[day]??={clicks:0,unique:0,countries:{},devices:{},sources:{}};
+      bucket.clicks++;countBy(bucket.countries,event.country);countBy(bucket.devices,event.device);countBy(bucket.sources,event.source);
+      if(d.uniqueDay!==day){d.uniqueDay=day;d.uniqueKeys=[];}
+      const ip=String(req.headers['x-forwarded-for']||'').split(',')[0].trim().slice(0,64);
+      if(ip&&d.uniqueKeys.length<STATS_UNIQUE){
+        const key=sign('stats:'+brand.id+':'+day+':'+ip+':'+String(req.headers['user-agent']||'').slice(0,512)).slice(0,22);
+        if(!d.uniqueKeys.includes(key)){d.uniqueKeys.push(key);bucket.unique++;}
+      }
+      d.recent=[event,...d.recent.filter(x=>limaDay(Date.parse(x.at))>=cutoff)].slice(0,STATS_RECENT);
+      await write(path,d,old.etag,signal);return;
+    }catch(e){if(e.status!==409)throw e;}
+  }
+}
+async function readStatistics(brand,period){
+  const d=(await read(statsPath(brand.id),false))?.data||emptyStats(),today=limaDay(Date.now()),cutoff=dayAgo(today,period-1);
+  const countries={},devices={},sources={},daily=[];
+  for(let i=period-1;i>=0;i--){
+    const day=dayAgo(today,i),b=d.days[day];daily.push({day,clicks:b?.clicks||0});
+    for(const [target,counts] of [[countries,b?.countries],[devices,b?.devices],[sources,b?.sources]])for(const [k,v] of Object.entries(counts||{}))target[k]=(target[k]||0)+v;
+  }
+  const ranked=m=>Object.entries(m).map(([name,count])=>({name,count})).sort((a,b)=>b.count-a.count);
+  return {total:d.total,today:d.days[today]?.clicks||0,uniqueToday:d.days[today]?.unique||0,uniqueCapped:d.uniqueDay===today&&d.uniqueKeys.length>=STATS_UNIQUE,period,clicks:daily.reduce((sum,x)=>sum+x.clicks,0),daily,countries:ranked(countries),devices:ranked(devices),sources:ranked(sources),recent:d.recent.filter(x=>limaDay(Date.parse(x.at))>=cutoff),retentionDays:STATS_DAYS,recentLimit:STATS_RECENT};
 }
 function headers(res) {
   res.setHeader('Cache-Control','private, no-store, max-age=0');
@@ -139,6 +209,12 @@ async function adminHandler(req,res) {
       if(!s)throw fail(401,'Inicia sesión para continuar.');
       if(action==='recovery-settings')return json(res,200,recovery.status(state.data.admin));
       if(action==='brands')return json(res,200,{revision:state.data.revision,brands:state.data.brands.filter(b=>!b.deletedAt).map(publicBrand),trash:state.data.brands.filter(b=>b.deletedAt).map(publicBrand)});
+      if(action==='statistics'){
+        const b=state.data.brands.find(x=>x.id===String(req.query.id||'')&&!x.deletedAt);
+        if(!b)throw fail(404,'No se encontró el enlace.');
+        const period=Number(req.query.period||7);if(![7,30,90].includes(period))throw fail(400,'Período no válido.');
+        return json(res,200,await readStatistics(b,period));
+      }
       if(action==='logo')return await serveLogo(res,state.data.brands.find(b=>b.slug===req.query.slug));
       throw fail(404,'Operación no disponible.');
     }
@@ -193,6 +269,10 @@ async function adminHandler(req,res) {
           if(remaining)throw fail(503,'No se pudo borrar la imagen. La eliminación quedó pendiente; vuelve a intentarlo.');
         }
       }
+      const analytics=statsPath(old.id);
+      try{await blob.del(ROOT+analytics);}catch{
+        if(await read(analytics,false))throw fail(503,'No se pudo borrar el historial. La eliminación quedó pendiente; vuelve a intentarlo.');
+      }
       // Reload to preserve other brands and any concurrent account changes.
       const latest=await read('registry.json');
       const pending=latest?.data.brands.find(b=>b.id===old.id);
@@ -241,7 +321,7 @@ async function publicHandler(req,res) {
     // Preview services need metadata; visitors go straight to WhatsApp without rendering HTML.
     res.setHeader('Vary','User-Agent');
     const preview=/facebookexternalhit|Facebot|meta-externalagent|WhatsApp|Twitterbot|LinkedInBot|Slackbot|Discordbot|TelegramBot|SkypeUriPreview/i.test(req.headers['user-agent']||'');
-    if(!preview){res.statusCode=302;res.setHeader('Location',target);return res.end();}
+    if(!preview){try{await recordClick(req,b);}catch{console.warn('Enlaces: registro de clic no disponible');}res.statusCode=302;res.setHeader('Location',target);return res.end();}
     const nonce=crypto.randomBytes(18).toString('base64');
     const origin=process.env.VERCEL_ENV==='production'?'https://elbellocubano.com':'https://'+req.headers.host;
     const canonical=origin+'/'+slug;
@@ -254,5 +334,6 @@ async function publicHandler(req,res) {
   }catch(e){res.setHeader('Content-Type','text/html; charset=utf-8');res.statusCode=e.status||503;res.end(`<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Enlace no disponible</title><body><h1>${escape(e.status?e.message:'Servicio temporalmente no disponible.')}</h1></body></html>`);}
 }
 module.exports={adminHandler,publicHandler,cleanBrand,decodeLogo};
+
 
 

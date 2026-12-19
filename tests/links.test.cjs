@@ -395,3 +395,39 @@ test('missing canonical metadata cannot trigger an unconditional overwrite',asyn
   finally{fake.head=original;}
   assert.equal((await call('brands')).data.revision,1);
 });
+
+
+const clickOptions=(slug,more={})=>({public:true,query:{slug},headers:{'user-agent':'Mozilla/5.0 (Linux; Android 14; Mobile) Chrome/131.0','x-vercel-ip-country':'PE','x-vercel-ip-city':'Ica','x-forwarded-for':'192.0.2.88',referer:'https://l.facebook.com/path?private=secret',...more}});
+test('private click analytics isolate links and avoid exposing IP or full referrer',async()=>{
+  await setup();let r=await call('save',brand());revision=r.data.revision;const id=r.data.brand.id;
+  r=await call('save',brand({slug:'otra-marca'}));revision=r.data.revision;const other=r.data.brand.id;
+  for(let i=0;i<2;i++)assert.equal((await call('',null,clickOptions('zapatos-pepito'))).statusCode,302);
+  assert.equal((await call('',null,clickOptions('otra-marca',{'x-vercel-ip-country':'CU','x-vercel-ip-city':'La%20Habana'}))).statusCode,302);
+  let report=(await call('statistics',null,{query:{id,period:7}})).data;
+  assert.equal(report.total,2);assert.equal(report.today,2);assert.equal(report.uniqueToday,1);assert.equal(report.clicks,2);assert.equal(report.daily.length,7);assert.deepEqual(report.countries,[{name:'PE',count:2}]);assert.deepEqual(report.sources,[{name:'Facebook',count:2}]);
+  assert.equal(report.recent[0].city,'Ica');assert.equal(report.recent[0].os,'Android');assert.equal(report.recent[0].device,'Móvil');assert.doesNotMatch(JSON.stringify(report),/192\.0\.2\.88|private=secret|uniqueKeys|Mozilla/);
+  assert.equal((await call('statistics',null,{query:{id:other,period:30}})).data.total,1);
+  for(const [k,f] of files)if(k.includes('/statistics/'))assert.doesNotMatch(f.bytes.toString(),/192\.0\.2\.88|private=secret|Mozilla/);
+  assert.equal((await call('statistics',null,{query:{id,period:1000}})).statusCode,400);
+  const saved=cookie;cookie='';assert.equal((await call('statistics',null,{query:{id}})).statusCode,401);cookie=saved;
+});
+test('previews bots HEAD and prefetch do not count; outage still redirects',async()=>{
+  await setup();const r=await call('save',brand());revision=r.data.revision;const id=r.data.brand.id;
+  for(const ua of ['facebookexternalhit/1.1','WhatsApp/1.0','Googlebot','curl/7'])await call('',null,clickOptions('zapatos-pepito',{'user-agent':ua}));
+  await call('',null,{...clickOptions('zapatos-pepito'),method:'HEAD'});
+  await call('',null,clickOptions('zapatos-pepito',{'sec-purpose':'prefetch'}));
+  assert.equal((await call('statistics',null,{query:{id}})).data.total,0);
+  const put=fake.put;fake.put=async(path,...args)=>{if(path.includes('/statistics/'))throw Error('unavailable');return put(path,...args);};
+  try{const r=await call('',null,clickOptions('zapatos-pepito'));assert.equal(r.statusCode,302);assert.match(r.headers.location,/wa.me/);}finally{fake.put=put;}
+  assert.equal((await call('statistics',null,{query:{id}})).data.total,0);
+});
+test('concurrent click writes preserve counts and purge removes only its own statistics',async()=>{
+  await setup();let r=await call('save',brand());revision=r.data.revision;const id=r.data.brand.id;
+  r=await call('save',brand({slug:'otra-marca'}));revision=r.data.revision;const other=r.data.brand.id;
+  await Promise.all([call('',null,clickOptions('zapatos-pepito')),call('',null,clickOptions('zapatos-pepito'))]);
+  await call('',null,clickOptions('otra-marca'));assert.equal((await call('statistics',null,{query:{id}})).data.total,2);
+  r=await call('trash',{id,revision});revision=r.data.revision;assert.equal((await call('statistics',null,{query:{id}})).statusCode,404);
+  r=await call('purge',{id,revision,confirm:true});assert.equal(r.statusCode,200);
+  assert.equal([...files.keys()].filter(x=>x.includes('/statistics/')).length,1);
+  assert.equal((await call('statistics',null,{query:{id:other}})).data.total,1);
+});
