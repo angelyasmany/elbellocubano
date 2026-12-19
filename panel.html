@@ -50,16 +50,17 @@
 <dialog id="brand-statistics" class="security-dialog" aria-labelledby="brand-statistics-title">
 <div class="dialog-header"><h2 id="brand-statistics-title">Estadísticas</h2><button id="close-brand-statistics" type="button" class="close-button" aria-label="Cerrar estadísticas">×</button></div>
 <div class="security-body statistics-body"><p><strong id="statistics-brand-name"></strong></p>
-<div class="statistics-controls"><label for="statistics-period">Período</label><select id="statistics-period"><option value="7">Últimos 7 días</option><option value="30">Últimos 30 días</option><option value="90">Últimos 90 días</option></select><button type="button" id="refresh-statistics" class="button secondary">Actualizar</button></div>
+<div class="statistics-controls"><label class="sr-only" for="statistics-period">Período</label><select id="statistics-period"><option value="7">Últimos 7 días</option><option value="30">Últimos 30 días</option><option value="90">Últimos 90 días</option></select><button type="button" id="refresh-statistics" class="button secondary">Actualizar</button></div>
 <p id="statistics-status" role="status"></p><div id="statistics-results" hidden>
 <div class="statistics-totals"><div><span>Total histórico</span><strong id="statistics-total">0</strong></div><div><span>Clics de hoy</span><strong id="statistics-today">0</strong></div><div><span>Visitantes hoy (estim.)</span><strong id="statistics-unique">0</strong></div><div><span>Clics del período</span><strong id="statistics-clicks">0</strong></div></div>
-<h3>Clics por día</h3><div id="statistics-chart" class="statistics-chart"></div>
-<div class="statistics-breakdown"><section><h3>Países</h3><ul id="statistics-countries"></ul></section><section><h3>Dispositivos</h3><ul id="statistics-devices"></ul></section><section><h3>Procedencia</h3><ul id="statistics-sources"></ul></section></div>
-<h3>Últimos accesos</h3><div class="statistics-table-wrap"><table class="statistics-table"><thead><tr><th>Fecha y hora (Perú)</th><th>País / ciudad aprox.</th><th>Dispositivo</th><th>Origen</th></tr></thead><tbody id="statistics-recent"></tbody></table></div>
-<p class="statistics-note">Historial de hasta 500 clics recientes y 90 días de estadísticas diarias. Los clics son redirecciones, no mensajes enviados. Ubicación, origen y visitantes son estimaciones; no se guardan nombres, teléfonos ni direcciones IP completas.</p>
+<div class="statistics-breakdown"><section class="statistics-social"><h3>Redes sociales y otras fuentes</h3><ul id="statistics-sources"></ul></section><section><h3>Países</h3><ul id="statistics-countries"></ul></section><section><h3>Dispositivos</h3><ul id="statistics-devices"></ul></section></div>
+<h3>Clics por fecha</h3><div id="statistics-chart" class="statistics-chart"></div>
+<h3>Últimos accesos</h3><div class="statistics-table-wrap"><table class="statistics-table"><thead><tr><th>Fecha y hora</th><th>País / ciudad aprox.</th><th>Dispositivo</th><th>Red social / origen</th></tr></thead><tbody id="statistics-recent"></tbody></table></div>
+
 </div></div>
 <div class="dialog-footer"><button id="done-brand-statistics" type="button" class="button secondary">Cerrar</button></div>
 </dialog>
 </body></html>
+
 
 
