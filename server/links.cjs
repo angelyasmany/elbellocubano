@@ -65,7 +65,11 @@ function clickMetadata(req,now){
   let host='';try{host=new URL(String(h.referer||'')).hostname.toLowerCase();}catch{}
   const u=String(req.query?.utm_source||'').toLowerCase().slice(0,40);
   const known=[['Facebook',['facebook.com','fb.com'],['facebook','fb']],['Instagram',['instagram.com'],['instagram','ig']],['TikTok',['tiktok.com'],['tiktok']],['WhatsApp',['whatsapp.com','wa.me'],['whatsapp']],['YouTube',['youtube.com','youtu.be'],['youtube']],['Google',['google.com','google.com.pe'],['google']],['X',['x.com','twitter.com','t.co'],['twitter','x']]];
-  const source=known.find(([name,domains,aliases])=>aliases.includes(u)||domains.some(d=>host===d||host.endsWith('.'+d)))?.[0]||(host?'Otro sitio':'Directo / desconocido');
+  const tagged=known.find(([name,domains,aliases])=>aliases.includes(u))?.[0];
+  const referred=known.find(([name,domains])=>domains.some(d=>host===d||host.endsWith('.'+d)))?.[0];
+  // An in-app browser can expose its app even when it omits Referer.
+  const app=/Instagram/i.test(ua)?'Instagram':/FBAN|FBAV|FB_IAB/i.test(ua)?'Facebook':/TikTok|BytedanceWebview|musical\.ly|com\.zhiliaoapp\.musically/i.test(ua)?'TikTok':/com\.google\.android\.youtube|YouTube/i.test(ua)?'YouTube':null;
+  const source=tagged||referred||app||(host?'Otro sitio':'Directo / desconocido');
   return {at:new Date(now).toISOString(),country:/^[A-Z]{2}$/.test(country)&&COUNTRIES.has(country)?country:'Desconocido',city:city||'Desconocida',device,os,browser,source};
 }
 function countBy(map,key){map[key]=(map[key]||0)+1;}
@@ -334,6 +338,7 @@ async function publicHandler(req,res) {
   }catch(e){res.setHeader('Content-Type','text/html; charset=utf-8');res.statusCode=e.status||503;res.end(`<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Enlace no disponible</title><body><h1>${escape(e.status?e.message:'Servicio temporalmente no disponible.')}</h1></body></html>`);}
 }
 module.exports={adminHandler,publicHandler,cleanBrand,decodeLogo};
+
 
 
 
