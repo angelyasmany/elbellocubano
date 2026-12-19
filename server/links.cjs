@@ -179,6 +179,10 @@ async function publicHandler(req,res) {
     if(req.query.asset==='logo')return req.method==='HEAD'?res.end():await serveLogo(res,b);
     if(req.query.asset==='share')return await serveShareImage(req,res,b);
     const target='https://wa.me/'+b.phone+(b.message?'?text='+encodeURIComponent(b.message):'');
+    // Preview services need metadata; visitors go straight to WhatsApp without rendering HTML.
+    res.setHeader('Vary','User-Agent');
+    const preview=/facebookexternalhit|Facebot|meta-externalagent|WhatsApp|Twitterbot|LinkedInBot|Slackbot|Discordbot|TelegramBot|SkypeUriPreview/i.test(req.headers['user-agent']||'');
+    if(!preview){res.statusCode=302;res.setHeader('Location',target);return res.end();}
     const nonce=crypto.randomBytes(18).toString('base64');
     const origin=process.env.VERCEL_ENV==='production'?'https://elbellocubano.com':'https://'+req.headers.host;
     const canonical=origin+'/'+slug;

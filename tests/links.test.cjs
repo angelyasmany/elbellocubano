@@ -30,7 +30,7 @@ global.fetch=async(url,options)=>{
   return Response.json({sid:sent.sid,to:sent.to,status:valid?'approved':'pending'});
 };
 process.env.BELLO_SESSION_SECRET=crypto.randomBytes(32).toString('hex');process.env.BELLO_SETUP_TOKEN=crypto.randomBytes(32).toString('hex');
-async function call(action,body,options={}){const headers={host:'test.local',origin:'https://test.local','content-type':'application/json','x-csrf-token':csrf,cookie,...options.headers};const req={method:body?'POST':'GET',query:{action,...options.query},body,headers,socket:{remoteAddress:'192.0.2.1'}};const result={statusCode:200,headers:{},setHeader(k,v){this.headers[k.toLowerCase()]=v;},end(value){this.body=value;}};await (options.public?publicHandler:adminHandler)(req,result);try{result.data=JSON.parse(result.body);}catch{}return result;}
+async function call(action,body,options={}){const headers={host:'test.local',origin:'https://test.local','content-type':'application/json','user-agent':'facebookexternalhit/1.1','x-csrf-token':csrf,cookie,...options.headers};const req={method:options.method||(body?'POST':'GET'),query:{action,...options.query},body,headers,socket:{remoteAddress:'192.0.2.1'}};const result={statusCode:200,headers:{},setHeader(k,v){this.headers[k.toLowerCase()]=v;},end(value){this.body=value;}};await (options.public?publicHandler:adminHandler)(req,result);try{result.data=JSON.parse(result.body);}catch{}return result;}
 async function setup(){const r=await call('setup',{username:'bello',password:'una-clave-larga-de-prueba',token:process.env.BELLO_SETUP_TOKEN});assert.equal(r.statusCode,201);cookie=r.headers['set-cookie'].split(';')[0];csrf=r.data.csrf;return r;}
 function brand(extra={}){return {name:'Zapatos Pepito',slug:'zapatos-pepito',phone:'+51 999 999 999',message:'Hola, quiero zapatos 👞 & tallas',active:true,revision,...extra};}
 beforeEach(()=>{files.clear();etag=0;cookie='';csrf='';revision=1;conflict=false;messages=[];checks=[];delete process.env.TWILIO_ACCOUNT_SID;delete process.env.TWILIO_AUTH_TOKEN;delete process.env.TWILIO_VERIFY_SERVICE_SID;delete process.env.BELLO_RECOVERY_CHANNELS;});
@@ -212,4 +212,24 @@ test('paused or deleted brands never expose social preview images',async()=>{
   assert.equal((await call('',null,{public:true,query:{slug:'zapatos-pepito',asset:'share'}})).statusCode,404);
   await call('trash',{id:made.data.brand.id,revision});
   assert.equal((await call('',null,{public:true,query:{slug:'zapatos-pepito',asset:'share'}})).statusCode,404);
+});
+
+test('visitors receive an empty temporary redirect directly to the current WhatsApp destination',async()=>{
+  await setup();const made=await call('save',brand());revision=made.data.revision;
+  const options={public:true,headers:{'user-agent':'Mozilla/5.0 Chrome/131.0 Mobile'},query:{slug:'zapatos-pepito'}};
+  const target='https://wa.me/51999999999?text='+encodeURIComponent(brand().message);
+  for(const method of ['GET','HEAD']){
+    const r=await call('',null,{...options,method});assert.equal(r.statusCode,302);assert.equal(r.headers.location,target);assert.equal(r.body,undefined);assert.match(r.headers['cache-control'],/no-store/);assert.equal(r.headers.vary,'User-Agent');
+  }
+  const updated=await call('save',brand({id:made.data.brand.id,phone:'+5351234567',message:''}));revision=updated.data.revision;
+  assert.equal((await call('',null,options)).headers.location,'https://wa.me/5351234567');
+  await call('pause',{id:made.data.brand.id,revision});
+  const paused=await call('',null,options);assert.equal(paused.statusCode,404);assert.equal(paused.headers.location,undefined);
+});
+test('Facebook and WhatsApp previews keep brand metadata instead of redirecting',async()=>{
+  await setup();await call('save',brand());
+  for(const agent of ['facebookexternalhit/1.1','WhatsApp/2.24','Twitterbot/1.0']){
+    const r=await call('',null,{public:true,headers:{'user-agent':agent},query:{slug:'zapatos-pepito'}});
+    assert.equal(r.statusCode,200);assert.match(r.body,/property="og:title" content="Zapatos Pepito"/);assert.equal(r.headers.location,undefined);
+  }
 });
