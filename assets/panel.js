@@ -15,6 +15,10 @@ function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className
 function linkFor(b){return location.origin+'/'+b.slug;}
 function render(){
   const inTrash=currentView==='trash',query=$('search').value.trim().toLocaleLowerCase('es');
+  show('brands-heading',!inTrash);show('brand-stats',!inTrash);show('view-tabs',!inTrash);show('trash-toolbar',inTrash);
+  $('search').placeholder=inTrash?'Buscar en la papelera…':'Buscar una marca o un enlace…';
+  $('search').setAttribute('aria-label',inTrash?'Buscar en la papelera':'Buscar marca o enlace');
+  $('empty-symbol').textContent=inTrash?'🗑':'＋';
   const list=$('brand-list');list.replaceChildren();
   $('total-count').textContent=brands.length;$('active-count').textContent=brands.filter(b=>b.active).length;$('paused-count').textContent=brands.filter(b=>!b.active).length;$('trash-count').textContent=trash.length;
   $('view-brands').setAttribute('aria-pressed',String(!inTrash));$('view-trash').setAttribute('aria-pressed',String(inTrash));$('list-heading').textContent=inTrash?'Papelera':'Marcas';
@@ -50,7 +54,7 @@ async function changeBrandState(b,action,button){
   }catch(e){if(action==='trash')error('trash-error',e.message);else toast(e.message);if(e.status===409)await load();}
   finally{button.disabled=false;}
 }
-function setView(view){currentView=view;$('search').value='';render();}
+function setView(view){currentView=view;$('search').value='';render();if(view==='trash')$('back-to-links').focus({preventScroll:true});}
 async function copyLink(b){try{await navigator.clipboard.writeText(linkFor(b));toast('Enlace copiado. Ya puedes compartirlo.');}catch{const input=document.createElement('textarea');input.value=linkFor(b);document.body.append(input);input.select();const copied=document.execCommand('copy');input.remove();toast(copied?'Enlace copiado.':'No se pudo copiar. Mantén pulsado el enlace para copiarlo.');}}
 function normalizeSlug(name){return name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,63).replace(/-$/,'');}
 function openEditor(brand=null){editing=brand;logoData=undefined;logoBusy=false;slugChanged=!!brand;error('editor-error','');$('brand-form').reset();$('brand-id').value=brand?.id||'';$('brand-name').value=brand?.name||'';$('brand-slug').value=brand?.slug||'';$('brand-slug').readOnly=!!brand;setBrandPhone(brand);$('brand-message').value=brand?.message||'';$('brand-active').checked=brand?.active??true;$('editor-title').textContent=brand?'Editar marca':'Nueva marca';$('editor-eyebrow').textContent=brand?'Editar marca en WhatsApp':'Crear marca en WhatsApp';$('save-brand').textContent=brand?'Guardar cambios':'Crear enlace';$('slug-origin').textContent=location.host+'/';$('slug-note').textContent=brand?'Dirección permanente.':'Solo letras, números y guiones.';show('remove-logo',!!brand?.hasLogo);$('preview-logo').removeAttribute('src');if(brand?.hasLogo)$('preview-logo').src='/api/enlaces?action=logo&slug='+encodeURIComponent(brand.slug)+'&v='+encodeURIComponent(brand.updatedAt);updatePreview();$('editor').showModal();$('brand-name').focus();}
@@ -64,6 +68,7 @@ $('settings-toggle').onclick=()=>{const open=$('account-menu').hidden;show('acco
 $('account-menu').addEventListener('click',e=>{if(e.target.closest('button'))closeAccountMenu();});
 document.addEventListener('click',e=>{if(!$('account-settings').contains(e.target))closeAccountMenu();});
 $('account-settings').addEventListener('keydown',e=>{if(e.key==='Escape'){closeAccountMenu();$('settings-toggle').focus();}});
+$('back-to-links').onclick=()=>{setView('brands');$('new-brand').focus({preventScroll:true});};
 $('view-brands').onclick=()=>setView('brands');$('view-trash').onclick=()=>{setView('trash');closeAccountMenu();};
 $('cancel-trash').onclick=()=>{$('trash-confirm').close();deleting=null;};
 $('confirm-trash').onclick=()=>{if(deleting)changeBrandState(deleting,'trash',$('confirm-trash'));};
