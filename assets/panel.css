@@ -37,5 +37,5 @@
 @media(max-width:760px){.auth-screen{grid-template-rows:auto 1fr auto}.auth-intro-copy p{font-size:clamp(1.4rem,5.8vw,1.8rem);max-width:none;line-height:1.16}.auth-page-footer{padding:6px 16px 10px}}
 
 /* Minimal welcome: one white heading; two discreet lines in each footer. */
-.auth-intro-copy h1{margin:0;color:#fff}.auth-page-footer,.faith-footer{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px}.faith-signature{font:inherit;color:inherit}.auth-card h2{margin-top:0}
+.auth-intro-copy h1{margin:0;color:#b4d5a4}.auth-page-footer,.faith-footer{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px}.faith-signature{font:inherit;color:inherit}.auth-card h2{margin-top:0}
 @media(max-width:760px){.auth-intro-copy h1{margin:0}.auth-card h2{margin-top:0}}
