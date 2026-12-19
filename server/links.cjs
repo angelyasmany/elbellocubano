@@ -314,7 +314,8 @@ async function adminHandler(req,res) {
     }
     if(old?.deletedAt)throw fail(409,'Restaura primero la marca desde la papelera.');
     const b=cleanBrand(input,old);
-    if(state.data.brands.some(x=>x.slug===b.slug&&x.id!==b.id))throw fail(409,'Esa ruta ya está ocupada. Elige otra.');
+    const duplicate=state.data.brands.find(x=>x.slug===b.slug&&x.id!==b.id);
+    if(duplicate)throw Object.assign(fail(409,duplicate.deletedAt?'Ese enlace está en la papelera. Restáuralo o elimínalo definitivamente para volver a usar ese nombre.':'Ese enlace ya está creado. Elige otro nombre.'),{code:duplicate.deletedAt?'SLUG_IN_TRASH':'SLUG_EXISTS'});
     if(!old&&state.data.brands.filter(b=>!b.deletedAt).length>=100)throw fail(400,'El panel admite hasta 100 marcas fuera de la papelera.');
     if(input.logoData===null)b.logoPath=null;
     else if(input.logoData!==undefined){const img=decodeLogo(input.logoData);const uploaded=await blob.put(ROOT+'logos/'+crypto.randomUUID()+'.'+img.extension,img.bytes,{access:'private',contentType:img.type,addRandomSuffix:false});b.logoPath=uploaded.pathname;}
@@ -322,7 +323,7 @@ async function adminHandler(req,res) {
     try{await write('registry.json',{...state.data,brands,revision:state.data.revision+1},state.etag);}catch(e){if(b.logoPath&&b.logoPath!==old?.logoPath)await blob.del(b.logoPath).catch(()=>{});throw e;}
     if(old?.logoPath&&old.logoPath!==b.logoPath)await blob.del(old.logoPath).catch(()=>{});
     return json(res,200,{brand:publicBrand(b),revision:state.data.revision+1});
-  } catch(e){if(!e.status)console.error('Enlaces: operación no disponible',e.name);return json(res,e.status||503,{error:e.status?e.message:'No se pudo acceder al almacenamiento. Inténtalo de nuevo.'});}
+  } catch(e){if(!e.status)console.error('Enlaces: operación no disponible',e.name);return json(res,e.status||503,{error:e.status?e.message:'No se pudo acceder al almacenamiento. Inténtalo de nuevo.',...(['SLUG_IN_TRASH','SLUG_EXISTS'].includes(e.code)?{code:e.code}:{})});}
 }
 async function publicHandler(req,res) {
   headers(res);

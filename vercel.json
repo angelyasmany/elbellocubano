@@ -3,26 +3,6 @@
   "installCommand": "npm ci --ignore-scripts",
   "rewrites": [
     {
-      "source": "/",
-      "has": [
-        {
-          "type": "host",
-          "value": "(?<brand>[a-z0-9][a-z0-9-]{0,61}[a-z0-9])\\.elbellocubano\\.com"
-        }
-      ],
-      "destination": "/api/link?slug=:brand"
-    },
-    {
-      "source": "/:path*",
-      "has": [
-        {
-          "type": "host",
-          "value": "(?<brand>[a-z0-9][a-z0-9-]{0,61}[a-z0-9])\\.elbellocubano\\.com"
-        }
-      ],
-      "destination": "/api/link?subdomainPath=:path*"
-    },
-    {
       "source": "/enlaces",
       "destination": "/panel.html"
     },
@@ -127,5 +107,11 @@
       "destination": "https://elbellocubano.com/:path*",
       "permanent": true
     }
-  ]
+  ],
+  "proxy": {
+    "entrypoint": "brand-proxy.js",
+    "matcher": [
+      "/:path*"
+    ]
+  }
 }
