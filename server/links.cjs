@@ -1,0 +1,150 @@
+'use strict';
+const crypto = require('node:crypto');
+const { promisify } = require('node:util');
+const scrypt = promisify(crypto.scrypt);
+const blob = require('@vercel/blob');
+const ROOT = 'enlaces-prueba/v1/';
+const COOKIE = '__Host-bello_admin';
+const RESERVED = new Set(['panel','api','index','assets','datos','promociones','robots','sitemap','admin','login','favicon','enviar-dinero','tienda-de-instrumentos','limpieza-de-tanques','masajes-profesionales']);
+const fail = (status, message) => Object.assign(new Error(message), { status });
+const safeEqual = (a,b) => { const x=Buffer.from(String(a)),y=Buffer.from(String(b)); return x.length===y.length && crypto.timingSafeEqual(x,y); };
+const escape = s => String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function read(path) {
+  const r = await blob.get(ROOT+path,{access:'private',useCache:false});
+  if (!r) return null;
+  if(r.statusCode!==200) throw fail(503,'No se pudo leer el almacenamiento.');
+  return {data:JSON.parse(await new Response(r.stream).text()),etag:r.blob.etag};
+}
+async function write(path,data,etag) {
+  try { return await blob.put(ROOT+path,JSON.stringify(data),{access:'private',contentType:'application/json',addRandomSuffix:false,allowOverwrite:!!etag,...(etag?{ifMatch:etag}:{})}); }
+  catch(e) { if(e.name==='BlobPreconditionFailedError'||/already exists|already_exists/i.test(e.message)) throw fail(409,'Los datos cambiaron. Actualiza el panel y vuelve a intentarlo.'); throw e; }
+}
+function headers(res) {
+  res.setHeader('Cache-Control','private, no-store, max-age=0');
+  res.setHeader('X-Content-Type-Options','nosniff');
+  res.setHeader('X-Robots-Tag','noindex, nofollow');
+  res.setHeader('Referrer-Policy','no-referrer');
+}
+function json(res,status,data) { res.statusCode=status;res.setHeader('Content-Type','application/json; charset=utf-8');res.end(JSON.stringify(data)); }
+function secret() { const s=process.env.BELLO_SESSION_SECRET; if(!s||s.length<32) throw fail(503,'El acceso de administrador aún no está configurado.');return s; }
+function sign(value) { return crypto.createHmac('sha256',secret()).update(value).digest('base64url'); }
+function session(req,state) {
+  const raw=String(req.headers.cookie||'').split(';').map(v=>v.trim()).find(v=>v.startsWith(COOKIE+'='))?.slice(COOKIE.length+1);
+  if(!raw||!state?.data.admin) return null;
+  const [payload,sig,...rest]=raw.split('.');
+  if(rest.length||!sig||!safeEqual(sign(payload),sig)) return null;
+  try {const s=JSON.parse(Buffer.from(payload,'base64url').toString());return s.exp>Date.now()&&s.version===state.data.admin.version?s:null;}catch{return null;}
+}
+function setSession(res,admin) {
+  const s={exp:Date.now()+8*60*60*1000,version:admin.version,csrf:crypto.randomBytes(24).toString('base64url')};
+  const payload=Buffer.from(JSON.stringify(s)).toString('base64url');
+  res.setHeader('Set-Cookie',`${COOKIE}=${payload}.${sign(payload)}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=28800`);return s;
+}
+function sameOrigin(req) {
+  try {if(new URL(req.headers.origin).host!==req.headers.host) throw new Error();}catch{throw fail(403,'Abre el panel desde su dirección original y vuelve a intentarlo.');}
+  if(!String(req.headers['content-type']||'').startsWith('application/json')) throw fail(415,'Se requiere JSON.');
+}
+async function body(req) {
+  if(req.body && typeof req.body==='object') {if(Buffer.byteLength(JSON.stringify(req.body))>400000) throw fail(413,'La imagen es demasiado grande.');return req.body;}
+  if(typeof req.body==='string') {if(Buffer.byteLength(req.body)>400000)throw fail(413,'La imagen es demasiado grande.');try{return JSON.parse(req.body);}catch{throw fail(400,'Datos no válidos.');}}
+  let raw='';for await(const chunk of req){raw+=chunk;if(Buffer.byteLength(raw)>400000)throw fail(413,'La imagen es demasiado grande.');}try{return JSON.parse(raw);}catch{throw fail(400,'Datos no válidos.');}
+}
+async function throttle(req) {
+  const ip=String(req.headers['x-forwarded-for']||req.socket?.remoteAddress||'unknown').split(',')[0].trim();
+  const key='attempts/'+sign(ip)+'.json';
+  for(let i=0;i<3;i++) {
+    const old=await read(key);const now=Date.now();const d=old?.data.until>now?old.data:{count:0,until:now+15*60*1000};
+    if(d.count>=10) throw fail(429,'Demasiados intentos. Espera 15 minutos.');
+    try{await write(key,{count:d.count+1,until:d.until},old?.etag);return;}catch(e){if(e.status!==409)throw e;}
+  }throw fail(429,'Espera un momento y vuelve a intentarlo.');
+}
+function cleanBrand(input,old) {
+  const name=String(input.name||'').trim();const slug=String(input.slug||'').trim();
+  const phone=String(input.phone||'').replace(/[\s()+-]/g,'');const message=String(input.message||'').trim();
+  if(name.length<2||name.length>80)throw fail(400,'El nombre debe tener entre 2 y 80 caracteres.');
+  if(!/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])$/.test(slug)||RESERVED.has(slug))throw fail(400,'Elige una ruta de 2 a 63 letras minúsculas, números o guiones. Esa ruta puede estar reservada.');
+  if(old&&slug!==old.slug)throw fail(400,'La ruta es permanente. Puedes cambiar los demás datos.');
+  if(!/^[1-9]\d{7,14}$/.test(phone))throw fail(400,'Incluye el código de país y un número válido, sin el cero inicial.');
+  if(message.length>1500)throw fail(400,'El mensaje puede tener hasta 1500 caracteres.');
+  if(typeof input.active!=='boolean')throw fail(400,'El estado no es válido.');
+  return {id:old?.id||crypto.randomUUID(),name,slug,phone,message,active:input.active,logoPath:old?.logoPath||null,createdAt:old?.createdAt||new Date().toISOString(),updatedAt:new Date().toISOString()};
+}
+function decodeLogo(value) {
+  if(typeof value!=='string')throw fail(400,'La imagen no es válida.');
+  const m=value.match(/^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/]+={0,2})$/);
+  if(!m)throw fail(400,'Usa una imagen PNG, JPG o WebP.');
+  const bytes=Buffer.from(m[2],'base64');
+  if(bytes.length>250000||bytes.length<12)throw fail(400,'La imagen debe ocupar menos de 250 KB.');
+  const valid=m[1]==='png'?bytes.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])):m[1]==='jpeg'?bytes[0]===255&&bytes[1]===216&&bytes[2]===255:bytes.toString('ascii',0,4)==='RIFF'&&bytes.toString('ascii',8,12)==='WEBP';
+  if(!valid)throw fail(400,'El contenido de la imagen no coincide con su formato.');
+  return {bytes,type:'image/'+m[1],extension:m[1]};
+}
+function publicBrand(b) {const {logoPath,...safe}=b;return {...safe,hasLogo:!!logoPath};}
+async function serveLogo(res,b) {
+  if(!b?.logoPath)throw fail(404,'No hay imagen disponible.');
+  const r=await blob.get(b.logoPath,{access:'private',useCache:false});if(!r||r.statusCode!==200)throw fail(404,'Imagen no disponible.');
+  res.setHeader('Content-Type',r.blob.contentType);res.setHeader('Content-Security-Policy',"default-src 'none'; sandbox");res.statusCode=200;res.end(Buffer.from(await new Response(r.stream).arrayBuffer()));
+}
+async function adminHandler(req,res) {
+  headers(res);
+  try {
+    secret();const state=await read('registry.json');const s=session(req,state);const action=String(req.query?.action||'status');
+    if(req.method==='GET') {
+      if(action==='status')return json(res,200,{configured:!!state?.data.admin,authenticated:!!s,...(s?{username:state.data.admin.username,csrf:s.csrf}:{})});
+      if(!s)throw fail(401,'Inicia sesión para continuar.');
+      if(action==='brands')return json(res,200,{revision:state.data.revision,brands:state.data.brands.map(publicBrand)});
+      if(action==='logo')return await serveLogo(res,state.data.brands.find(b=>b.slug===req.query.slug));
+      throw fail(404,'Operación no disponible.');
+    }
+    if(req.method!=='POST'){res.setHeader('Allow','GET, POST');throw fail(405,'Método no permitido.');}
+    sameOrigin(req);const input=await body(req);
+    if(action==='setup') {
+      if(state?.data.admin)throw fail(409,'El administrador ya está creado. Inicia sesión.');
+      const token=process.env.BELLO_SETUP_TOKEN;
+      if(!token||!safeEqual(token,input.token||''))throw fail(403,'Necesitas el enlace privado de configuración inicial.');
+      const username=String(input.username||'').trim();const password=String(input.password||'');
+      if(!/^[a-zA-Z0-9_.-]{3,40}$/.test(username)||password.length<12||password.length>128)throw fail(400,'Usa un usuario de 3 a 40 caracteres y una contraseña de 12 a 128 caracteres.');
+      const salt=crypto.randomBytes(24).toString('hex');const hash=(await scrypt(password,salt,64)).toString('hex');
+      const admin={username,salt,hash,version:crypto.randomUUID()};await write('registry.json',{version:1,revision:1,admin,brands:[]});const created=setSession(res,admin);return json(res,201,{username,csrf:created.csrf});
+    }
+    if(action==='login') {
+      if(!state?.data.admin)throw fail(409,'Primero configura tu cuenta con el enlace privado.');
+      await throttle(req);const a=state.data.admin;const pass=String(input.password||'');if(pass.length>128)throw fail(401,'Usuario o contraseña incorrectos.');
+      const hash=(await scrypt(pass,a.salt,64)).toString('hex');if(!safeEqual(a.username,String(input.username||''))||!safeEqual(hash,a.hash))throw fail(401,'Usuario o contraseña incorrectos.');
+      const logged=setSession(res,a);return json(res,200,{username:a.username,csrf:logged.csrf});
+    }
+    if(!s)throw fail(401,'Inicia sesión para continuar.');
+    if(!safeEqual(s.csrf,req.headers['x-csrf-token']||''))throw fail(403,'Tu sesión cambió. Actualiza el panel.');
+    if(action==='logout'){res.setHeader('Set-Cookie',`${COOKIE}=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0`);return json(res,200,{ok:true});}
+    if(action!=='save')throw fail(404,'Operación no disponible.');
+    if(input.revision!==state.data.revision)throw fail(409,'Los datos cambiaron. Actualiza antes de guardar.');
+    const old=input.id?state.data.brands.find(b=>b.id===input.id):null;
+    if(input.id&&!old)throw fail(404,'La marca ya no está disponible.');
+    const b=cleanBrand(input,old);
+    if(state.data.brands.some(x=>x.slug===b.slug&&x.id!==b.id))throw fail(409,'Esa ruta ya está ocupada. Elige otra.');
+    if(!old&&state.data.brands.length>=100)throw fail(400,'Esta primera prueba admite hasta 100 marcas.');
+    if(input.logoData===null)b.logoPath=null;
+    else if(input.logoData!==undefined){const img=decodeLogo(input.logoData);const uploaded=await blob.put(ROOT+'logos/'+crypto.randomUUID()+'.'+img.extension,img.bytes,{access:'private',contentType:img.type,addRandomSuffix:false});b.logoPath=uploaded.pathname;}
+    const brands=old?state.data.brands.map(x=>x.id===b.id?b:x):[b,...state.data.brands];
+    try{await write('registry.json',{...state.data,brands,revision:state.data.revision+1},state.etag);}catch(e){if(b.logoPath&&b.logoPath!==old?.logoPath)await blob.del(b.logoPath).catch(()=>{});throw e;}
+    if(old?.logoPath&&old.logoPath!==b.logoPath)await blob.del(old.logoPath).catch(()=>{});
+    return json(res,200,{brand:publicBrand(b),revision:state.data.revision+1});
+  } catch(e){if(!e.status)console.error('Enlaces: operación no disponible',e.name);return json(res,e.status||503,{error:e.status?e.message:'No se pudo acceder al almacenamiento. Inténtalo de nuevo.'});}
+}
+async function publicHandler(req,res) {
+  headers(res);
+  try {
+    if(!['GET','HEAD'].includes(req.method)){res.setHeader('Allow','GET, HEAD');throw fail(405,'Método no permitido.');}
+    const slug=String(req.query?.slug||'');if(!/^[a-z0-9-]{2,63}$/.test(slug))throw fail(404,'Enlace no disponible.');
+    const state=await read('registry.json');const b=state?.data.brands.find(x=>x.slug===slug);
+    if(!b||!b.active)throw fail(404,'Este enlace no está disponible en este momento.');
+    if(req.query.asset==='logo')return req.method==='HEAD'?res.end():await serveLogo(res,b);
+    const target='https://wa.me/'+b.phone+(b.message?'?text='+encodeURIComponent(b.message):'');
+    const nonce=crypto.randomBytes(18).toString('base64');
+    const origin='https://'+req.headers.host;const logo=origin+'/api/link?slug='+encodeURIComponent(slug)+'&asset=logo';
+    res.setHeader('Content-Type','text/html; charset=utf-8');res.setHeader('Content-Security-Policy',`default-src 'none'; img-src 'self'; style-src 'nonce-${nonce}'; script-src 'nonce-${nonce}'; base-uri 'none'; frame-ancestors 'none'`);
+    if(req.method==='HEAD')return res.end();
+    res.end(`<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escape(b.name)} · WhatsApp</title><meta property="og:title" content="${escape(b.name)}"><meta property="og:description" content="Escríbenos por WhatsApp">${b.logoPath?`<meta property="og:image" content="${escape(logo)}">`:''}<style nonce="${nonce}">body{margin:0;min-height:100svh;display:grid;place-items:center;background:#f1f7f3;color:#173c2b;font:18px system-ui}main{text-align:center;padding:32px;max-width:420px}img{width:112px;height:112px;object-fit:contain;border-radius:24px;background:white}a{display:block;padding:16px 24px;background:#176d43;color:white;border-radius:14px;text-decoration:none;margin:24px 0}p{line-height:1.5}</style></head><body><main>${b.logoPath?`<img src="${escape(logo)}" alt="Logo de ${escape(b.name)}">`:''}<h1>${escape(b.name)}</h1><p>Abriendo WhatsApp…</p><a href="${escape(target)}" rel="noreferrer">Abrir WhatsApp</a><p>Si no se abre automáticamente, toca el botón.</p></main><script nonce="${nonce}">location.replace(${JSON.stringify(target).replace(/</g,'\\u003c')});</script></body></html>`);
+  }catch(e){res.setHeader('Content-Type','text/html; charset=utf-8');res.statusCode=e.status||503;res.end(`<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Enlace no disponible</title><body><h1>${escape(e.status?e.message:'Servicio temporalmente no disponible.')}</h1></body></html>`);}
+}
+module.exports={adminHandler,publicHandler,cleanBrand,decodeLogo};

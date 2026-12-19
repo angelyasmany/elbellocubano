@@ -3,5 +3,11 @@
   "private": true,
   "engines": {
     "node": "24.x"
+  },
+  "dependencies": {
+    "@vercel/blob": "3.0.0"
+  },
+  "scripts": {
+    "test:links": "node --test tests/links.test.cjs"
   }
 }
