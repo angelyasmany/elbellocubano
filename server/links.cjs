@@ -49,15 +49,16 @@ async function body(req) {
   if(typeof req.body==='string') {if(Buffer.byteLength(req.body)>400000)throw fail(413,'La imagen es demasiado grande.');try{return JSON.parse(req.body);}catch{throw fail(400,'Datos no válidos.');}}
   let raw='';for await(const chunk of req){raw+=chunk;if(Buffer.byteLength(raw)>400000)throw fail(413,'La imagen es demasiado grande.');}try{return JSON.parse(raw);}catch{throw fail(400,'Datos no válidos.');}
 }
-async function throttle(req) {
+async function throttle(req, scope='', limit=10, windowMs=15*60*1000, global=false) {
   const ip=String(req.headers['x-forwarded-for']||req.socket?.remoteAddress||'unknown').split(',')[0].trim();
-  const key='attempts/'+sign(ip)+'.json';
+  const key='attempts/'+sign(scope ? scope+':'+(global?'account':ip) : ip)+'.json';
   for(let i=0;i<3;i++) {
-    const old=await read(key);const now=Date.now();const d=old?.data.until>now?old.data:{count:0,until:now+15*60*1000};
-    if(d.count>=10) throw fail(429,'Demasiados intentos. Espera 15 minutos.');
+    const old=await read(key);const now=Date.now();const d=old?.data.until>now?old.data:{count:0,until:now+windowMs};
+    if(d.count>=limit) throw fail(429,'Demasiados intentos. Espera unos minutos antes de volver a intentarlo.');
     try{await write(key,{count:d.count+1,until:d.until},old?.etag);return;}catch(e){if(e.status!==409)throw e;}
   }throw fail(429,'Espera un momento y vuelve a intentarlo.');
 }
+const recovery = require('./recovery.cjs')({read,write,sign,safeEqual,fail,throttle});
 function cleanBrand(input,old) {
   const name=String(input.name||'').trim();const slug=String(input.slug||'').trim();
   const phone=String(input.phone||'').replace(/[\s()+-]/g,'');const message=String(input.message||'').trim();
@@ -90,14 +91,17 @@ async function adminHandler(req,res) {
   try {
     secret();const state=await read('registry.json');const s=session(req,state);const action=String(req.query?.action||'status');
     if(req.method==='GET') {
-      if(action==='status')return json(res,200,{configured:!!state?.data.admin,authenticated:!!s,...(s?{username:state.data.admin.username,csrf:s.csrf}:{})});
+      if(action==='status')return json(res,200,{configured:!!state?.data.admin,authenticated:!!s,recoveryChannels:recovery.status().channels,...(s?{username:state.data.admin.username,csrf:s.csrf}:{})});
       if(!s)throw fail(401,'Inicia sesión para continuar.');
+      if(action==='recovery-settings')return json(res,200,recovery.status(state.data.admin));
       if(action==='brands')return json(res,200,{revision:state.data.revision,brands:state.data.brands.map(publicBrand)});
       if(action==='logo')return await serveLogo(res,state.data.brands.find(b=>b.slug===req.query.slug));
       throw fail(404,'Operación no disponible.');
     }
     if(req.method!=='POST'){res.setHeader('Allow','GET, POST');throw fail(405,'Método no permitido.');}
     sameOrigin(req);const input=await body(req);
+    if(action==='recovery-start')return json(res,200,await recovery.start(req,input,state,'reset'));
+    if(action==='recovery-finish')return json(res,200,await recovery.finish(req,input,state,'reset'));
     if(action==='setup') {
       if(state?.data.admin)throw fail(409,'El administrador ya está creado. Inicia sesión.');
       const token=process.env.BELLO_SETUP_TOKEN;
@@ -115,6 +119,8 @@ async function adminHandler(req,res) {
     }
     if(!s)throw fail(401,'Inicia sesión para continuar.');
     if(!safeEqual(s.csrf,req.headers['x-csrf-token']||''))throw fail(403,'Tu sesión cambió. Actualiza el panel.');
+    if(action==='recovery-enroll-start')return json(res,200,await recovery.start(req,input,state,'enroll'));
+    if(action==='recovery-enroll-finish')return json(res,200,await recovery.finish(req,input,state,'enroll'));
     if(action==='logout'){res.setHeader('Set-Cookie',`${COOKIE}=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0`);return json(res,200,{ok:true});}
     if(action!=='save')throw fail(404,'Operación no disponible.');
     if(input.revision!==state.data.revision)throw fail(409,'Los datos cambiaron. Actualiza antes de guardar.');
@@ -148,3 +154,4 @@ async function publicHandler(req,res) {
   }catch(e){res.setHeader('Content-Type','text/html; charset=utf-8');res.statusCode=e.status||503;res.end(`<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Enlace no disponible</title><body><h1>${escape(e.status?e.message:'Servicio temporalmente no disponible.')}</h1></body></html>`);}
 }
 module.exports={adminHandler,publicHandler,cleanBrand,decodeLogo};
+
