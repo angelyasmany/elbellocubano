@@ -300,3 +300,59 @@ test('short email usernames never appear complete in security settings',async()=
     assert.equal(done.statusCode,200);assert.equal(done.data.contacts.email,masked);
   }
 });
+
+const purgePng='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/a9sAAAAASUVORK5CYII=';
+test('permanent deletion removes the complete record and image, preserves other brands and frees the slug',async()=>{
+  await setup();
+  let r=await call('save',brand({logoData:purgePng}));assert.equal(r.statusCode,200);revision=r.data.revision;const id=r.data.brand.id;
+  r=await call('save',brand({slug:'otra-marca',name:'Otra marca',logoData:purgePng}));assert.equal(r.statusCode,200);revision=r.data.revision;
+  const before=JSON.parse(files.get(prefix+'registry.json').bytes);const target=before.brands.find(b=>b.id===id);const other=before.brands.find(b=>b.id!==id);
+  r=await call('trash',{id,revision});assert.equal(r.statusCode,200);revision=r.data.revision;
+  r=await call('purge',{id,revision,confirm:true});assert.equal(r.statusCode,200);revision=r.data.revision;
+  assert(!files.has(target.logoPath));assert(files.has(other.logoPath));
+  const after=JSON.parse(files.get(prefix+'registry.json').bytes);
+  assert.deepEqual(after.brands,[other]);assert.deepEqual(after.admin,before.admin);
+  assert.equal((await call('brands')).data.trash.length,0);
+  for(const asset of [undefined,'logo','share'])assert.equal((await call('',null,{public:true,query:{slug:target.slug,asset}})).statusCode,404);
+  r=await call('save',brand());assert.equal(r.statusCode,200);assert.notEqual(r.data.brand.id,id);
+});
+test('purge requires trash state, authentication, CSRF, current revision and explicit confirmation',async()=>{
+  await setup();const made=await call('save',brand({logoData:purgePng}));revision=made.data.revision;const id=made.data.brand.id;
+  assert.equal((await call('purge',{id,revision,confirm:true})).statusCode,409);
+  const moved=await call('trash',{id,revision});revision=moved.data.revision;
+  const body={id,revision,confirm:true},saved=cookie;
+  cookie='';assert.equal((await call('purge',body)).statusCode,401);cookie=saved;
+  assert.equal((await call('purge',body,{headers:{'x-csrf-token':'bad'}})).statusCode,403);
+  assert.equal((await call('purge',{...body,revision:1})).statusCode,409);
+  assert.equal((await call('purge',{...body,confirm:false})).statusCode,400);
+  assert.equal((await call('purge',{...body,id:'missing'})).statusCode,404);
+  assert.equal((await call('brands')).data.trash.length,1);assert.equal([...files.keys()].filter(k=>k.includes('/logos/')).length,1);
+});
+test('failed image deletion leaves a pending record, cannot restore, and can be retried',async()=>{
+  await setup();let r=await call('save',brand({logoData:purgePng}));revision=r.data.revision;const id=r.data.brand.id;
+  r=await call('trash',{id,revision});revision=r.data.revision;
+  const original=fake.del;fake.del=async()=>{throw Error('mock failure');};
+  try{r=await call('purge',{id,revision,confirm:true});assert.equal(r.statusCode,503);}finally{fake.del=original;}
+  let list=(await call('brands')).data;revision=list.revision;assert(list.trash[0].purgingAt);
+  assert.equal((await call('restore',{id,revision})).statusCode,409);
+  assert.equal([...files.keys()].filter(k=>k.includes('/logos/')).length,1);
+  r=await call('purge',{id,revision,confirm:true});assert.equal(r.statusCode,200);
+  assert.equal((await call('brands')).data.trash.length,0);assert.equal([...files.keys()].filter(k=>k.includes('/logos/')).length,0);
+});
+test('registry write conflict after deleting image is recoverable without touching other brands',async()=>{
+  await setup();let r=await call('save',brand({logoData:purgePng}));revision=r.data.revision;const id=r.data.brand.id;
+  r=await call('trash',{id,revision});revision=r.data.revision;
+  const original=fake.del;fake.del=async(path)=>{await original(path);conflict=prefix+'registry.json';};
+  try{r=await call('purge',{id,revision,confirm:true});assert.equal(r.statusCode,409);}finally{fake.del=original;}
+  const list=(await call('brands')).data;revision=list.revision;assert(list.trash[0].purgingAt);
+  assert.equal([...files.keys()].filter(k=>k.includes('/logos/')).length,0);
+  r=await call('purge',{id,revision,confirm:true});assert.equal(r.statusCode,200);assert.equal((await call('brands')).data.trash.length,0);
+});
+test('purging a link without an image does not delete unrelated files',async()=>{
+  await setup();let r=await call('save',brand());revision=r.data.revision;const id=r.data.brand.id;
+  r=await call('save',brand({slug:'otra-marca',name:'Otra marca',logoData:purgePng}));revision=r.data.revision;
+  r=await call('trash',{id,revision});revision=r.data.revision;
+  r=await call('purge',{id,revision,confirm:true});assert.equal(r.statusCode,200);
+  assert.equal([...files.keys()].filter(k=>k.includes('/logos/')).length,1);
+  assert.equal((await call('brands')).data.brands[0].slug,'otra-marca');
+});

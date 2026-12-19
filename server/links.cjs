@@ -143,12 +143,44 @@ async function adminHandler(req,res) {
     if(action==='recovery-enroll-resend')return json(res,200,await recovery.resend(req,input,state,'enroll'));
     if(action==='recovery-enroll-finish')return json(res,200,await recovery.finish(req,input,state,'enroll'));
     if(action==='logout'){res.setHeader('Set-Cookie',`${COOKIE}=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0`);return json(res,200,{ok:true});}
-    if(!['save','trash','restore','pause','activate'].includes(action))throw fail(404,'Operación no disponible.');
+    if(!['save','trash','restore','purge','pause','activate'].includes(action))throw fail(404,'Operación no disponible.');
     if(input.revision!==state.data.revision)throw fail(409,'Los datos cambiaron. Actualiza antes de guardar.');
     const old=input.id?state.data.brands.find(b=>b.id===input.id):null;
     if(input.id&&!old)throw fail(404,'La marca ya no está disponible.');
+    if(action==='purge'){
+      if(!old)throw fail(404,'No se encontró la marca.');
+      if(!old.deletedAt)throw fail(409,'Mueve primero la marca a la papelera.');
+      if(input.confirm!==true)throw fail(400,'Confirma la eliminación definitiva.');
+      if(old.logoPath&&(!old.logoPath.startsWith(ROOT+'logos/')||old.logoPath.includes('..')||
+          state.data.brands.some(b=>b.id!==old.id&&b.logoPath===old.logoPath)))
+        throw fail(409,'No se puede eliminar la imagen de forma segura.');
+      // Keep a durable pending record until the image is gone. Never restore
+      // a brand whose image may already have been deleted.
+      if(!old.purgingAt){
+        await write('registry.json',{...state.data,revision:state.data.revision+1,
+          brands:state.data.brands.map(b=>b.id===old.id?{...b,purgingAt:new Date().toISOString()}:b)},state.etag);
+      }
+      if(old.logoPath){
+        try{await blob.del(old.logoPath);}catch{
+          // A previous attempt may have deleted the image before the registry
+          // update failed. Only continue if it is confirmed absent.
+          const remaining=await blob.get(old.logoPath,{access:'private',useCache:false});
+          if(remaining)throw fail(503,'No se pudo borrar la imagen. La eliminación quedó pendiente; vuelve a intentarlo.');
+        }
+      }
+      // Reload to preserve other brands and any concurrent account changes.
+      const latest=await read('registry.json');
+      const pending=latest?.data.brands.find(b=>b.id===old.id);
+      if(!pending)return json(res,200,{ok:true,revision:latest.data.revision});
+      if(!pending.deletedAt||!pending.purgingAt||pending.logoPath!==old.logoPath)
+        throw fail(409,'Los datos cambiaron. Actualiza y vuelve a intentarlo.');
+      await write('registry.json',{...latest.data,revision:latest.data.revision+1,
+        brands:latest.data.brands.filter(b=>b.id!==old.id)},latest.etag);
+      return json(res,200,{ok:true,revision:latest.data.revision+1});
+    }
     if(action!=='save'){
       if(!old)throw fail(404,'No se encontró la marca.');
+      if(old.purgingAt)throw fail(409,'La eliminación definitiva está pendiente. Complétala desde la papelera.');
       if(action==='restore'&&!old.deletedAt)throw fail(409,'La marca ya está fuera de la papelera.');
       if(action!=='restore'&&old.deletedAt)throw fail(409,'Restaura primero la marca desde la papelera.');
       const updated={...old,updatedAt:new Date().toISOString()};
