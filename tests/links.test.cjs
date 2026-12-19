@@ -187,3 +187,29 @@ test('deleted brand logos remain private and are restored without deleting files
   r=await call('restore',{id,revision});assert.equal(r.data.brand.hasLogo,true);revision=r.data.revision;
   await call('activate',{id,revision});assert.equal((await call('',null,{public:true,query:{slug:'zapatos-pepito',asset:'logo'}})).statusCode,200);
 });
+
+test('social preview uses the uploaded image as a public JPEG without a session',async()=>{
+  await setup();
+  const sharp=require('sharp');
+  const original=await sharp({create:{width:400,height:200,channels:3,background:'#168447'}}).png().toBuffer();
+  const made=await call('save',brand({logoData:'data:image/png;base64,'+original.toString('base64')}));
+  assert.equal(made.statusCode,200);cookie='';
+  const page=await call('',null,{public:true,query:{slug:'zapatos-pepito'}});
+  assert.match(page.body,/property="og:url" content="https:\/\/test.local\/zapatos-pepito"/);
+  assert.match(page.body,/property="og:image:type" content="image\/jpeg"/);
+  assert.match(page.body,/property="og:image:width" content="1200"/);
+  assert.match(page.body,/property="og:image:height" content="630"/);
+  assert.match(page.body,/asset=share&amp;v=/);
+  assert.match(page.body,/name="twitter:image"/);
+  assert.match(page.body,/location.replace/);
+  const image=await call('',null,{public:true,query:{slug:'zapatos-pepito',asset:'share'}});
+  assert.equal(image.statusCode,200);assert.equal(image.headers['content-type'],'image/jpeg');
+  const metadata=await sharp(image.body).metadata();assert.equal(metadata.width,1200);assert.equal(metadata.height,630);assert.equal(metadata.format,'jpeg');
+  const pixel=await sharp(image.body).extract({left:600,top:315,width:1,height:1}).raw().toBuffer();assert(pixel[1]>pixel[0]);
+});
+test('paused or deleted brands never expose social preview images',async()=>{
+  await setup();const made=await call('save',brand({active:false}));revision=made.data.revision;
+  assert.equal((await call('',null,{public:true,query:{slug:'zapatos-pepito',asset:'share'}})).statusCode,404);
+  await call('trash',{id:made.data.brand.id,revision});
+  assert.equal((await call('',null,{public:true,query:{slug:'zapatos-pepito',asset:'share'}})).statusCode,404);
+});

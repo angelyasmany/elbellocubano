@@ -92,6 +92,19 @@ async function serveLogo(res,b) {
   const r=await blob.get(b.logoPath,{access:'private',useCache:false});if(!r||r.statusCode!==200)throw fail(404,'Imagen no disponible.');
   res.setHeader('Content-Type',r.blob.contentType);res.setHeader('Content-Security-Policy',"default-src 'none'; sandbox");res.statusCode=200;res.end(Buffer.from(await new Response(r.stream).arrayBuffer()));
 }
+async function serveShareImage(req,res,b) {
+  if(!b.logoPath)throw fail(404,'No hay imagen disponible.');
+  const r=await blob.get(b.logoPath,{access:'private',useCache:false});
+  if(!r||r.statusCode!==200)throw fail(404,'Imagen no disponible.');
+  const source=Buffer.from(await new Response(r.stream).arrayBuffer());
+  // Keep the complete uploaded artwork, with no cropping, in a social-card JPEG.
+  const jpeg=await require('sharp')(source,{limitInputPixels:20000000})
+    .rotate().resize(1200,630,{fit:'contain',background:'#ffffff'})
+    .flatten({background:'#ffffff'}).jpeg({quality:88}).toBuffer();
+  res.setHeader('Content-Type','image/jpeg');
+  res.setHeader('Content-Length',String(jpeg.length));
+  res.statusCode=200;res.end(req.method==='HEAD'?undefined:jpeg);
+}
 async function adminHandler(req,res) {
   headers(res);
   try {
@@ -164,12 +177,17 @@ async function publicHandler(req,res) {
     const state=await read('registry.json');const b=state?.data.brands.find(x=>x.slug===slug);
     if(!b||!b.active||b.deletedAt)throw fail(404,'Este enlace no está disponible en este momento.');
     if(req.query.asset==='logo')return req.method==='HEAD'?res.end():await serveLogo(res,b);
+    if(req.query.asset==='share')return await serveShareImage(req,res,b);
     const target='https://wa.me/'+b.phone+(b.message?'?text='+encodeURIComponent(b.message):'');
     const nonce=crypto.randomBytes(18).toString('base64');
-    const origin='https://'+req.headers.host;const logo=origin+'/api/link?slug='+encodeURIComponent(slug)+'&asset=logo';
+    const origin=process.env.VERCEL_ENV==='production'?'https://elbellocubano.com':'https://'+req.headers.host;
+    const canonical=origin+'/'+slug;
+    const logo=origin+'/api/link?slug='+encodeURIComponent(slug)+'&asset=logo';
+    const share=origin+'/api/link?slug='+encodeURIComponent(slug)+'&asset=share&v='+encodeURIComponent(b.updatedAt||b.createdAt);
+    const social=`<link rel="canonical" href="${escape(canonical)}"><meta name="description" content="Escríbenos por WhatsApp"><meta property="og:url" content="${escape(canonical)}"><meta property="og:type" content="website"><meta property="og:locale" content="es_PE"><meta name="twitter:card" content="${b.logoPath?'summary_large_image':'summary'}"><meta name="twitter:title" content="${escape(b.name)}">`+(b.logoPath?`<meta property="og:image" content="${escape(share)}"><meta property="og:image:secure_url" content="${escape(share)}"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Imagen de ${escape(b.name)}"><meta name="twitter:image" content="${escape(share)}">`:'');
     res.setHeader('Content-Type','text/html; charset=utf-8');res.setHeader('Content-Security-Policy',`default-src 'none'; img-src 'self'; style-src 'nonce-${nonce}'; script-src 'nonce-${nonce}'; base-uri 'none'; frame-ancestors 'none'`);
     if(req.method==='HEAD')return res.end();
-    res.end(`<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escape(b.name)} · WhatsApp</title><meta property="og:title" content="${escape(b.name)}"><meta property="og:description" content="Escríbenos por WhatsApp">${b.logoPath?`<meta property="og:image" content="${escape(logo)}">`:''}<style nonce="${nonce}">body{margin:0;min-height:100svh;display:grid;place-items:center;background:#f1f7f3;color:#173c2b;font:18px system-ui}main{text-align:center;padding:32px;max-width:420px}img{width:112px;height:112px;object-fit:contain;border-radius:24px;background:white}a{display:block;padding:16px 24px;background:#176d43;color:white;border-radius:14px;text-decoration:none;margin:24px 0}p{line-height:1.5}</style></head><body><main>${b.logoPath?`<img src="${escape(logo)}" alt="Logo de ${escape(b.name)}">`:''}<h1>${escape(b.name)}</h1><p>Abriendo WhatsApp…</p><a href="${escape(target)}" rel="noreferrer">Abrir WhatsApp</a><p>Si no se abre automáticamente, toca el botón.</p></main><script nonce="${nonce}">location.replace(${JSON.stringify(target).replace(/</g,'\\u003c')});</script></body></html>`);
+    res.end(`<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escape(b.name)} · WhatsApp</title><meta property="og:title" content="${escape(b.name)}"><meta property="og:description" content="Escríbenos por WhatsApp">${social}<style nonce="${nonce}">body{margin:0;min-height:100svh;display:grid;place-items:center;background:#f1f7f3;color:#173c2b;font:18px system-ui}main{text-align:center;padding:32px;max-width:420px}img{width:112px;height:112px;object-fit:contain;border-radius:24px;background:white}a{display:block;padding:16px 24px;background:#176d43;color:white;border-radius:14px;text-decoration:none;margin:24px 0}p{line-height:1.5}</style></head><body><main>${b.logoPath?`<img src="${escape(logo)}" alt="Logo de ${escape(b.name)}">`:''}<h1>${escape(b.name)}</h1><p>Abriendo WhatsApp…</p><a href="${escape(target)}" rel="noreferrer">Abrir WhatsApp</a><p>Si no se abre automáticamente, toca el botón.</p></main><script nonce="${nonce}">location.replace(${JSON.stringify(target).replace(/</g,'\\u003c')});</script></body></html>`);
   }catch(e){res.setHeader('Content-Type','text/html; charset=utf-8');res.statusCode=e.status||503;res.end(`<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Enlace no disponible</title><body><h1>${escape(e.status?e.message:'Servicio temporalmente no disponible.')}</h1></body></html>`);}
 }
 module.exports={adminHandler,publicHandler,cleanBrand,decodeLogo};
