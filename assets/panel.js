@@ -33,7 +33,7 @@ function render(){
       const details=el('button','brand-statistics-button');details.type='button';details.title='Estadísticas';
       details.setAttribute('aria-label','Estadísticas de '+b.name);details.setAttribute('aria-haspopup','dialog');
       const symbol=el('span','brand-statistics-icon','i');symbol.setAttribute('aria-hidden','true');details.append(symbol);
-      details.onclick=()=>{$('statistics-brand-name').textContent=b.name;$('brand-statistics').showModal();};
+      details.onclick=()=>openStatistics(b);
       title.append(details);
     }
     info.append(title);
@@ -60,6 +60,29 @@ function render(){
     }
     row.append(logo,info,actions);list.append(row);
   }
+}
+let statisticsBrand=null,statisticsRequest=0;
+const countryNames=new Intl.DisplayNames(['es'],{type:'region'});
+function countryName(value){try{return /^[A-Z]{2}$/.test(value)?countryNames.of(value):value;}catch{return value;}}
+function openStatistics(b){statisticsBrand=b;$('statistics-brand-name').textContent=b.name;$('statistics-period').value='7';$('brand-statistics').showModal();loadStatistics();}
+async function loadStatistics(){
+  if(!statisticsBrand)return;const id=statisticsBrand.id,seq=++statisticsRequest,period=$('statistics-period').value;
+  show('statistics-results',false);$('statistics-status').textContent='Cargando estadísticas…';$('refresh-statistics').disabled=true;
+  try{
+    const d=await api('statistics&id='+encodeURIComponent(id)+'&period='+encodeURIComponent(period));
+    if(seq!==statisticsRequest)return;
+    for(const [key,value] of [['total',d.total],['today',d.today],['unique',(d.uniqueCapped?'≥ ':'')+d.uniqueToday],['clicks',d.clicks]])$('statistics-'+key).textContent=value;
+    const chart=$('statistics-chart');chart.replaceChildren();const max=Math.max(1,...d.daily.map(x=>x.clicks));
+    for(const day of d.daily){const row=el('div','statistics-chart-row');const bar=el('span','statistics-bar');bar.style.width=(day.clicks/max*100)+'%';const track=el('span','statistics-track');track.append(bar);row.append(el('span','',day.day.slice(5)),track,el('strong','',String(day.clicks)));chart.append(row);}
+    for(const key of ['countries','devices','sources']){
+      const list=$('statistics-'+key);list.replaceChildren();for(const item of d[key].slice(0,20)){const li=el('li','');li.append(el('span','',key==='countries'?countryName(item.name):item.name),el('strong','',String(item.count)));list.append(li);}if(!d[key].length)list.append(el('li','','Sin registros'));
+    }
+    const table=$('statistics-recent');table.replaceChildren();const format=new Intl.DateTimeFormat('es-PE',{timeZone:'America/Lima',dateStyle:'short',timeStyle:'short'});
+    for(const event of d.recent){const row=el('tr','');for(const value of [format.format(new Date(event.at)),countryName(event.country)+' / '+event.city,event.device+' · '+event.os+' · '+event.browser,event.source])row.append(el('td','',value));table.append(row);}
+    if(!d.recent.length){const row=el('tr',''),cell=el('td','','Aún no hay clics registrados en este período.');cell.colSpan=4;row.append(cell);table.append(row);}
+    $('statistics-status').textContent=d.total?'':'Los clics se cuentan desde la activación de las estadísticas.';show('statistics-results');
+  }catch(e){if(seq===statisticsRequest)$('statistics-status').textContent=e.message||'No se pudieron cargar las estadísticas.';}
+  finally{if(seq===statisticsRequest)$('refresh-statistics').disabled=false;}
 }
 async function changeBrandState(b,action,button){
   button.disabled=true;try{
@@ -105,6 +128,8 @@ $('account-settings').addEventListener('keydown',e=>{if(e.key==='Escape'){closeA
 $('back-to-links').onclick=()=>{setView('brands');$('new-brand').focus({preventScroll:true});};
 $('view-trash').onclick=()=>{setView('trash');closeAccountMenu();};
 $('close-brand-statistics').onclick=$('done-brand-statistics').onclick=()=>$('brand-statistics').close();
+$('statistics-period').onchange=loadStatistics;$('refresh-statistics').onclick=loadStatistics;
+$('brand-statistics').addEventListener('close',()=>{statisticsRequest++;statisticsBrand=null;});
 $('cancel-trash').onclick=()=>{$('trash-confirm').close();deleting=null;};
 $('confirm-trash').onclick=()=>{if(deleting)changeBrandState(deleting,'trash',$('confirm-trash'));};
 $('cancel-purge').onclick=()=>{if(!purgeBusy){$('purge-confirm').close();purgeTarget=null;}};
@@ -137,4 +162,5 @@ $('try-whatsapp').onclick=()=>{const phone=fullBrandPhone().replace('+','');if(!
 $('brand-form').addEventListener('submit',async e=>{e.preventDefault();if(logoBusy)return;error('editor-error','');$('save-brand').disabled=true;try{const data={revision,id:$('brand-id').value||undefined,name:$('brand-name').value,slug:$('brand-slug').value.trim(),phone:fullBrandPhone(),country:$('brand-country').value,message:$('brand-message').value,active:$('brand-active').checked,...(logoData!==undefined?{logoData}:{})};await api('save',data);closeEditor();currentView='brands';await load();toast(editing?'Cambios guardados. Tu enlace sigue siendo el mismo.':'Marca creada. Ya puedes copiar y compartir su enlace.');}catch(err){error('editor-error',err.message);if(err.status===409){await load();closeEditor();toast(err.message+' Abre la marca de nuevo para editarla.');}}finally{$('save-brand').disabled=false;}});
 async function initPanel(){try{const status=await api('status');recoveryChannels=status.recoveryChannels||{email:false,sms:false};if(status.authenticated)await enter(status);else if(status.configured)showAuth(false);else if(initialToken)showAuth(true);else{$('auth-loading').replaceChildren(el('h2','','Configuración privada'),el('p','','Abre el enlace privado de configuración inicial para crear tu cuenta de administrador.'));}}catch(e){$('auth-loading').replaceChildren(el('h2','','No se pudo abrir Enlaces'),el('p','',e.message));}}
 document.addEventListener('DOMContentLoaded',initPanel,{once:true});
+
 
