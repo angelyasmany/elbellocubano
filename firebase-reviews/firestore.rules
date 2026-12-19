@@ -1,6 +1,45 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    function linkAdmin() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.firebase.sign_in_provider == 'google.com'
+        && request.auth.uid == get(/databases/$(database)/documents/private_link_config/admin).data.uid;
+    }
+    function validLink(data) {
+      return data.keys().hasOnly(['name','phone','message','logo','active','createdAt','updatedAt','revision'])
+        && data.keys().hasAll(['name','phone','message','logo','active','createdAt','updatedAt','revision'])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.phone is string && data.phone.matches('^[1-9][0-9]{6,14}$')
+        && data.message is string && data.message.size() <= 1000
+        && data.logo is string && data.logo.size() <= 500
+        && (data.logo == '' || data.logo.matches('^https://[^\\s]+$'))
+        && data.active is bool
+        && data.createdAt is timestamp && data.updatedAt == request.time
+        && data.revision is int;
+    }
+    // Seed the owner's Firebase UID through the console; clients cannot assign roles.
+    match /private_link_config/{id} {
+      allow get: if id == 'admin' && linkAdmin();
+      allow list, write: if false;
+    }
+    match /whatsapp_links/{slug} {
+      // Visitors can resolve a known active link, but cannot enumerate brands.
+      allow get: if resource.data.active == true || linkAdmin();
+      allow list: if linkAdmin();
+      allow create: if linkAdmin()
+        && slug.matches('^[a-z0-9][a-z0-9-]{1,58}[a-z0-9]$')
+        && validLink(request.resource.data)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.revision == 1;
+      allow update: if linkAdmin()
+        && validLink(request.resource.data)
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.revision == resource.data.revision + 1;
+      // Deactivate instead of deleting: shared URLs stay reserved to their brand.
+      allow delete: if false;
+    }
     function googleUser(uid) {
       return request.auth != null && request.auth.uid == uid
         && request.auth.token.firebase.sign_in_provider == 'google.com';
