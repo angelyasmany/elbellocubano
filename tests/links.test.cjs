@@ -431,3 +431,19 @@ test('concurrent click writes preserve counts and purge removes only its own sta
   assert.equal([...files.keys()].filter(x=>x.includes('/statistics/')).length,1);
   assert.equal((await call('statistics',null,{query:{id:other}})).data.total,1);
 });
+
+
+test('international locations and social app attribution are independent of Lima reporting time',async()=>{
+  await setup();const r=await call('save',brand());const id=r.data.brand.id;
+  const samples=[
+    ['CN','Beijing','Mozilla/5.0 Android Mobile Instagram','Instagram'],
+    ['ES','Madrid','Mozilla/5.0 Android Mobile FBAV/123','Facebook'],
+    ['US','Miami','Mozilla/5.0 Android Mobile TikTok','TikTok'],
+    ['PR','San%20Juan','Mozilla/5.0 Android Mobile YouTube','YouTube']
+  ];
+  for(const [cc,city,ua] of samples){assert.equal((await call('',null,clickOptions('zapatos-pepito',{'x-vercel-ip-country':cc,'x-vercel-ip-city':city,'user-agent':ua,referer:''}))).statusCode,302);}
+  const report=(await call('statistics',null,{query:{id}})).data;
+  assert.equal(report.total,4);assert.deepEqual(new Set(report.countries.map(x=>x.name)),new Set(samples.map(x=>x[0])));
+  assert.deepEqual(new Set(report.sources.map(x=>x.name)),new Set(samples.map(x=>x[3])));
+  assert.equal(report.recent[0].city,'San Juan');
+});
