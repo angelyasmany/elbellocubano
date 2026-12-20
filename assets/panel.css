@@ -56,3 +56,10 @@
 
 /* Public URLs put the customer's brand before our root domain. */
 .slug-input.slug-suffix{display:flex;align-items:center}.slug-input.slug-suffix input{min-width:0;flex:1;padding:8px 7px 8px 10px}.slug-input.slug-suffix>span{flex:0 0 auto;padding:0 10px 0 0;font-size:.76rem;color:#536d5d}.brand-info .brand-url{overflow-wrap:anywhere;white-space:normal;word-break:normal}@media(max-width:760px){.slug-input.slug-suffix>span{font-size:.72rem;padding-right:8px}}
+
+/* Keep the access log collapsed until the administrator requests it. */
+.statistics-accesses{border:1px solid var(--line);border-radius:9px;margin:8px 0;background:#f4f8f5;min-width:0}
+.statistics-accesses summary{cursor:pointer;padding:11px 12px;font-weight:700;color:#15382c;font-size:.9rem;line-height:1.35}
+.statistics-accesses summary:focus-visible{outline:2px solid #176a43;outline-offset:2px;border-radius:8px}
+.statistics-accesses[open] summary{border-bottom:1px solid var(--line)}
+.statistics-accesses .statistics-table-wrap{margin:0;background:white;border-radius:0 0 8px 8px}
