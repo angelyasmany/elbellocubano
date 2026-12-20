@@ -64,7 +64,7 @@ function render(){
 let statisticsBrand=null,statisticsRequest=0;
 const countryNames=new Intl.DisplayNames(['es'],{type:'region'});
 function countryName(value){try{return /^[A-Z]{2}$/.test(value)?countryNames.of(value):value;}catch{return value;}}
-function openStatistics(b){statisticsBrand=b;$('statistics-brand-name').textContent=b.name;$('statistics-period').value='7';$('brand-statistics').showModal();loadStatistics();}
+function openStatistics(b){statisticsBrand=b;$('statistics-brand-name').textContent=b.name;$('statistics-period').value='1';$('statistics-accesses').open=false;$('brand-statistics').showModal();loadStatistics();}
 async function loadStatistics(){
   if(!statisticsBrand)return;const id=statisticsBrand.id,seq=++statisticsRequest,period=$('statistics-period').value;
   show('statistics-results',false);$('statistics-status').textContent='Cargando estadísticas…';$('refresh-statistics').disabled=true;
