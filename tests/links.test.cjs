@@ -498,3 +498,30 @@ test('routing proxy intercepts brand root before homepage, preserves source and 
   assert.equal(proxy(new Request('https://zapatos-pepito.elbellocubano.com/enlaces')).status,404);
   for(const host of ['elbellocubano.com','www.elbellocubano.com','preview.vercel.app'])assert.equal(proxy(new Request('https://'+host+'/')).headers.get('x-middleware-next'),'1');
 });
+
+test('today is the default statistics range and filters access logs at Lima midnight',async()=>{
+  await setup();const r=await call('save',brand());const id=r.data.brand.id;
+  const originalNow=Date.now;
+  try{
+    // Same UTC date, different local dates in Peru.
+    Date.now=()=>Date.parse('2026-12-19T04:59:00Z');
+    await call('',null,clickOptions('zapatos-pepito'));
+    Date.now=()=>Date.parse('2026-12-19T05:01:00Z');
+    await call('',null,clickOptions('zapatos-pepito',{'x-vercel-ip-country':'ES'}));
+    // Query with the real session clock but keep a fixed analytics date.
+    const data=JSON.parse(files.get([...files.keys()].find(k=>k.includes('/statistics/'))).bytes);
+    assert.equal(data.days['2026-12-18'].clicks,1);
+    assert.equal(data.days['2026-12-19'].clicks,1);
+  }finally{Date.now=originalNow;}
+  // Add events relative to the current date for authenticated API range checks.
+  const now=Date.now();
+  try{Date.now=()=>now-86400000;await call('',null,clickOptions('zapatos-pepito'));}finally{Date.now=originalNow;}
+  await call('',null,clickOptions('zapatos-pepito'));
+  const today=(await call('statistics',null,{query:{id,period:1}})).data;
+  const defaults=(await call('statistics',null,{query:{id}})).data;
+  const week=(await call('statistics',null,{query:{id,period:7}})).data;
+  assert.equal(today.period,1);assert.deepEqual(defaults,today);
+  assert.equal(today.daily.length,1);assert.equal(today.clicks,today.today);
+  assert(today.recent.every(event=>new Date(Date.parse(event.at)-5*3600000).toISOString().slice(0,10)===today.daily[0].day));
+  assert(week.clicks>today.clicks);assert(week.recent.length>today.recent.length);
+});
