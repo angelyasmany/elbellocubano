@@ -82,3 +82,8 @@
   .auth-intro-copy{text-align:center}
   .auth-desktop-faith{display:flex;flex-direction:column;align-items:center;gap:3px;margin-top:24px;color:#c2d5c8;font-size:.875rem;line-height:1.5;text-wrap:balance}
 }
+
+/* Choose the recipient without exposing a phone number in username mode. */
+.contact-type{width:100%;min-height:42px;border:1px solid #cbd8cf;border-radius:10px;background:#fff;color:#193c2e;padding:8px 12px;font:inherit;margin-bottom:8px}
+.username-phone>span{min-width:44px;display:grid;place-items:center;font-size:1.1rem}
+.username-phone input{flex:1;min-width:0;width:0}
