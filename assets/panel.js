@@ -1,7 +1,11 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const initialToken=new URLSearchParams(location.hash.slice(1)).get('configurar');
-if(location.hash)history.replaceState(null,'',location.pathname+location.search);
+// The panel does not need chat attribution; leave public brand tracking intact.
+const panelUrl=new URL(location.href);
+const chatAttribution=panelUrl.searchParams.getAll('utm_source').filter(value=>value.toLowerCase()==='chatgpt.com');
+for(const value of chatAttribution)panelUrl.searchParams.delete('utm_source',value);
+if(location.hash||chatAttribution.length)history.replaceState(history.state,'',panelUrl.pathname+panelUrl.search);
 let csrf='',revision=0,brands=[],trash=[],currentView='brands',deleting=null,purgeTarget=null,purgeBusy=false,editing=null,logoData,logoBusy=false,slugChanged=false,setupMode=false,toastTimer;
 const show=(id,visible=true)=>{const node=$(id);node.hidden=!visible;if(node.parentElement?.classList.contains('password-field'))node.parentElement.hidden=!visible;};
 function toast(message){$('toast').textContent=message;show('toast');clearTimeout(toastTimer);toastTimer=setTimeout(()=>show('toast',false),5000);}
