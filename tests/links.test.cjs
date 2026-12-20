@@ -571,7 +571,7 @@ test('personal WhatsApp uses fixed wa slug, keeps independent stats, cannot be d
   let r=await call('save',brand({slug:'otra-marca'}));assert.equal(r.statusCode,200);revision=r.data.revision;const other=r.data.brand;
   assert.equal((await call('save',brand({slug:'wa'}))).statusCode,400);
   assert.equal((await call('save',brand({id:other.id,personal:true}))).statusCode,400);
-  assert.equal((await call('save',brand({personal:true,contactType:'username',whatsappUsername:'mi.usuario'}))).statusCode,400);
+  assert.equal((await call('save',brand({personal:true,contactType:'username',whatsappUsername:'https://example.com'}))).statusCode,400);
   assert.equal((await call('save',brand({personal:true}),{headers:{'x-csrf-token':'invalid'}})).statusCode,403);
   r=await call('save',brand({personal:true,phone:'+53 51234567',message:'Hola'}));
   assert.equal(r.statusCode,200);revision=r.data.revision;const personal=r.data.brand;
@@ -610,5 +610,19 @@ test('personal WhatsApp can upload, replace and remove a photo without deleting 
   assert.equal(r.data.brand.hasLogo,false);assert.equal(r.data.brand.slug,'wa');assert.equal(r.data.brand.personal,true);
   assert.equal([...files.keys()].filter(x=>x.includes('/logos/')).length,0);
   assert.equal((await call('statistics',null,{query:{id}})).data.total,1);
+  assert.equal((await call('trash',{id,revision})).statusCode,403);
+});
+
+test('personal WhatsApp accepts username instead of phone and preserves the fixed link and statistics when switching',async()=>{
+  await setup();
+  let r=await call('save',brand({personal:true,contactType:'username',whatsappUsername:'@Mi.Usuario',message:'Hola'}));assert.equal(r.statusCode,200);revision=r.data.revision;
+  const id=r.data.brand.id;assert.equal(r.data.brand.slug,'wa');assert.equal(r.data.brand.phone,null);assert.equal(r.data.brand.whatsappUsername,'mi.usuario');
+  const click=()=>call('',null,clickOptions('wa',{host:'wa.elbellocubano.com'}));
+  assert.equal((await click()).headers.location,'https://wa.me/mi.usuario?text=Hola');
+  r=await call('save',brand({id,personal:true,contactType:'phone',phone:'+51 999 999 998',message:''}));assert.equal(r.statusCode,200);revision=r.data.revision;
+  assert.equal(r.data.brand.whatsappUsername,null);assert.equal((await click()).headers.location,'https://wa.me/51999999998');
+  r=await call('save',brand({id,personal:true,contactType:'username',whatsappUsername:'nuevo.usuario',message:''}));assert.equal(r.statusCode,200);revision=r.data.revision;
+  assert.equal(r.data.brand.id,id);assert.equal(r.data.brand.slug,'wa');assert.equal((await click()).headers.location,'https://wa.me/nuevo.usuario');
+  assert.equal((await call('statistics',null,{query:{id}})).data.total,3);
   assert.equal((await call('trash',{id,revision})).statusCode,403);
 });
