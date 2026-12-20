@@ -151,20 +151,22 @@ const countrySelect=$('brand-country');
 for(const country of BELLO_COUNTRIES){const option=el('option','',country.flag+' '+country.name+' ('+country.code+')');option.value=country.iso;countrySelect.append(option);}
 countrySelect.value='PE';
 function selectedCountry(){return BELLO_COUNTRIES.find(c=>c.iso===countrySelect.value)||BELLO_COUNTRIES.find(c=>c.iso==='PE');}
+function updatePhoneCountry(){const country=selectedCountry();$('phone-flag').textContent=country.flag;$('phone-prefix').textContent=country.code;}
+updatePhoneCountry();
 function fullBrandPhone(){return selectedCountry().code+$('brand-phone').value.replace(/[^0-9]/g,'');}
 function setBrandPhone(brand){
   const phone=brand?'+'+brand.phone:'';
   let country=BELLO_COUNTRIES.find(c=>c.iso===brand?.country);
   if(!country&&phone){country=BELLO_COUNTRIES.filter(c=>phone.startsWith(c.code)).sort((a,b)=>b.code.length-a.code.length).find(c=>c.iso==='PE')||BELLO_COUNTRIES.filter(c=>phone.startsWith(c.code)).sort((a,b)=>b.code.length-a.code.length)[0];}
-  countrySelect.value=country?.iso||'PE';$('phone-prefix').textContent=selectedCountry().code;
+  countrySelect.value=country?.iso||'PE';updatePhoneCountry();
   $('brand-phone').value=phone?phone.slice(selectedCountry().code.length):'';
 }
-countrySelect.onchange=()=>{$('phone-prefix').textContent=selectedCountry().code;};
+countrySelect.onchange=updatePhoneCountry;
 $('brand-phone').addEventListener('input',()=>{
   const raw=$('brand-phone').value.trim();if(!raw.startsWith('+'))return;
   const digits='+'+raw.replace(/[^0-9]/g,'');const selected=selectedCountry();
   const match=digits.startsWith(selected.code)?selected:BELLO_COUNTRIES.filter(c=>digits.startsWith(c.code)).sort((a,b)=>b.code.length-a.code.length)[0];
-  if(match){countrySelect.value=match.iso;$('phone-prefix').textContent=match.code;$('brand-phone').value=digits.slice(match.code.length);}
+  if(match){countrySelect.value=match.iso;updatePhoneCountry();$('brand-phone').value=digits.slice(match.code.length);}
 });
 $('new-brand').onclick=()=>openEditor();$('empty-create').onclick=()=>openEditor();$('close-editor').onclick=closeEditor;$('cancel-editor').onclick=closeEditor;$('search').oninput=render;
 $('brand-name').oninput=()=>{if(!slugChanged)$('brand-slug').value=normalizeSlug($('brand-name').value);updatePreview();};$('brand-slug').oninput=()=>{slugChanged=true;};$('brand-message').oninput=updatePreview;
