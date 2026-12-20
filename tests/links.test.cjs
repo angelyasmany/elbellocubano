@@ -548,3 +548,19 @@ test('username validation rejects malformed, numeric-only and external URL recip
   }
   assert.equal((await call('save',brand({contactType:'external'}))).statusCode,400);
 });
+
+test('site-wide redirects remove ChatGPT attribution without changing real link parameters or social sources',async()=>{
+  const {default:proxy}=await import('../brand-proxy.js');
+  for(const base of ['https://elbellocubano.com/','https://elbellocubano.com/enlaces','https://www.elbellocubano.com/promociones.html','https://zapatos-pepito.elbellocubano.com/']){
+    const response=proxy(new Request(base+'?utm_source=chatgpt.com&utm_medium=referral&utm_campaign=test'));
+    assert.equal(response.status,307);assert.equal(response.headers.get('location'),base);assert.equal(response.headers.get('cache-control'),'no-store');
+  }
+  const r=proxy(new Request('https://elbellocubano.com/enlaces?x=chatgpt.com&Y=ChatGPT&ref=https%3A%2F%2Fchatgpt.com%2F&chatgpt_tracking=1&utm_source=instagram&keep=abc'));
+  assert.equal(r.status,307);assert.equal(r.headers.get('location'),'https://elbellocubano.com/enlaces?utm_source=instagram&keep=abc');
+  const social=proxy(new Request('https://zapatos-pepito.elbellocubano.com/?utm_source=instagram'));
+  assert.equal(new URL(social.headers.get('x-middleware-rewrite')).searchParams.get('utm_source'),'instagram');
+  for(const url of ['https://elbellocubano.com/api/link?slug=chatgpt','https://elbellocubano.com/enlaces?q=chatgpt','https://elbellocubano.com/api/enlaces?utm_source=chatgpt.com']){
+    assert.equal(proxy(new Request(url)).headers.get('x-middleware-next'),'1');
+  }
+  assert.equal(proxy(new Request('https://elbellocubano.com/enlaces?utm_source=chatgpt.com',{method:'POST'})).headers.get('x-middleware-next'),'1');
+});

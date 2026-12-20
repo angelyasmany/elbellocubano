@@ -4,6 +4,29 @@ const suffix='.elbellocubano.com';
 export default function brandProxy(request) {
   const url=new URL(request.url);
   const host=url.hostname.toLowerCase();
+  // Clean ChatGPT attribution only on navigable site URLs; never alter API calls or POST bodies.
+  // Match tracking names/values and equivalent standalone referral values, not business data.
+  const siteHost=host==='elbellocubano.com'||host.endsWith(suffix);
+  if(siteHost&&['GET','HEAD'].includes(request.method)&&!/^\/api(?:\/|$)/i.test(url.pathname)){
+    const entries=[...url.searchParams.entries()];
+    const chat=/chat[\s_-]*gpt/i;
+    const standalone=/^(?:https?:\/\/)?(?:www\.)?chat[\s_-]*gpt(?:\.com)?(?:[\/?#].*)?$/i;
+    const tracking=/^(?:utm(?:_|$)|ref(?:errer|erral)?(?:_|$)|source(?:_|$)|from(?:_|$)|origin(?:_|$)|campaign(?:_|$)|medium(?:_|$))/i;
+    let cleaned=false,chatUtm=false;
+    for(const [key,value] of entries){
+      // Keep operational query parameters even when a user has a literal username or search term "chatgpt".
+      if(/^(?:slug|action|id|asset|v|period|text|q|query|search|token|code|key|configurar|redirect|return|next)$/i.test(key))continue;
+      if(chat.test(key)||(tracking.test(key)&&chat.test(value))||standalone.test(value.trim())){
+        if(/^utm_/i.test(key))chatUtm=true;
+        url.searchParams.delete(key,value);cleaned=true;
+      }
+    }
+    // If the only source was ChatGPT, remove its remaining UTM campaign tags as well.
+    if(chatUtm&&!entries.some(([key,value])=>/^utm_source$/i.test(key)&&!chat.test(value))){
+      for(const key of [...url.searchParams.keys()])if(/^utm_/i.test(key))url.searchParams.delete(key);
+    }
+    if(cleaned)return new Response(null,{status:307,headers:{Location:url.toString(),'Cache-Control':'no-store'}});
+  }
   // The canonical site, www, and deployment previews keep their existing routes.
   if(!host.endsWith(suffix)||host==='www'+suffix)return next();
   const slug=host.slice(0,-suffix.length);
