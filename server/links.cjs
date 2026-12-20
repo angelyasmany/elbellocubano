@@ -178,7 +178,6 @@ function cleanBrand(input,old) {
   const name=personal?'El Bello Cubano':String(input.name||'').trim();const slug=personal?'wa':String(input.slug||'').trim();
   if(!personal&&!old&&slug==='wa')throw fail(400,'La dirección wa está reservada para Mi WhatsApp.');
   if(personal&&(input.contactType??'phone')!=='phone')throw fail(400,'Escribe tu número de WhatsApp personal.');
-  if(personal&&input.logoData!==undefined)throw fail(400,'Mi WhatsApp no necesita una imagen.');
   const contactType=input.contactType??'phone';const message=String(input.message||'').trim();
   if(!['phone','username'].includes(contactType))throw fail(400,'Elige un tipo de contacto válido.');
   if(name.length<2||name.length>80)throw fail(400,'El nombre debe tener entre 2 y 80 caracteres.');
