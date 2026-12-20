@@ -173,7 +173,12 @@ async function throttle(req, scope='', limit=10, windowMs=15*60*1000, global=fal
 }
 const recovery = require('./recovery.cjs')({read,write,sign,safeEqual,fail,throttle});
 function cleanBrand(input,old) {
-  const name=String(input.name||'').trim();const slug=String(input.slug||'').trim();
+  if(input.personal===true&&old&&old.personal!==true)throw fail(400,'No se puede convertir una marca existente en tu WhatsApp personal.');
+  const personal=old?.personal===true||(!old&&input.personal===true);
+  const name=personal?'El Bello Cubano':String(input.name||'').trim();const slug=personal?'wa':String(input.slug||'').trim();
+  if(!personal&&!old&&slug==='wa')throw fail(400,'La dirección wa está reservada para Mi WhatsApp.');
+  if(personal&&(input.contactType??'phone')!=='phone')throw fail(400,'Escribe tu número de WhatsApp personal.');
+  if(personal&&input.logoData!==undefined)throw fail(400,'Mi WhatsApp no necesita una imagen.');
   const contactType=input.contactType??'phone';const message=String(input.message||'').trim();
   if(!['phone','username'].includes(contactType))throw fail(400,'Elige un tipo de contacto válido.');
   if(name.length<2||name.length>80)throw fail(400,'El nombre debe tener entre 2 y 80 caracteres.');
@@ -191,7 +196,7 @@ function cleanBrand(input,old) {
     country=input.country||(phone===old?.phone?old?.country:null)||parsePhoneNumberFromString('+'+phone)?.country||null;
     if(country&&(!COUNTRIES.has(country)||!phone.startsWith(getCountryCallingCode(country))))throw fail(400,'El código de país no coincide con el teléfono.');
   }
-  return {id:old?.id||crypto.randomUUID(),name,slug,contactType,phone,country,whatsappUsername,message,active:input.active,logoPath:old?.logoPath||null,createdAt:old?.createdAt||new Date().toISOString(),updatedAt:new Date().toISOString()};
+  return {id:old?.id||crypto.randomUUID(),name,slug,...(personal?{personal:true}:{}),contactType,phone,country,whatsappUsername,message,active:input.active,logoPath:old?.logoPath||null,createdAt:old?.createdAt||new Date().toISOString(),updatedAt:new Date().toISOString()};
 }
 function decodeLogo(value) {
   if(typeof value!=='string')throw fail(400,'La imagen no es válida.');
@@ -271,6 +276,7 @@ async function adminHandler(req,res) {
     if(input.revision!==state.data.revision)throw fail(409,'Los datos cambiaron. Actualiza antes de guardar.');
     const old=input.id?state.data.brands.find(b=>b.id===input.id):null;
     if(input.id&&!old)throw fail(404,'La marca ya no está disponible.');
+    if(old?.personal===true&&['trash','purge'].includes(action))throw fail(403,'Mi WhatsApp no se puede eliminar. Puedes pausarlo.');
     if(action==='purge'){
       if(!old)throw fail(404,'No se encontró la marca.');
       if(!old.deletedAt)throw fail(409,'Mueve primero la marca a la papelera.');
@@ -362,6 +368,7 @@ async function publicHandler(req,res) {
   }catch(e){res.setHeader('Content-Type','text/html; charset=utf-8');res.statusCode=e.status||503;res.end(`<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Enlace no disponible</title><body><h1>${escape(e.status?e.message:'Servicio temporalmente no disponible.')}</h1></body></html>`);}
 }
 module.exports={adminHandler,publicHandler,cleanBrand,decodeLogo};
+
 
 
 

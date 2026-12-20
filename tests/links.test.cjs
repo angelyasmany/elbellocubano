@@ -564,3 +564,34 @@ test('site-wide redirects remove ChatGPT attribution without changing real link 
   }
   assert.equal(proxy(new Request('https://elbellocubano.com/enlaces?utm_source=chatgpt.com',{method:'POST'})).headers.get('x-middleware-next'),'1');
 });
+
+
+test('personal WhatsApp uses fixed wa slug, keeps independent stats, cannot be deleted and can be paused',async()=>{
+  await setup();
+  let r=await call('save',brand({slug:'otra-marca'}));assert.equal(r.statusCode,200);revision=r.data.revision;const other=r.data.brand;
+  assert.equal((await call('save',brand({slug:'wa'}))).statusCode,400);
+  assert.equal((await call('save',brand({id:other.id,personal:true}))).statusCode,400);
+  assert.equal((await call('save',brand({personal:true,contactType:'username',whatsappUsername:'mi.usuario'}))).statusCode,400);
+  assert.equal((await call('save',brand({personal:true}),{headers:{'x-csrf-token':'invalid'}})).statusCode,403);
+  r=await call('save',brand({personal:true,phone:'+53 51234567',message:'Hola'}));
+  assert.equal(r.statusCode,200);revision=r.data.revision;const personal=r.data.brand;
+  assert.equal(personal.slug,'wa');assert.equal(personal.personal,true);assert.equal(personal.name,'El Bello Cubano');
+  assert.equal((await call('save',brand({personal:true}))).statusCode,409);
+  const click=await call('',null,clickOptions('otra-marca',{host:'wa.elbellocubano.com'}));
+  assert.equal(click.statusCode,302);assert.equal(click.headers.location,'https://wa.me/5351234567?text=Hola');
+  assert.equal((await call('statistics',null,{query:{id:personal.id}})).data.total,1);
+  assert.equal((await call('statistics',null,{query:{id:other.id}})).data.total,0);
+  for(const action of ['trash','purge'])assert.equal((await call(action,{id:personal.id,revision,confirm:true})).statusCode,403);
+  r=await call('pause',{id:personal.id,revision});assert.equal(r.statusCode,200);revision=r.data.revision;
+  assert.equal((await call('',null,clickOptions('wa',{host:'wa.elbellocubano.com'}))).statusCode,404);
+  r=await call('activate',{id:personal.id,revision});assert.equal(r.statusCode,200);revision=r.data.revision;
+  r=await call('save',brand({id:personal.id,phone:'+51 999 999 998',message:''}));assert.equal(r.statusCode,200);revision=r.data.revision;
+  assert.equal(r.data.brand.slug,'wa');assert.equal(r.data.brand.personal,true);
+  assert.equal((await call('',null,clickOptions('wa',{host:'wa.elbellocubano.com'}))).headers.location,'https://wa.me/51999999998');
+  assert.deepEqual((await call('brands')).data.brands.find(b=>b.id===other.id),other);
+});
+test('a pre-existing nonpersonal wa record cannot be replaced by personal setup',()=>{
+  const legacy={...cleanBrand(brand()),slug:'wa'};
+  assert.throws(()=>cleanBrand(brand({personal:true}),legacy),e=>e.status===400);
+  assert.equal(cleanBrand(brand({slug:'wa'}),legacy).personal,undefined);
+});
