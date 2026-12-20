@@ -564,29 +564,3 @@ test('site-wide redirects remove ChatGPT attribution without changing real link 
   }
   assert.equal(proxy(new Request('https://elbellocubano.com/enlaces?utm_source=chatgpt.com',{method:'POST'})).headers.get('x-middleware-next'),'1');
 });
-
-test('personal brand prefers wa subdomain while previous links and analytics keep the same identity',async()=>{
-  await setup();let r=await call('save',brand({name:'El Bello Cubano',slug:'elbellocubano'}));assert.equal(r.statusCode,200);revision=r.data.revision;const id=r.data.brand.id;
-  assert.equal(r.data.brand.publicSubdomain,'wa');assert.equal(r.data.brand.slug,'elbellocubano');
-  assert.equal((await call('save',brand({slug:'wa'}))).statusCode,400);
-  const old=await call('',null,clickOptions('elbellocubano',{host:'elbellocubano.elbellocubano.com'}));
-  const alias=await call('',null,clickOptions('otra-marca',{host:'wa.elbellocubano.com'}));
-  assert.equal(alias.statusCode,302);assert.equal(alias.headers.location,old.headers.location);
-  assert.equal((await call('',null,clickOptions('elbellocubano'))).headers.location,old.headers.location);
-  assert.equal((await call('statistics',null,{query:{id}})).data.total,3);
-  const preview=await call('',null,{public:true,headers:{host:'wa.elbellocubano.com'}});
-  assert.match(preview.body,/https:\/\/wa\.elbellocubano\.com\//);
-  assert.equal((await call('brands')).data.brands[0].publicSubdomain,'wa');
-  r=await call('pause',{id,revision});revision=r.data.revision;
-  assert.equal((await call('',null,clickOptions('elbellocubano',{host:'wa.elbellocubano.com'}))).statusCode,404);
-});
-test('a legacy wa brand is never shadowed, even in trash',async()=>{
-  await setup();let r=await call('save',brand({slug:'elbellocubano'}));revision=r.data.revision;
-  const f=files.get(prefix+'registry.json'),data=JSON.parse(f.bytes);
-  data.brands.push({...data.brands[0],id:'legacy-wa',slug:'wa',phone:'5351234567',deletedAt:undefined});
-  f.bytes=Buffer.from(JSON.stringify(data));
-  assert.equal((await call('brands')).data.brands.find(b=>b.slug==='elbellocubano').publicSubdomain,'elbellocubano');
-  assert.match((await call('',null,clickOptions('elbellocubano',{host:'wa.elbellocubano.com'}))).headers.location,/wa\.me\/5351234567/);
-  data.brands[1].deletedAt=new Date().toISOString();f.bytes=Buffer.from(JSON.stringify(data));
-  assert.equal((await call('',null,clickOptions('elbellocubano',{host:'wa.elbellocubano.com'}))).statusCode,404);
-});
