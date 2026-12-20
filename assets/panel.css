@@ -73,3 +73,12 @@
 .phone-country-picker select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font:inherit;font-size:16px;margin:0;padding:0}
 .phone-country-picker:focus-within{outline:2px solid #69a98b;outline-offset:-2px}
 .national-phone #brand-phone{flex:1;min-width:0;width:0}
+
+/* Desktop login: the green column fills the viewport, with the faith text under its title. */
+.auth-desktop-faith{display:none}
+@media(min-width:761px){
+  .auth-screen{grid-template-rows:minmax(0,1fr);min-height:100svh}
+  .auth-page-footer{display:none}
+  .auth-intro-copy{text-align:center}
+  .auth-desktop-faith{display:flex;flex-direction:column;align-items:center;gap:3px;margin-top:24px;color:#c2d5c8;font-size:.875rem;line-height:1.5;text-wrap:balance}
+}
