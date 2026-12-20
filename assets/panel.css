@@ -63,3 +63,13 @@
 .statistics-accesses summary:focus-visible{outline:2px solid #176a43;outline-offset:2px;border-radius:8px}
 .statistics-accesses[open] summary{border-bottom:1px solid var(--line)}
 .statistics-accesses .statistics-table-wrap{margin:0;background:white;border-radius:0 0 8px 8px}
+
+/* Native country picker integrated into the phone field. */
+.national-phone{align-items:stretch}
+.phone-country-picker{position:relative;flex:0 0 auto;display:flex;align-items:center;justify-content:center;background:#f0f5f1;border-right:1px solid #cbd8cf;color:#315940;font-weight:650;min-width:88px;padding:0 10px}
+.phone-country-display{display:flex;align-items:center;gap:6px;white-space:nowrap;pointer-events:none}
+#phone-flag{font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;font-size:1.15rem;line-height:1}
+.phone-country-chevron{width:7px;height:7px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg);margin:0 2px 4px 1px}
+.phone-country-picker select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font:inherit;font-size:16px;margin:0;padding:0}
+.phone-country-picker:focus-within{outline:2px solid #69a98b;outline-offset:-2px}
+.national-phone #brand-phone{flex:1;min-width:0;width:0}
