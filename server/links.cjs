@@ -228,7 +228,7 @@ async function adminHandler(req,res) {
       if(action==='statistics'){
         const b=state.data.brands.find(x=>x.id===String(req.query.id||'')&&!x.deletedAt);
         if(!b)throw fail(404,'No se encontró el enlace.');
-        const period=Number(req.query.period||7);if(![7,30,90].includes(period))throw fail(400,'Período no válido.');
+        const period=Number(req.query.period||1);if(![1,7,30,90].includes(period))throw fail(400,'Período no válido.');
         return json(res,200,await readStatistics(b,period));
       }
       if(action==='logo')return await serveLogo(res,state.data.brands.find(b=>b.slug===req.query.slug));
