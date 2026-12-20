@@ -12,8 +12,6 @@ const RESERVED = new Set(['panel','enlaces','api','index','assets','datos','prom
 // Existing mail and platform DNS labels are never assigned to customer brands.
 const SUBDOMAIN_RESERVED=new Set([...RESERVED,'www','mail','send','rsend','resend','smtp','imap','pop','tracking','track','autodiscover','ftp','cdn','status','ns1','ns2']);
 const MAIN_DOMAIN='elbellocubano.com';
-const PERSONAL_SLUG='elbellocubano',PERSONAL_ALIAS='wa';
-const preferredSubdomain=(slug,brands)=>slug===PERSONAL_SLUG&&!brands.some(b=>b.slug===PERSONAL_ALIAS)?PERSONAL_ALIAS:slug;
 const validSlug=s=>/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])$/.test(s);
 const canUseSubdomain=s=>validSlug(s)&&!SUBDOMAIN_RESERVED.has(s);
 function requestHost(req){return String(req.headers.host||'').toLowerCase().replace(/:[0-9]+$/,'');}
@@ -179,7 +177,7 @@ function cleanBrand(input,old) {
   const contactType=input.contactType??'phone';const message=String(input.message||'').trim();
   if(!['phone','username'].includes(contactType))throw fail(400,'Elige un tipo de contacto válido.');
   if(name.length<2||name.length>80)throw fail(400,'El nombre debe tener entre 2 y 80 caracteres.');
-  if(!/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])$/.test(slug)||RESERVED.has(slug)||(!old&&(SUBDOMAIN_RESERVED.has(slug)||slug===PERSONAL_ALIAS)))throw fail(400,'Elige una ruta de 2 a 63 letras minúsculas, números o guiones. Esa ruta puede estar reservada.');
+  if(!/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])$/.test(slug)||RESERVED.has(slug)||(!old&&SUBDOMAIN_RESERVED.has(slug)))throw fail(400,'Elige una ruta de 2 a 63 letras minúsculas, números o guiones. Esa ruta puede estar reservada.');
   if(old&&slug!==old.slug)throw fail(400,'La ruta es permanente. Puedes cambiar los demás datos.');
   if(message.length>1500)throw fail(400,'El mensaje puede tener hasta 1500 caracteres.');
   if(typeof input.active!=='boolean')throw fail(400,'El estado no es válido.');
@@ -205,7 +203,7 @@ function decodeLogo(value) {
   if(!valid)throw fail(400,'El contenido de la imagen no coincide con su formato.');
   return {bytes,type:'image/'+m[1],extension:m[1]};
 }
-function publicBrand(b,brands) {const {logoPath,...safe}=b;return {...safe,contactType:b.contactType==='username'?'username':'phone',country:b.contactType==='username'?null:(b.country||parsePhoneNumberFromString('+'+b.phone)?.country||null),hasLogo:!!logoPath,subdomainAvailable:canUseSubdomain(b.slug),publicSubdomain:preferredSubdomain(b.slug,brands)};}
+function publicBrand(b) {const {logoPath,...safe}=b;return {...safe,contactType:b.contactType==='username'?'username':'phone',country:b.contactType==='username'?null:(b.country||parsePhoneNumberFromString('+'+b.phone)?.country||null),hasLogo:!!logoPath,subdomainAvailable:canUseSubdomain(b.slug)};}
 async function serveLogo(res,b) {
   if(!b?.logoPath)throw fail(404,'No hay imagen disponible.');
   const r=await blob.get(b.logoPath,{access:'private',useCache:false});if(!r||r.statusCode!==200)throw fail(404,'Imagen no disponible.');
@@ -233,7 +231,7 @@ async function adminHandler(req,res) {
       if(action==='status')return json(res,200,{configured:!!state?.data.admin,authenticated:!!s,recoveryChannels:recovery.status().channels,...(s?{username:state.data.admin.username,csrf:s.csrf}:{})});
       if(!s)throw fail(401,'Inicia sesión para continuar.');
       if(action==='recovery-settings')return json(res,200,recovery.status(state.data.admin));
-      if(action==='brands')return json(res,200,{revision:state.data.revision,brands:state.data.brands.filter(b=>!b.deletedAt).map(b=>publicBrand(b,state.data.brands)),trash:state.data.brands.filter(b=>b.deletedAt).map(b=>publicBrand(b,state.data.brands))});
+      if(action==='brands')return json(res,200,{revision:state.data.revision,brands:state.data.brands.filter(b=>!b.deletedAt).map(publicBrand),trash:state.data.brands.filter(b=>b.deletedAt).map(publicBrand)});
       if(action==='statistics'){
         const b=state.data.brands.find(x=>x.id===String(req.query.id||'')&&!x.deletedAt);
         if(!b)throw fail(404,'No se encontró el enlace.');
@@ -319,7 +317,7 @@ async function adminHandler(req,res) {
       if(action==='pause')updated.active=false;
       if(action==='activate')updated.active=true;
       await write('registry.json',{...state.data,brands:state.data.brands.map(b=>b.id===old.id?updated:b),revision:state.data.revision+1},state.etag);
-      return json(res,200,{brand:publicBrand(updated,state.data.brands),revision:state.data.revision+1});
+      return json(res,200,{brand:publicBrand(updated),revision:state.data.revision+1});
     }
     if(old?.deletedAt)throw fail(409,'Restaura primero la marca desde la papelera.');
     const b=cleanBrand(input,old);
@@ -331,7 +329,7 @@ async function adminHandler(req,res) {
     const brands=old?state.data.brands.map(x=>x.id===b.id?b:x):[b,...state.data.brands];
     try{await write('registry.json',{...state.data,brands,revision:state.data.revision+1},state.etag);}catch(e){if(b.logoPath&&b.logoPath!==old?.logoPath)await blob.del(b.logoPath).catch(()=>{});throw e;}
     if(old?.logoPath&&old.logoPath!==b.logoPath)await blob.del(old.logoPath).catch(()=>{});
-    return json(res,200,{brand:publicBrand(b,brands),revision:state.data.revision+1});
+    return json(res,200,{brand:publicBrand(b),revision:state.data.revision+1});
   } catch(e){if(!e.status)console.error('Enlaces: operación no disponible',e.name);return json(res,e.status||503,{error:e.status?e.message:'No se pudo acceder al almacenamiento. Inténtalo de nuevo.',...(['SLUG_IN_TRASH','SLUG_EXISTS'].includes(e.code)?{code:e.code}:{})});}
 }
 async function publicHandler(req,res) {
@@ -341,10 +339,8 @@ async function publicHandler(req,res) {
     const tenant=tenantHost(req);
     // Resolve tenant from the actual hostname, never a caller-selected query value.
     if(tenant!==null&&(!canUseSubdomain(tenant)||req.query?.subdomainPath!==undefined))throw fail(404,'Enlace no disponible.');
-    let slug=tenant??String(req.query?.slug||'');if(!validSlug(slug))throw fail(404,'Enlace no disponible.');
-    const state=await read('registry.json',false);const allBrands=state?.data.brands||[];
-    if(tenant===PERSONAL_ALIAS&&!allBrands.some(b=>b.slug===PERSONAL_ALIAS))slug=PERSONAL_SLUG;
-    const b=allBrands.find(x=>x.slug===slug);
+    const slug=tenant??String(req.query?.slug||'');if(!validSlug(slug))throw fail(404,'Enlace no disponible.');
+    const state=await read('registry.json',false);const b=state?.data.brands.find(x=>x.slug===slug);
     if(!b||!b.active||b.deletedAt)throw fail(404,'Este enlace no está disponible en este momento.');
     if(req.query.asset==='logo')return req.method==='HEAD'?res.end():await serveLogo(res,b);
     if(req.query.asset==='share')return await serveShareImage(req,res,b);
@@ -356,7 +352,7 @@ async function publicHandler(req,res) {
     if(!preview){try{await recordClick(req,b);}catch{console.warn('Enlaces: registro de clic no disponible');}res.statusCode=302;res.setHeader('Location',target);return res.end();}
     const nonce=crypto.randomBytes(18).toString('base64');
     const origin=tenant!==null||process.env.VERCEL_ENV==='production'?'https://elbellocubano.com':'https://'+req.headers.host;
-    const canonical=(tenant!==null||process.env.VERCEL_ENV==='production')&&canUseSubdomain(slug)?'https://'+preferredSubdomain(slug,allBrands)+'.'+MAIN_DOMAIN+'/':origin+'/'+slug;
+    const canonical=(tenant!==null||process.env.VERCEL_ENV==='production')&&canUseSubdomain(slug)?'https://'+slug+'.'+MAIN_DOMAIN+'/':origin+'/'+slug;
     const logo=origin+'/api/link?slug='+encodeURIComponent(slug)+'&asset=logo';
     const share=origin+'/api/link?slug='+encodeURIComponent(slug)+'&asset=share&v='+encodeURIComponent(b.updatedAt||b.createdAt);
     const social=`<link rel="canonical" href="${escape(canonical)}"><meta name="description" content="Escríbenos por WhatsApp"><meta property="og:url" content="${escape(canonical)}"><meta property="og:type" content="website"><meta property="og:locale" content="es_PE"><meta name="twitter:card" content="${b.logoPath?'summary_large_image':'summary'}"><meta name="twitter:title" content="${escape(b.name)}">`+(b.logoPath?`<meta property="og:image" content="${escape(share)}"><meta property="og:image:secure_url" content="${escape(share)}"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Imagen de ${escape(b.name)}"><meta name="twitter:image" content="${escape(share)}">`:'');
