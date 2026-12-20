@@ -595,3 +595,20 @@ test('a pre-existing nonpersonal wa record cannot be replaced by personal setup'
   assert.throws(()=>cleanBrand(brand({personal:true}),legacy),e=>e.status===400);
   assert.equal(cleanBrand(brand({slug:'wa'}),legacy).personal,undefined);
 });
+
+test('personal WhatsApp can upload, replace and remove a photo without deleting the link or its statistics',async()=>{
+  await setup();
+  const png='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/a9sAAAAASUVORK5CYII=';
+  let r=await call('save',brand({personal:true,logoData:png}));assert.equal(r.statusCode,200);revision=r.data.revision;
+  const id=r.data.brand.id;assert.equal(r.data.brand.hasLogo,true);
+  const logo=await call('',null,{public:true,headers:{host:'wa.elbellocubano.com'},query:{asset:'logo'}});
+  assert.equal(logo.statusCode,200);assert.equal(logo.headers['content-type'],'image/png');
+  await call('',null,clickOptions('wa',{host:'wa.elbellocubano.com'}));
+  r=await call('save',brand({id,personal:true,logoData:png}));assert.equal(r.statusCode,200);revision=r.data.revision;
+  assert.equal([...files.keys()].filter(x=>x.includes('/logos/')).length,1);
+  r=await call('save',brand({id,personal:true,logoData:null}));assert.equal(r.statusCode,200);revision=r.data.revision;
+  assert.equal(r.data.brand.hasLogo,false);assert.equal(r.data.brand.slug,'wa');assert.equal(r.data.brand.personal,true);
+  assert.equal([...files.keys()].filter(x=>x.includes('/logos/')).length,0);
+  assert.equal((await call('statistics',null,{query:{id}})).data.total,1);
+  assert.equal((await call('trash',{id,revision})).statusCode,403);
+});
