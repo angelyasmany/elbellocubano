@@ -22,7 +22,7 @@ function render(){
   const list=$('brand-list');list.replaceChildren();
   $('total-count').textContent=brands.length;$('active-count').textContent=brands.filter(b=>b.active).length;$('paused-count').textContent=brands.filter(b=>!b.active).length;$('trash-count').textContent=trash.length;
   $('view-trash').setAttribute('aria-pressed',String(inTrash));$('list-heading').textContent=inTrash?'Papelera':'Marcas';
-  const source=inTrash?trash:brands;const filtered=source.filter(b=>(b.name+' '+b.slug+' '+b.phone).toLocaleLowerCase('es').includes(query));
+  const source=inTrash?trash:brands;const filtered=source.filter(b=>(b.name+' '+b.slug+' '+(b.phone||'')+' '+(b.whatsappUsername?'@'+b.whatsappUsername:'')).toLocaleLowerCase('es').includes(query));
   show('empty',!source.length);$('empty-heading').textContent=inTrash?'La papelera está vacía':'Crea tu primera marca';show('empty-create',!inTrash);show('no-results',!!source.length&&!filtered.length);
   for(const b of filtered){
     const row=el('article','brand-row'+(inTrash?' trash-row':''));let logo;
@@ -39,7 +39,7 @@ function render(){
     info.append(title);
     const url=el(inTrash?'span':'a','brand-url',linkFor(b).replace(/^https?:\/\//,''));
     if(!inTrash){url.href=linkFor(b);url.target='_blank';url.rel='noopener noreferrer';}
-    info.append(url,el('div','brand-phone','+'+b.phone));
+    info.append(url,el('div','brand-phone',b.contactType==='username'?'@'+b.whatsappUsername:'+'+b.phone));
     const actions=el('div','row-actions');
     const button=(label,action,cls='')=>{const btn=el('button',cls,label);btn.type='button';btn.setAttribute('aria-label',label+' '+b.name);btn.onclick=()=>action(btn);actions.append(btn);return btn;};
     if(inTrash){
@@ -126,7 +126,7 @@ async function purgeBrand(){
 function setView(view){currentView=view;$('search').value='';render();if(view==='trash')$('back-to-links').focus({preventScroll:true});}
 async function copyLink(b){try{await navigator.clipboard.writeText(linkFor(b));toast('Enlace copiado. Ya puedes compartirlo.');}catch{const input=document.createElement('textarea');input.value=linkFor(b);document.body.append(input);input.select();const copied=document.execCommand('copy');input.remove();toast(copied?'Enlace copiado.':'No se pudo copiar. Mantén pulsado el enlace para copiarlo.');}}
 function normalizeSlug(name){return name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,63).replace(/-$/,'');}
-function openEditor(brand=null){editing=brand;logoData=undefined;logoBusy=false;slugChanged=!!brand;error('editor-error','');$('brand-form').reset();$('brand-id').value=brand?.id||'';$('brand-name').value=brand?.name||'';$('brand-slug').value=brand?.slug||'';$('brand-slug').readOnly=!!brand;setBrandPhone(brand);$('brand-message').value=brand?.message||'';$('brand-active').checked=brand?.active??true;$('editor-title').textContent=brand?'Editar marca':'Nueva marca';$('editor-eyebrow').textContent=brand?'Editar marca en WhatsApp':'Crear marca en WhatsApp';$('save-brand').textContent=brand?'Guardar cambios':'Crear enlace';const suffix=location.hostname==='elbellocubano.com'&&brand?.subdomainAvailable!==false;const slugOrigin=$('slug-origin');slugOrigin.textContent=suffix?'.elbellocubano.com':location.host+'/';if(suffix)$('brand-slug').after(slugOrigin);else $('brand-slug').before(slugOrigin);slugOrigin.parentElement.classList.toggle('slug-suffix',suffix);$('slug-note').textContent=brand?'Dirección permanente.':'Solo letras, números y guiones.';show('remove-logo',!!brand?.hasLogo);$('preview-logo').removeAttribute('src');if(brand?.hasLogo)$('preview-logo').src='/api/enlaces?action=logo&slug='+encodeURIComponent(brand.slug)+'&v='+encodeURIComponent(brand.updatedAt);updatePreview();$('editor').showModal();$('brand-name').focus();}
+function openEditor(brand=null){editing=brand;logoData=undefined;logoBusy=false;slugChanged=!!brand;error('editor-error','');$('brand-form').reset();$('brand-id').value=brand?.id||'';$('brand-name').value=brand?.name||'';$('brand-slug').value=brand?.slug||'';$('brand-slug').readOnly=!!brand;setBrandPhone(brand);$('brand-contact-type').value=brand?.contactType==='username'?'username':'phone';$('brand-whatsapp-username').value=brand?.whatsappUsername||'';updateContactMode();$('brand-message').value=brand?.message||'';$('brand-active').checked=brand?.active??true;$('editor-title').textContent=brand?'Editar marca':'Nueva marca';$('editor-eyebrow').textContent=brand?'Editar marca en WhatsApp':'Crear marca en WhatsApp';$('save-brand').textContent=brand?'Guardar cambios':'Crear enlace';const suffix=location.hostname==='elbellocubano.com'&&brand?.subdomainAvailable!==false;const slugOrigin=$('slug-origin');slugOrigin.textContent=suffix?'.elbellocubano.com':location.host+'/';if(suffix)$('brand-slug').after(slugOrigin);else $('brand-slug').before(slugOrigin);slugOrigin.parentElement.classList.toggle('slug-suffix',suffix);$('slug-note').textContent=brand?'Dirección permanente.':'Solo letras, números y guiones.';show('remove-logo',!!brand?.hasLogo);$('preview-logo').removeAttribute('src');if(brand?.hasLogo)$('preview-logo').src='/api/enlaces?action=logo&slug='+encodeURIComponent(brand.slug)+'&v='+encodeURIComponent(brand.updatedAt);updatePreview();$('editor').showModal();$('brand-name').focus();}
 function closeEditor(){$('editor').close();}
 function updatePreview(){const name=$('brand-name').value.trim()||'Tu marca';$('preview-name').textContent=name;$('preview-initials').textContent=initials(name);$('preview-message').textContent=$('brand-message').value.trim()||'Tu mensaje de bienvenida aparecerá aquí.';const has=!!$('preview-logo').getAttribute('src');show('preview-logo',has);show('preview-initials',!has);}
 async function prepareLogo(file){if(!file)return;if(!['image/jpeg','image/png','image/webp'].includes(file.type))throw new Error('Elige una imagen PNG, JPG o WebP.');if(file.size>8*1024*1024)throw new Error('El archivo debe ocupar menos de 8 MB.');const bitmap=await createImageBitmap(file);try{const scale=Math.min(1,1200/Math.max(bitmap.width,bitmap.height));const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);let data=canvas.toDataURL('image/webp',.85);if(data.length>300000)data=canvas.toDataURL('image/webp',.55);if(data.length>330000)throw new Error('La imagen sigue siendo muy grande. Usa una imagen más sencilla.');logoData=data;$('preview-logo').src=data;show('remove-logo');updatePreview();}finally{bitmap.close();}}
@@ -153,9 +153,25 @@ countrySelect.value='PE';
 function selectedCountry(){return BELLO_COUNTRIES.find(c=>c.iso===countrySelect.value)||BELLO_COUNTRIES.find(c=>c.iso==='PE');}
 function updatePhoneCountry(){const country=selectedCountry();$('phone-flag').textContent=country.flag;$('phone-prefix').textContent=country.code;}
 updatePhoneCountry();
+function updateContactMode(){
+  const username=$('brand-contact-type').value==='username';
+  show('brand-phone-fields',!username);show('brand-username-fields',username);show('username-message-note',username);
+  $('brand-phone').disabled=username;$('brand-country').disabled=username;$('brand-whatsapp-username').disabled=!username;$('brand-whatsapp-username').required=username;
+}
+$('brand-contact-type').onchange=updateContactMode;
+function contactPayload(){
+  if($('brand-contact-type').value==='username'){
+    const whatsappUsername=$('brand-whatsapp-username').value.trim().replace(/^@/,'').toLowerCase();
+    if(!/^[a-z0-9_.]{3,35}$/.test(whatsappUsername)||/^\d+$/.test(whatsappUsername))throw new Error('Escribe un @usuario válido de WhatsApp: 3 a 35 caracteres, no solo números.');
+    return {contactType:'username',whatsappUsername};
+  }
+  const phone=fullBrandPhone();
+  if(!/^\+[1-9]\d{7,14}$/.test(phone))throw new Error('Escribe un número de WhatsApp válido con su código de país.');
+  return {contactType:'phone',phone,country:$('brand-country').value};
+}
 function fullBrandPhone(){return selectedCountry().code+$('brand-phone').value.replace(/[^0-9]/g,'');}
 function setBrandPhone(brand){
-  const phone=brand?'+'+brand.phone:'';
+  const phone=brand?.phone?'+'+brand.phone:'';
   let country=BELLO_COUNTRIES.find(c=>c.iso===brand?.country);
   if(!country&&phone){country=BELLO_COUNTRIES.filter(c=>phone.startsWith(c.code)).sort((a,b)=>b.code.length-a.code.length).find(c=>c.iso==='PE')||BELLO_COUNTRIES.filter(c=>phone.startsWith(c.code)).sort((a,b)=>b.code.length-a.code.length)[0];}
   countrySelect.value=country?.iso||'PE';updatePhoneCountry();
@@ -172,8 +188,8 @@ $('new-brand').onclick=()=>openEditor();$('empty-create').onclick=()=>openEditor
 $('brand-name').oninput=()=>{if(!slugChanged)$('brand-slug').value=normalizeSlug($('brand-name').value);updatePreview();};$('brand-slug').oninput=()=>{slugChanged=true;};$('brand-message').oninput=updatePreview;
 $('brand-logo').onchange=async()=>{error('editor-error','');logoBusy=true;$('save-brand').disabled=true;try{await prepareLogo($('brand-logo').files[0]);}catch(e){error('editor-error',e.message);$('brand-logo').value='';}finally{logoBusy=false;$('save-brand').disabled=false;}};
 $('remove-logo').onclick=()=>{logoData=null;$('brand-logo').value='';$('preview-logo').removeAttribute('src');show('remove-logo',false);updatePreview();};
-$('try-whatsapp').onclick=()=>{const phone=fullBrandPhone().replace('+','');if(!/^[1-9]\d{7,14}$/.test(phone))return error('editor-error','Escribe un número de WhatsApp válido con su código de país.');const target='https://wa.me/'+phone+'?text='+encodeURIComponent($('brand-message').value);window.open(target,'_blank','noopener,noreferrer');};
-$('brand-form').addEventListener('submit',async e=>{e.preventDefault();if(logoBusy)return;error('editor-error','');$('save-brand').disabled=true;try{const data={revision,id:$('brand-id').value||undefined,name:$('brand-name').value,slug:$('brand-slug').value.trim(),phone:fullBrandPhone(),country:$('brand-country').value,message:$('brand-message').value,active:$('brand-active').checked,...(logoData!==undefined?{logoData}:{})};await api('save',data);closeEditor();currentView='brands';await load();toast(editing?'Cambios guardados. Tu enlace sigue siendo el mismo.':'Marca creada. Ya puedes copiar y compartir su enlace.');}catch(err){error('editor-error',err.message);if(err.status===409&&!['SLUG_IN_TRASH','SLUG_EXISTS'].includes(err.code)){await load();closeEditor();toast(err.message+' Abre la marca de nuevo para editarla.');}}finally{$('save-brand').disabled=false;}});
+$('try-whatsapp').onclick=()=>{try{const contact=contactPayload(),recipient=contact.contactType==='username'?contact.whatsappUsername:contact.phone.slice(1);const target='https://wa.me/'+encodeURIComponent(recipient)+'?text='+encodeURIComponent($('brand-message').value);window.open(target,'_blank','noopener,noreferrer');}catch(e){error('editor-error',e.message);}};
+$('brand-form').addEventListener('submit',async e=>{e.preventDefault();if(logoBusy)return;error('editor-error','');$('save-brand').disabled=true;try{const data={revision,id:$('brand-id').value||undefined,name:$('brand-name').value,slug:$('brand-slug').value.trim(),...contactPayload(),message:$('brand-message').value,active:$('brand-active').checked,...(logoData!==undefined?{logoData}:{})};await api('save',data);closeEditor();currentView='brands';await load();toast(editing?'Cambios guardados. Tu enlace sigue siendo el mismo.':'Marca creada. Ya puedes copiar y compartir su enlace.');}catch(err){error('editor-error',err.message);if(err.status===409&&!['SLUG_IN_TRASH','SLUG_EXISTS'].includes(err.code)){await load();closeEditor();toast(err.message+' Abre la marca de nuevo para editarla.');}}finally{$('save-brand').disabled=false;}});
 async function initPanel(){try{const status=await api('status');recoveryChannels=status.recoveryChannels||{email:false,sms:false};if(status.authenticated)await enter(status);else if(status.configured)showAuth(false);else if(initialToken)showAuth(true);else{$('auth-loading').replaceChildren(el('h2','','Configuración privada'),el('p','','Abre el enlace privado de configuración inicial para crear tu cuenta de administrador.'));}}catch(e){$('auth-loading').replaceChildren(el('h2','','No se pudo abrir Enlaces'),el('p','',e.message));}}
 document.addEventListener('DOMContentLoaded',initPanel,{once:true});
 

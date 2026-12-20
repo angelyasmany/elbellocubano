@@ -174,17 +174,24 @@ async function throttle(req, scope='', limit=10, windowMs=15*60*1000, global=fal
 const recovery = require('./recovery.cjs')({read,write,sign,safeEqual,fail,throttle});
 function cleanBrand(input,old) {
   const name=String(input.name||'').trim();const slug=String(input.slug||'').trim();
-  const phone=String(input.phone||'').replace(/[\s()+-]/g,'');const message=String(input.message||'').trim();
+  const contactType=input.contactType??'phone';const message=String(input.message||'').trim();
+  if(!['phone','username'].includes(contactType))throw fail(400,'Elige un tipo de contacto válido.');
   if(name.length<2||name.length>80)throw fail(400,'El nombre debe tener entre 2 y 80 caracteres.');
   if(!/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])$/.test(slug)||RESERVED.has(slug)||(!old&&SUBDOMAIN_RESERVED.has(slug)))throw fail(400,'Elige una ruta de 2 a 63 letras minúsculas, números o guiones. Esa ruta puede estar reservada.');
   if(old&&slug!==old.slug)throw fail(400,'La ruta es permanente. Puedes cambiar los demás datos.');
-  if(!/^[1-9]\d{7,14}$/.test(phone))throw fail(400,'Incluye el código de país y un número válido, sin el cero inicial.');
   if(message.length>1500)throw fail(400,'El mensaje puede tener hasta 1500 caracteres.');
   if(typeof input.active!=='boolean')throw fail(400,'El estado no es válido.');
-  const country = input.country || (phone===old?.phone ? old?.country : null) || parsePhoneNumberFromString('+'+phone)?.country || null;
-  if(country && (!COUNTRIES.has(country)||!phone.startsWith(getCountryCallingCode(country))))
-    throw fail(400,'El código de país no coincide con el teléfono.');
-  return {id:old?.id||crypto.randomUUID(),name,slug,phone,country,message,active:input.active,logoPath:old?.logoPath||null,createdAt:old?.createdAt||new Date().toISOString(),updatedAt:new Date().toISOString()};
+  let phone=null,country=null,whatsappUsername=null;
+  if(contactType==='username'){
+    whatsappUsername=String(input.whatsappUsername||'').trim().replace(/^@/,'').toLowerCase();
+    if(!/^[a-z0-9_.]{3,35}$/.test(whatsappUsername)||/^\d+$/.test(whatsappUsername))throw fail(400,'Escribe un nombre de usuario de WhatsApp válido: 3 a 35 letras, números, puntos o guiones bajos, no solo números.');
+  }else{
+    phone=String(input.phone||'').replace(/[\s()+-]/g,'');
+    if(!/^[1-9]\d{7,14}$/.test(phone))throw fail(400,'Incluye el código de país y un número válido, sin el cero inicial.');
+    country=input.country||(phone===old?.phone?old?.country:null)||parsePhoneNumberFromString('+'+phone)?.country||null;
+    if(country&&(!COUNTRIES.has(country)||!phone.startsWith(getCountryCallingCode(country))))throw fail(400,'El código de país no coincide con el teléfono.');
+  }
+  return {id:old?.id||crypto.randomUUID(),name,slug,contactType,phone,country,whatsappUsername,message,active:input.active,logoPath:old?.logoPath||null,createdAt:old?.createdAt||new Date().toISOString(),updatedAt:new Date().toISOString()};
 }
 function decodeLogo(value) {
   if(typeof value!=='string')throw fail(400,'La imagen no es válida.');
@@ -196,7 +203,7 @@ function decodeLogo(value) {
   if(!valid)throw fail(400,'El contenido de la imagen no coincide con su formato.');
   return {bytes,type:'image/'+m[1],extension:m[1]};
 }
-function publicBrand(b) {const {logoPath,...safe}=b;return {...safe,country:b.country||parsePhoneNumberFromString('+'+b.phone)?.country||null,hasLogo:!!logoPath,subdomainAvailable:canUseSubdomain(b.slug)};}
+function publicBrand(b) {const {logoPath,...safe}=b;return {...safe,contactType:b.contactType==='username'?'username':'phone',country:b.contactType==='username'?null:(b.country||parsePhoneNumberFromString('+'+b.phone)?.country||null),hasLogo:!!logoPath,subdomainAvailable:canUseSubdomain(b.slug)};}
 async function serveLogo(res,b) {
   if(!b?.logoPath)throw fail(404,'No hay imagen disponible.');
   const r=await blob.get(b.logoPath,{access:'private',useCache:false});if(!r||r.statusCode!==200)throw fail(404,'Imagen no disponible.');
@@ -337,7 +344,8 @@ async function publicHandler(req,res) {
     if(!b||!b.active||b.deletedAt)throw fail(404,'Este enlace no está disponible en este momento.');
     if(req.query.asset==='logo')return req.method==='HEAD'?res.end():await serveLogo(res,b);
     if(req.query.asset==='share')return await serveShareImage(req,res,b);
-    const target='https://wa.me/'+b.phone+(b.message?'?text='+encodeURIComponent(b.message):'');
+    const recipient=b.contactType==='username'?b.whatsappUsername:b.phone;
+    const target='https://wa.me/'+encodeURIComponent(recipient)+(b.message?'?text='+encodeURIComponent(b.message):'');
     // Preview services need metadata; visitors go straight to WhatsApp without rendering HTML.
     res.setHeader('Vary','User-Agent');
     const preview=/facebookexternalhit|Facebot|meta-externalagent|WhatsApp|Twitterbot|LinkedInBot|Slackbot|Discordbot|TelegramBot|SkypeUriPreview/i.test(req.headers['user-agent']||'');

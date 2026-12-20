@@ -525,3 +525,26 @@ test('today is the default statistics range and filters access logs at Lima midn
   assert(today.recent.every(event=>new Date(Date.parse(event.at)-5*3600000).toISOString().slice(0,10)===today.daily[0].day));
   assert(week.clicks>today.clicks);assert(week.recent.length>today.recent.length);
 });
+
+test('username-only links use the official wa.me path without storing a phone',async()=>{
+  await setup();let r=await call('save',brand({contactType:'username',whatsappUsername:'@Mi.Marca_2026',phone:undefined,country:undefined}));
+  assert.equal(r.statusCode,200);revision=r.data.revision;const id=r.data.brand.id;
+  assert.equal(r.data.brand.contactType,'username');assert.equal(r.data.brand.whatsappUsername,'mi.marca_2026');assert.equal(r.data.brand.phone,null);assert.equal(r.data.brand.country,null);
+  const stored=JSON.parse(files.get(prefix+'registry.json').bytes).brands[0];assert.equal(stored.phone,null);
+  const result=await call('',null,clickOptions('zapatos-pepito'));
+  assert.equal(result.statusCode,302);assert.equal(result.headers.location,'https://wa.me/mi.marca_2026?text='+encodeURIComponent(brand().message));
+  const sub=await call('',null,clickOptions('zapatos-pepito',{host:'zapatos-pepito.elbellocubano.com'}));assert.equal(sub.headers.location,result.headers.location);
+  const preview=await call('',null,{public:true,query:{slug:'zapatos-pepito'}});assert.match(preview.body,/wa\.me\/mi\.marca_2026/);
+  assert.equal((await call('statistics',null,{query:{id}})).data.total,2);
+  r=await call('save',brand({id,contactType:'phone',phone:'+51 999 999 999',country:'PE'}));assert.equal(r.statusCode,200);revision=r.data.revision;assert.equal(r.data.brand.whatsappUsername,null);
+  assert.match((await call('',null,clickOptions('zapatos-pepito'))).headers.location,/wa\.me\/51999999999/);
+  r=await call('save',brand({id,contactType:'username',whatsappUsername:'@otra_marca',phone:'+51 999 999 999',country:'PE'}));assert.equal(r.statusCode,200);revision=r.data.revision;assert.equal(r.data.brand.phone,null);assert.equal(r.data.brand.country,null);
+  assert.doesNotMatch(JSON.stringify(JSON.parse(files.get(prefix+'registry.json').bytes).brands),/51999999999/);
+  r=await call('pause',{id,revision});revision=r.data.revision;assert.equal((await call('',null,clickOptions('zapatos-pepito'))).statusCode,404);
+});
+test('username validation rejects malformed, numeric-only and external URL recipients',async()=>{
+  await setup();for(const whatsappUsername of ['', '12','12345678','x'.repeat(36),'https://example.com','../../evil','a?b','a#b','@foo@bar','a b','abc%2fxyz']){
+    assert.equal((await call('save',brand({contactType:'username',whatsappUsername,phone:undefined}))).statusCode,400,whatsappUsername);
+  }
+  assert.equal((await call('save',brand({contactType:'external'}))).statusCode,400);
+});
