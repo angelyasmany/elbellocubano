@@ -626,3 +626,38 @@ test('personal WhatsApp accepts username instead of phone and preserves the fixe
   assert.equal((await call('statistics',null,{query:{id}})).data.total,3);
   assert.equal((await call('trash',{id,revision})).statusCode,403);
 });
+
+
+test('personal link lets the owner choose a friendly alias and retains all previously shared aliases and statistics',async()=>{
+  await setup();
+  let r=await call('save',brand({personal:true,personalAlias:'wasap',message:''}));assert.equal(r.statusCode,200);revision=r.data.revision;
+  const id=r.data.brand.id;assert.equal(r.data.brand.slug,'wa');assert.equal(r.data.brand.personalAlias,'wasap');
+  const visit=alias=>call('',null,clickOptions(alias,{host:alias+'.elbellocubano.com'}));
+  assert.equal((await visit('wa')).headers.location,'https://wa.me/51999999999');
+  assert.equal((await visit('wasap')).headers.location,'https://wa.me/51999999999');
+  assert.equal((await visit('whatsapp')).statusCode,404);
+  for(const alias of ['whatsapp','whasap']){
+    r=await call('save',brand({id,personal:true,personalAlias:alias,message:''}));assert.equal(r.statusCode,200);revision=r.data.revision;
+    assert.equal(r.data.brand.id,id);assert.equal(r.data.brand.personalAlias,alias);
+    assert.equal((await visit(alias)).headers.location,'https://wa.me/51999999999');
+  }
+  assert.equal((await visit('wasap')).headers.location,'https://wa.me/51999999999');
+  assert.equal((await call('statistics',null,{query:{id}})).data.total,5);
+  assert.equal((await call('save',brand({id,personal:true,personalAlias:'bad-alias'}))).statusCode,400);
+  assert.equal((await call('save',brand({slug:'whatsapp'}))).statusCode,400);
+  r=await call('pause',{id,revision});assert.equal(r.statusCode,200);revision=r.data.revision;
+  for(const alias of ['wa','wasap','whatsapp','whasap'])assert.equal((await visit(alias)).statusCode,404);
+});
+test('legacy brands with a personal alias name remain intact, including a name in the trash',async()=>{
+  await setup();
+  const state=JSON.parse(files.get(prefix+'registry.json').bytes.toString());
+  const legacy={...cleanBrand(brand()),slug:'wasap'};
+  state.brands.push(legacy);const saved=files.get(prefix+'registry.json');
+  files.set(prefix+'registry.json',{...saved,bytes:Buffer.from(JSON.stringify(state))});
+  let r=await call('save',brand({personal:true,personalAlias:'wasap'}));assert.equal(r.statusCode,409);assert.equal(r.data.code,'SLUG_EXISTS');
+  r=await call('save',brand({personal:true,personalAlias:'whasap'}));assert.equal(r.statusCode,200);revision=r.data.revision;const id=r.data.brand.id;
+  assert.equal((await call('',null,clickOptions('wasap',{host:'wasap.elbellocubano.com'}))).headers.location,'https://wa.me/51999999999?text=Hola%2C%20quiero%20zapatos%20%F0%9F%91%9E%20%26%20tallas');
+  r=await call('trash',{id:legacy.id,revision});assert.equal(r.statusCode,200);revision=r.data.revision;
+  r=await call('save',brand({id,personal:true,personalAlias:'wasap'}));assert.equal(r.statusCode,409);assert.equal(r.data.code,'SLUG_IN_TRASH');
+  assert.equal((await call('',null,clickOptions('wasap',{host:'wasap.elbellocubano.com'}))).statusCode,404);
+});
