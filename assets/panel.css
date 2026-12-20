@@ -99,7 +99,7 @@
 .heading-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
 #editor.personal-editor{width:min(480px,calc(100% - 32px))}
 .personal-editor .editor-grid{grid-template-columns:1fr}
-.personal-editor .preview-side,.personal-editor label[for=brand-name],.personal-editor #brand-name,.personal-editor .contact-method-picker,.personal-editor #slug-note{display:none}
+.personal-editor .preview-side,.personal-editor label[for=brand-name],.personal-editor #brand-name,.personal-editor #slug-note{display:none}
 .personal-editor .slug-input{background:#f0f4f1}
 .personal-row .row-actions{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media(max-width:480px){.heading-actions .button{font-size:.78rem;padding:9px 8px}.heading-actions{gap:5px}#brands-heading h1{font-size:1.45rem}}
