@@ -63,4 +63,18 @@ function createCounter(key,{now=Date.now,store=memory,getShared=runtimeCache}={}
  };
 }
 
-module.exports={createCounter,FRESH_MS,RETAIN_MS};
+// Solo lectura: no recibe una función de consulta ni actualiza la caducidad.
+async function readCachedCounter(key,{now=Date.now,store=memory,getShared=runtimeCache}={}){
+ const cacheKey='elbellocubano:social:v1:'+key;
+ const records=[store.get(cacheKey)];
+ try{
+  const shared=await getShared();
+  if(shared)records.push(await shared.get(cacheKey));
+ }catch{/* El lector conserva el respaldo disponible en memoria. */}
+ const t=now();
+ const entries=records.map(record=>record?.lastGood).filter(entry=>
+  entry&&entry.data&&Number.isFinite(entry.time)&&entry.time<=t+60000&&t-entry.time<RETAIN_MS);
+ return entries.sort((a,b)=>b.time-a.time)[0]||null;
+}
+
+module.exports={createCounter,readCachedCounter,FRESH_MS,RETAIN_MS};

@@ -1,7 +1,7 @@
 'use strict';
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
-const {createCounter,FRESH_MS,RETAIN_MS}=require('../server/social-cache.cjs');
+const {createCounter,readCachedCounter,FRESH_MS,RETAIN_MS}=require('../server/social-cache.cjs');
 
 function fixture(){
  let time=Date.UTC(2026,0,1),calls=0,fail=false;
@@ -94,4 +94,71 @@ test('all four API routes serve their existing fields and cache repeated request
   if(oldToken===undefined)delete process.env.FACEBOOK_PAGE_ACCESS_TOKEN;else process.env.FACEBOOK_PAGE_ACCESS_TOKEN=oldToken;
   if(oldKey===undefined)delete process.env.YOUTUBE_API_KEY;else process.env.YOUTUBE_API_KEY=oldKey;
  }
+});
+
+test('read-only cache retrieves the last home figure past the refresh interval without calling or writing providers',async()=>{
+ let time=Date.UTC(2026,0,1),calls=0,writes=0;
+ const sharedStore=new Map();
+ const getShared=async()=>({get:async key=>sharedStore.get(key),set:async(key,value)=>{writes++;sharedStore.set(key,value)}});
+ const options={now:()=>time,getShared,store:new Map()};
+ const read=()=>readCachedCounter('reader-test',{...options,store:new Map()});
+ const home=createCounter('reader-test',options);
+ assert.equal(await read(),null);
+ const query=async()=>({count:100+(++calls),updated_at:new Date(time).toISOString()});
+ await home(query);
+ time+=FRESH_MS+1000;
+ assert.equal((await read()).data.count,101);
+ assert.equal(calls,1);assert.equal(writes,1);
+ await home(query);
+ assert.equal((await read()).data.count,102);
+ assert.equal(calls,2);assert.equal(writes,2);
+ time+=RETAIN_MS;
+ assert.equal(await read(),null);
+ assert.equal(calls,2);assert.equal(writes,2);
+});
+
+test('Promotions reads the home cache through one endpoint without external requests',async()=>{
+ const handler=require('../api/social-snapshot.js'),oldFetch=global.fetch;
+ global.fetch=async()=>{throw Error('Unexpected external request')};
+ try{
+  const res={headers:{},setHeader(k,v){this.headers[k]=v},status(v){this.code=v;return this},json(v){this.body=v;return this}};
+  await handler({method:'GET'},res);
+  assert.equal(res.code,200);
+  assert.equal(res.headers['Cache-Control'],'no-store');
+  assert.equal(res.body.counts.TikTok.value,1000);
+  assert.equal(res.body.counts.Facebook.value,123);
+  assert.equal(res.body.counts.Instagram.value,456);
+  assert.equal(res.body.counts.YouTube.value,789);
+  const html=require('node:fs').readFileSync(require('node:path').join(__dirname,'../promociones.html'),'utf8');
+  const js=require('node:fs').readFileSync(require('node:path').join(__dirname,'../assets/promotions-social-cache.js'),'utf8');
+  assert.match(html,/promotions-social-cache\.js/);
+  assert.doesNotMatch(html,/livecounts\.nl|src="assets\/social-counters\.js"/);
+  assert.deepEqual([...js.matchAll(/fetch\('([^']+)'/g)].map(m=>m[1]),['/api/social-snapshot']);
+  assert.doesNotMatch(js,/localStorage\.setItem/);
+ }finally{global.fetch=oldFetch;}
+});
+
+test('Promotions renders saved local values immediately and accepts only newer shared readings',async()=>{
+ const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+ const code=fs.readFileSync(path.join(__dirname,'../assets/promotions-social-cache.js'),'utf8');
+ const now=Date.now(),iso=ms=>new Date(ms).toISOString();
+ const nodes=Object.fromEntries(['tt-followers','fb-followers','ig-followers'].map(id=>[id,{dataset:{}}]));
+ const listeners={},saved={'ebc-verified-v2:TikTok:elbellocubano7':JSON.stringify({value:100,checked:now-1000,updated:iso(now-1000)})};
+ const requests=[];
+ const context={Intl,Date,AbortController,Number,JSON,Error,
+  document:{hidden:false,getElementById:id=>nodes[id],querySelector:()=>null,addEventListener(){},documentElement:{classList:{add:name=>listeners.ready=name}}},
+  window:{addEventListener:(name,fn)=>listeners[name]=fn},localStorage:{getItem:key=>saved[key]||null},
+  setInterval(){},setTimeout(){return 1},clearTimeout(){},
+  fetch:async url=>{requests.push(url);return Response.json({consulta_ok:true,counts:{TikTok:{value:50,checked:now-2000,updated:iso(now-2000)},Facebook:{value:123,checked:now,updated:iso(now)}}});}
+ };
+ vm.runInNewContext(code,context);
+ assert.equal(nodes['tt-followers'].textContent,'100');assert.equal(listeners.ready,'counters-ready');
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(nodes['tt-followers'].textContent,'100');
+ assert.equal(nodes['fb-followers'].textContent,'123');
+ assert.equal(nodes['ig-followers'].textContent,'—');
+ assert.deepEqual(requests,['/api/social-snapshot']);
+ saved['ebc-verified-v2:TikTok:elbellocubano7']=JSON.stringify({value:101,checked:now+1000,updated:iso(now+1000)});
+ listeners.storage();assert.equal(nodes['tt-followers'].textContent,'101');
+ assert.deepEqual(requests,['/api/social-snapshot']);
 });
