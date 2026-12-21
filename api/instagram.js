@@ -2,10 +2,8 @@
 // Solo Meta Graph API para el contador oficial de Instagram.
 const HANDLE = 'elbellocubano';
 const USER_ID = process.env.INSTAGRAM_USER_ID || '17841405500604008';
-const FRESH_MS = 30_000;
-const RETRY_MS = 20_000;
-const RETAIN_MS = 24 * 60 * 60 * 1000;
-let lastGood = null, pending = null, lastFailure = null;
+const { createCounter } = require('../server/social-cache.cjs');
+const counter = createCounter('instagram:' + USER_ID);
 
 async function fetchOfficialCount() {
   const token = process.env.FACEBOOK_PAGE_ACCESS_TOKEN;
@@ -31,32 +29,7 @@ async function fetchOfficialCount() {
   };
 }
 
-async function read() {
-  const now = Date.now();
-  if (lastGood && now - lastGood.time < FRESH_MS) return lastGood.data;
-  if (lastFailure && now - lastFailure.time < RETRY_MS) {
-    if (lastGood && now - lastGood.time < RETAIN_MS)
-      return { ...lastGood.data, source_stale: true,
-        nota: 'Última cifra oficial verificada; Meta no responde temporalmente' };
-    throw lastFailure.error;
-  }
-  if (pending) return pending;
-  pending = (async () => {
-    try {
-      const data = await fetchOfficialCount();
-      lastGood = { data, time: Date.now() };
-      lastFailure = null;
-      return data;
-    } catch (error) {
-      lastFailure = { error, time: Date.now() };
-      if (lastGood && Date.now() - lastGood.time < RETAIN_MS)
-        return { ...lastGood.data, source_stale: true,
-          nota: 'Última cifra oficial verificada; Meta no responde temporalmente' };
-      throw error;
-    }
-  })();
-  try { return await pending; } finally { pending = null; }
-}
+async function read() { return (await counter(fetchOfficialCount)).data; }
 
 module.exports = async function handler(req, res) {
   if (req.method && req.method !== 'GET') {
@@ -64,9 +37,8 @@ module.exports = async function handler(req, res) {
     return res.status(405).json({ consulta_ok: false, nota: 'Solo GET' });
   }
   try {
-    const data = await read();
-    res.setHeader('Cache-Control', data.source_stale
-      ? 'no-store' : 'public, max-age=0, s-maxage=4');
+    const { data, cacheControl } = await counter(fetchOfficialCount);
+    res.setHeader('Cache-Control', cacheControl);
     return res.status(200).json(data);
   } catch {
     res.setHeader('Cache-Control', 'no-store');

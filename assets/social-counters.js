@@ -4,12 +4,12 @@
  const fmt=new Intl.NumberFormat('es-PE');
  const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
  const VALID_FOR=30*24*60*60*1000;
- const REFRESH_TICK_MS=30000; // Facebook e Instagram cada 30 s; las otras redes cada 150 s
+ const REFRESH_TICK_MS=5*60*1000; // Consultar cada cinco minutos.
  const networks=[
-  {name:'TikTok',refreshMs:150000,id:'tt-followers',url:'/api/tiktok',field:'tiktok',account:'elbellocubano7'},
-  {name:'Facebook',refreshMs:30000,id:'fb-followers',url:'/api/facebook',field:'count',account:'elbellocubano'},
-  {name:'Instagram',refreshMs:30000,id:'ig-followers',url:'/api/instagram',field:'count',account:'elbellocubano'},
-  {name:'YouTube',refreshMs:150000,id:'yt-subscribers',url:'/api/youtube',field:'count',account:'UCVvsVVbc0W8KIL1kRkIqWxQ'}
+  {name:'TikTok',refreshMs:5*60*1000,id:'tt-followers',url:'/api/tiktok',field:'tiktok',account:'elbellocubano7'},
+  {name:'Facebook',refreshMs:5*60*1000,id:'fb-followers',url:'/api/facebook',field:'count',account:'elbellocubano'},
+  {name:'Instagram',refreshMs:5*60*1000,id:'ig-followers',url:'/api/instagram',field:'count',account:'elbellocubano'},
+  {name:'YouTube',refreshMs:5*60*1000,id:'yt-subscribers',url:'/api/youtube',field:'count',account:'UCVvsVVbc0W8KIL1kRkIqWxQ'}
  ];
  const sources=networks.map(item=>({...item,
   node:document.getElementById(item.id),
@@ -101,7 +101,7 @@
   s.busy=true;
   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),12000);
   try{
-   const response=await fetch(s.url,{signal:controller.signal,cache:'no-store',headers:{Accept:'application/json'}});
+   const response=await fetch(s.url,{signal:controller.signal,headers:{Accept:'application/json'}});
    if(!response.ok)throw Error('Error HTTP '+response.status);
    const data=await response.json(),value=data[s.field];
    if(data.consulta_ok!==true||data.cuenta!==s.account||data.estimated===true||!valid(value))throw Error('Respuesta no verificable');

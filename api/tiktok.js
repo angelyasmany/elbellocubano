@@ -1,8 +1,8 @@
 const USERNAME='elbellocubano7';
 const BASE='https://tiktok-api.tokcounter.com';
-let cached=null,pending=null,userId=null;
-const FRESH_MS=5000;
-const RETAIN=86400000;
+let userId=null;
+const {createCounter}=require('../server/social-cache.cjs');
+const counter=createCounter('tiktok:'+USERNAME);
 function display(count) {
   // Transformación de TokCounter que ya utilizabas.
   if(count>=10050&&count<=1049000)return count+50;
@@ -26,23 +26,15 @@ async function query(){
     if(!Number.isSafeInteger(count)||count<0||!Number.isSafeInteger(value))throw new Error('Contador inválido');
     return {tiktok:value,fuente:'TokCounter',cuenta:USERNAME,consulta_ok:true,fuente_cache:stats.cache===true,source_stale:false,updated_at:new Date().toISOString()};
   }catch(primaryError){
-    if(!process.env.VERCEL){const data=await boundedJSON('https://elbellocubano.vercel.app/api/tiktok');if(data.consulta_ok===true&&data.cuenta===USERNAME&&Number.isSafeInteger(data.tiktok)&&data.tiktok>=0)return {...data,fuente:'API principal en Vercel',source_stale:false};}
+    if(!process.env.VERCEL){const data=await boundedJSON('https://elbellocubano.vercel.app/api/tiktok');if(data.consulta_ok===true&&data.cuenta===USERNAME&&Number.isSafeInteger(data.tiktok)&&data.tiktok>=0)return {...data,fuente:'API principal en Vercel'};}
     throw primaryError;
   }
-}
-async function read(){
-  if(cached&&Date.now()-cached.time<FRESH_MS)return cached.data;
-  if(!pending){
-    pending=query().then(data=>{cached={data,time:Date.now()};return data;})
-      .finally(()=>{pending=null;});
-  }
-  return pending;
 }
 module.exports=async(req,res)=>{
   if(req.method&&req.method!=='GET')return res.status(405).json({consulta_ok:false,nota:'Solo GET'});
   try {
-    const data=await read();
-    res.setHeader('Cache-Control','public, max-age=0, s-maxage=2');
+    const {data,cacheControl}=await counter(query);
+    res.setHeader('Cache-Control',cacheControl);
     return res.status(200).json(data);
-  }catch(error){if(cached&&Date.now()-cached.time<RETAIN){res.setHeader('Cache-Control','no-store');return res.status(200).json({...cached.data,source_stale:true,nota:'Último dato verificado; la fuente no respondió ahora'})}res.setHeader('Cache-Control','no-store');return res.status(502).json({tiktok:null,consulta_ok:false,updated_at:null,nota:error.message})}
+  }catch(error){res.setHeader('Cache-Control','no-store');return res.status(502).json({tiktok:null,consulta_ok:false,updated_at:null,nota:error.message})}
 };
