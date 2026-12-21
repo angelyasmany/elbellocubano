@@ -53,7 +53,7 @@ body.service-page{margin:0;background:#FFFEF9;color:#18181b;font-family:Inter,sy
 .care-info p{font-size:14px;margin:0 0 10px;color:#52525b}
 .care-info ul{padding-left:19px;margin:0;font-size:14px;line-height:1.5}
 .care-info li{margin-bottom:5px}
-@media(max-width:600px){.catalog-grid,.catalog-category:first-of-type .catalog-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.catalog-product .product-info{padding:8px 9px 10px}}
+@media(max-width:600px){.catalog-grid,.catalog-category:first-of-type .catalog-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.care-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.catalog-product .product-info{padding:8px 9px 10px}}
 
 .service-page .calculator-card .action-whatsapp{width:24px;height:24px;fill:currentColor;flex:none;color:#22654c}
 .service-page .calculator-card .btn[aria-disabled=true] .action-whatsapp{color:#68756b}
@@ -85,16 +85,15 @@ body.service-page{margin:0;background:#FFFEF9;color:#18181b;font-family:Inter,sy
 .service-page #sobre-bello .about-inner p{font-size:13px;line-height:1.45;margin:8px 0}
 .service-page #sobre-bello #contacto-bello{font-size:13px}
 
-/* Stack the two professional profiles on phones and narrow tablets. */
-@media(max-width:760px){
-  .care-page .care-grid{grid-template-columns:minmax(0,1fr);gap:18px}
-  .care-page .care-card{min-width:0;border-radius:22px}
-  .care-card figcaption{font-size:10px;padding:4px 12px 0}
-  .care-card .care-info{padding:16px 18px 18px;min-width:0;overflow-wrap:break-word}
-  .care-info h2{font-size:clamp(20px,5vw,24px);line-height:1.2;margin-bottom:8px}
-  .care-info p{font-size:15px;line-height:1.5;margin-bottom:12px}
-  .care-info ul{font-size:15px;line-height:1.5;padding-left:19px;margin-bottom:16px}
-  .care-info li{margin-bottom:5px}
-  .care-contact .care-whatsapp{box-sizing:border-box;min-height:44px;font-size:14px;gap:8px;padding:11px 8px;border-radius:12px;line-height:1.2}
-  .care-whatsapp svg{width:20px;height:20px}
+/* Two compact, readable professional profiles side by side on phones. */
+@media(max-width:600px){
+  .care-page .care-card{min-width:0;border-radius:18px}
+  .care-card figcaption{font-size:10px;padding:4px 7px 0}
+  .care-card .care-info{padding:9px 8px 10px;min-width:0;overflow-wrap:break-word}
+  .care-info h2{font-size:clamp(15px,3.8vw,19px);line-height:1.2;margin-bottom:6px}
+  .care-info p{font-size:13px;line-height:1.35;margin-bottom:8px}
+  .care-info ul{font-size:13px;line-height:1.35;padding-left:14px;margin-bottom:12px}
+  .care-info li{margin-bottom:4px}
+  .care-contact .care-whatsapp{box-sizing:border-box;min-height:44px;font-size:12px;gap:4px;padding:8px 4px;border-radius:9px;line-height:1.2}
+  .care-whatsapp svg{width:17px;height:17px}
 }

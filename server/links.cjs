@@ -12,8 +12,12 @@ const RESERVED = new Set(['panel','enlaces','api','index','assets','datos','prom
 // Existing mail and platform DNS labels are never assigned to customer brands.
 const SUBDOMAIN_RESERVED=new Set([...RESERVED,'www','mail','send','rsend','resend','smtp','imap','pop','tracking','track','autodiscover','ftp','cdn','status','ns1','ns2']);
 const MAIN_DOMAIN='elbellocubano.com';
-const PERSONAL_ALIASES=new Set(['wa','wasap','whatsapp','whasap']);
-const personalNames=b=>b?.personal===true?[...new Set(['wa',b.personalAlias,...(Array.isArray(b.personalAliases)?b.personalAliases:[])].filter(x=>PERSONAL_ALIASES.has(x)))]:[];
+const PERSONAL_CHOICES=new Set(['wa','wasap']);
+// Preserve any previously issued alias, but only the two preferred URLs
+// can be chosen from now on. Both are active for every existing personal link.
+const PERSONAL_ALIASES=new Set([...PERSONAL_CHOICES,'whatsapp','whasap']);
+const personalNames=b=>b?.personal===true?[...new Set([...PERSONAL_CHOICES,b.personalAlias,...(Array.isArray(b.personalAliases)?b.personalAliases:[])].filter(x=>PERSONAL_ALIASES.has(x)))]:[];
+const preferredAlias=b=>PERSONAL_CHOICES.has(b?.personalAlias)?b.personalAlias:'wa';
 const linkNames=b=>[b.slug,...personalNames(b)];
 const validSlug=s=>/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])$/.test(s);
 const canUseSubdomain=s=>validSlug(s)&&!SUBDOMAIN_RESERVED.has(s);
@@ -179,9 +183,9 @@ function cleanBrand(input,old) {
   if(input.personal===true&&old&&old.personal!==true)throw fail(400,'No se puede convertir una marca existente en tu WhatsApp personal.');
   const personal=old?.personal===true||(!old&&input.personal===true);
   const name=personal?'El Bello Cubano':String(input.name||'').trim();const slug=personal?'wa':String(input.slug||'').trim();
-  if(!personal&&!old&&PERSONAL_ALIASES.has(slug))throw fail(400,'Esa dirección está reservada para Mi WhatsApp.');
-  const personalAlias=personal?(input.personalAlias??old?.personalAlias??'wa'):null;
-  if(personal&&!PERSONAL_ALIASES.has(personalAlias))throw fail(400,'Elige una dirección válida para Mi WhatsApp.');
+  if(!personal&&!old&&PERSONAL_CHOICES.has(slug))throw fail(400,'Esa dirección está reservada para Mi WhatsApp.');
+  const personalAlias=personal?(input.personalAlias??preferredAlias(old)):null;
+  if(personal&&!PERSONAL_CHOICES.has(personalAlias))throw fail(400,'Elige una dirección válida para Mi WhatsApp.');
   const contactType=input.contactType??'phone';const message=String(input.message||'').trim();
   if(!['phone','username'].includes(contactType))throw fail(400,'Elige un tipo de contacto válido.');
   if(name.length<2||name.length>80)throw fail(400,'El nombre debe tener entre 2 y 80 caracteres.');
@@ -199,7 +203,7 @@ function cleanBrand(input,old) {
     country=input.country||(phone===old?.phone?old?.country:null)||parsePhoneNumberFromString('+'+phone)?.country||null;
     if(country&&(!COUNTRIES.has(country)||!phone.startsWith(getCountryCallingCode(country))))throw fail(400,'El código de país no coincide con el teléfono.');
   }
-  return {id:old?.id||crypto.randomUUID(),name,slug,...(personal?{personal:true,personalAlias,personalAliases:[...new Set([...personalNames(old),'wa',personalAlias])]}:{}),contactType,phone,country,whatsappUsername,message,active:input.active,logoPath:old?.logoPath||null,createdAt:old?.createdAt||new Date().toISOString(),updatedAt:new Date().toISOString()};
+  return {id:old?.id||crypto.randomUUID(),name,slug,...(personal?{personal:true,personalAlias,personalAliases:[...new Set([...personalNames(old),...PERSONAL_CHOICES,personalAlias])]}:{}),contactType,phone,country,whatsappUsername,message,active:input.active,logoPath:old?.logoPath||null,createdAt:old?.createdAt||new Date().toISOString(),updatedAt:new Date().toISOString()};
 }
 function decodeLogo(value) {
   if(typeof value!=='string')throw fail(400,'La imagen no es válida.');
@@ -211,7 +215,7 @@ function decodeLogo(value) {
   if(!valid)throw fail(400,'El contenido de la imagen no coincide con su formato.');
   return {bytes,type:'image/'+m[1],extension:m[1]};
 }
-function publicBrand(b) {const {logoPath,...safe}=b;return {...safe,contactType:b.contactType==='username'?'username':'phone',country:b.contactType==='username'?null:(b.country||parsePhoneNumberFromString('+'+b.phone)?.country||null),hasLogo:!!logoPath,subdomainAvailable:canUseSubdomain(b.slug)};}
+function publicBrand(b) {const {logoPath,...safe}=b;return {...safe,...(b.personal?{personalAlias:preferredAlias(b)}:{}),contactType:b.contactType==='username'?'username':'phone',country:b.contactType==='username'?null:(b.country||parsePhoneNumberFromString('+'+b.phone)?.country||null),hasLogo:!!logoPath,subdomainAvailable:canUseSubdomain(b.slug)};}
 async function serveLogo(res,b) {
   if(!b?.logoPath)throw fail(404,'No hay imagen disponible.');
   const r=await blob.get(b.logoPath,{access:'private',useCache:false});if(!r||r.statusCode!==200)throw fail(404,'Imagen no disponible.');
@@ -330,7 +334,13 @@ async function adminHandler(req,res) {
     }
     if(old?.deletedAt)throw fail(409,'Restaura primero la marca desde la papelera.');
     const b=cleanBrand(input,old);
-    const duplicate=state.data.brands.find(x=>x.id!==b.id&&linkNames(b).some(name=>linkNames(x).includes(name)));
+    // A legacy ordinary brand always owns its exact slug (even in trash).
+    // Do not overwrite it or block its own edits; selecting that name is rejected.
+    const duplicate=state.data.brands.find(x=>x.id!==b.id&&(
+      b.personal ? x.slug===b.slug||x.slug===b.personalAlias
+      : old ? x.slug===b.slug
+      : linkNames(x).includes(b.slug)
+    ));
     if(duplicate)throw Object.assign(fail(409,duplicate.deletedAt?'Ese enlace está en la papelera. Restáuralo o elimínalo definitivamente para volver a usar ese nombre.':'Ese enlace ya está creado. Elige otro nombre.'),{code:duplicate.deletedAt?'SLUG_IN_TRASH':'SLUG_EXISTS'});
     if(!old&&state.data.brands.filter(b=>!b.deletedAt).length>=100)throw fail(400,'El panel admite hasta 100 marcas fuera de la papelera.');
     if(input.logoData===null)b.logoPath=null;
@@ -371,6 +381,7 @@ async function publicHandler(req,res) {
   }catch(e){res.setHeader('Content-Type','text/html; charset=utf-8');res.statusCode=e.status||503;res.end(`<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Enlace no disponible</title><body><h1>${escape(e.status?e.message:'Servicio temporalmente no disponible.')}</h1></body></html>`);}
 }
 module.exports={adminHandler,publicHandler,cleanBrand,decodeLogo};
+
 
 
 
