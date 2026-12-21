@@ -1,6 +1,6 @@
 (function(root){
   'use strict';
-  function inApp(ua){return /TikTok|musical[_\. ]?ly|Bytedance|aweme|trill|ttwebview|musicalite|Instagram|FBAN|FBAV|FB_IAB|FB4A|FBIOS|Snapchat/i.test(ua||'');}
+  function inApp(ua){return /TikTok|musical[_\. ]?ly|Bytedance|aweme|trill|ttwebview|musicalite/i.test(ua||'');}
   function parseContact(href){
     try{
       const url=new URL(href);
@@ -21,9 +21,9 @@
   doc.documentElement.classList.add('ebc-inapp-wa');
   const modal=doc.createElement('div');
   modal.id='ebc-wa-overlay';modal.className='ebc-wa-overlay';modal.hidden=true;
-  modal.innerHTML='<section class="ebc-wa-dialog" role="dialog" aria-modal="true" aria-labelledby="ebc-wa-status"><button type="button" class="ebc-wa-close" aria-label="Cerrar">×</button><div class="ebc-wa-check" aria-hidden="true" hidden>✓</div><h2 id="ebc-wa-status" role="status" aria-live="polite">Copiar número</h2><input class="ebc-wa-value" readonly aria-label="Contacto de WhatsApp" autocomplete="off"><button class="ebc-wa-copy" type="button" hidden>Copiar número</button><a class="ebc-wa-action" target="_blank" rel="noopener noreferrer">Escríbenos al WhatsApp</a></section>';
+  modal.innerHTML='<section class="ebc-wa-dialog" role="dialog" aria-modal="true" aria-labelledby="ebc-wa-status"><button type="button" class="ebc-wa-close" aria-label="Cerrar">×</button><div class="ebc-wa-check" aria-hidden="true" hidden>✓</div><h2 id="ebc-wa-status" role="status" aria-live="polite">Copiar número</h2><input class="ebc-wa-value" readonly aria-label="Contacto de WhatsApp" autocomplete="off"><button class="ebc-wa-action" type="button">Copiar número</button></section>';
   doc.body.append(modal);
-  const close=modal.querySelector('.ebc-wa-close'),check=modal.querySelector('.ebc-wa-check'),status=modal.querySelector('#ebc-wa-status'),field=modal.querySelector('.ebc-wa-value'),copy=modal.querySelector('.ebc-wa-copy'),action=modal.querySelector('.ebc-wa-action');
+  const close=modal.querySelector('.ebc-wa-close'),check=modal.querySelector('.ebc-wa-check'),status=modal.querySelector('#ebc-wa-status'),field=modal.querySelector('.ebc-wa-value'),action=modal.querySelector('.ebc-wa-action');
   let current=null,previous=null,sequence=0;
   function legacyCopy(text){
     const node=doc.createElement('textarea');node.value=text;node.readOnly=true;node.style.cssText='position:fixed;top:0;left:-9999px;opacity:0;font-size:16px';doc.body.append(node);node.focus();node.select();let ok=false;
@@ -33,7 +33,7 @@
     if(seq!==sequence||!current||modal.hidden)return;
     const name=current.kind==='number'?'Número':'Usuario';
     status.textContent=ok?name+' copiado':'Copia '+(current.kind==='number'?'el número':'el usuario');
-    check.hidden=!ok;copy.hidden=ok;copy.textContent='Copiar '+(current.kind==='number'?'número':'usuario');
+    check.hidden=!ok;action.textContent=ok?current.cta:'Copiar '+(current.kind==='number'?'número':'usuario');
   }
   function copyContact(){
     if(!current)return;
@@ -44,18 +44,18 @@
   }
   function show(href,cta){
     const parsed=parseContact(href);if(!parsed)return false;
-    previous=modal.hidden?doc.activeElement:previous;current=parsed;modal.hidden=false;field.value=parsed.display;
-    action.href=parsed.url;action.textContent=cta||'Escríbenos al WhatsApp';
+    previous=modal.hidden?doc.activeElement:previous;current={...parsed,cta:cta||'Escríbenos al WhatsApp'};modal.hidden=false;field.value=parsed.display;
+    action.title='Copiar '+(parsed.kind==='number'?'número':'usuario')+' de WhatsApp';
     result(false,sequence);copyContact();close.focus({preventScroll:true});return true;
   }
   function hide(){modal.hidden=true;sequence++;current=null;if(previous?.focus)previous.focus({preventScroll:true});}
-  close.addEventListener('click',hide);copy.addEventListener('click',copyContact);field.addEventListener('click',()=>{field.focus();field.select();});
+  close.addEventListener('click',hide);action.addEventListener('click',copyContact);field.addEventListener('click',()=>{field.focus();field.select();});
   modal.addEventListener('click',e=>{if(e.target===modal)hide();});
   doc.addEventListener('keydown',e=>{
     if(modal.hidden)return;
     if(e.key==='Escape'){e.preventDefault();hide();}
     if(e.key==='Tab'){
-      const items=[close,field,...(copy.hidden?[]:[copy]),action];
+      const items=[close,field,action];
       if(e.shiftKey&&doc.activeElement===items[0]){e.preventDefault();items[items.length-1].focus();}
       else if(!e.shiftKey&&doc.activeElement===items[items.length-1]){e.preventDefault();items[0].focus();}
     }
@@ -66,8 +66,8 @@
     const service=target.closest('#services .service');
     if(service){
       const kind=service.dataset.kind;
-      // Keep the money service navigating to its calculator, not a generic chat.
-      if(kind==='envio')return null;
+      // TikTok blocks secondary links; copy the agency contact directly on the home card.
+      if(kind==='envio')return {href:'https://wa.me/51972580509',cta:'Escríbenos al WhatsApp y envía'};
       if(kind==='promocion')return {href:'https://wa.me/51964912979?text='+encodeURIComponent('Hola, Bello Cubano. Quiero promocionar mi negocio.'),cta:'Escríbeme al WhatsApp y promociónate'};
       const a=service.querySelector('a.action');if(a&&parseContact(a.href))return {href:a.href,cta:kind==='musica'?'Escríbeme al WhatsApp y matricúlate':kind==='paquetes'?'Escríbenos al WhatsApp y envía':a.dataset.waCta};
     }
