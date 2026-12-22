@@ -38,6 +38,11 @@
 .country-choice.custom-choice{grid-column:1/-1;min-height:44px;flex-direction:row;gap:8px;font-size:14px}
 .custom-mark{font-size:22px;line-height:1;color:#405d39}
 @media(max-width:650px){.shop-product[data-item="mochila"]{display:flex;flex-direction:column}.shop-visual{width:100%;box-sizing:border-box;padding:0}.shop-gallery{border-radius:0}.shop-info{padding:14px;width:100%;box-sizing:border-box;gap:8px}.shop-grid{max-width:450px}}
+.shop-gallery .gallery-sprite{position:absolute;inset:0;background-size:300% 200%;background-repeat:no-repeat;background-color:#f6ede1;pointer-events:none}
+.shop-gallery .gallery-sprite[hidden],.shop-gallery img[hidden]{display:none}
+.shop-gallery .gallery-arrow{z-index:2}
+.gallery-dots{gap:3px}
+.gallery-dot{width:23px;min-width:0;flex:0 1 23px}
 </style>
 </head>
 <body class="service-page">
@@ -49,11 +54,12 @@
 <main class="service-content shop-content">
 <div class="shop-grid">
 <article class="shop-product" data-item="mochila">
-<div class="shop-visual"><p id="custom-visual-note" class="shop-product-note" hidden>Vista de referencia</p><div class="shop-gallery" data-gallery="mochila" aria-label="Vistas de Mochila de Cuba"><img src="assets/mochila-cu-frontal.webp" width="512" height="512" alt="Mochila de Cuba, vista frontal" data-gallery-image><button type="button" class="gallery-arrow gallery-prev" aria-label="Vista anterior de Mochila de Cuba"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><button type="button" class="gallery-arrow gallery-next" aria-label="Vista siguiente de Mochila de Cuba"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button></div><div class="gallery-dots" aria-label="Elegir vista de Mochila de Cuba"><button type="button" class="gallery-dot" data-view="0" aria-label="Vista frontal de Mochila de Cuba" aria-pressed="true"></button><button type="button" class="gallery-dot" data-view="1" aria-label="Vista lateral de Mochila de Cuba" aria-pressed="false"></button></div>
+<div class="shop-visual"><p id="custom-visual-note" class="shop-product-note" hidden>Vista de referencia</p><div class="shop-gallery" data-gallery="mochila" aria-label="Vistas de Mochila de Cuba"><img src="assets/mochila-cu-frontal.webp" width="512" height="512" alt="Mochila de Cuba, vista frontal" data-gallery-image><div class="gallery-sprite" data-gallery-sprite role="img" aria-label="" hidden></div><button type="button" class="gallery-arrow gallery-prev" aria-label="Vista anterior de Mochila de Cuba"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><button type="button" class="gallery-arrow gallery-next" aria-label="Vista siguiente de Mochila de Cuba"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button></div><div class="gallery-dots" aria-label="Elegir ángulo de la mochila"><button type="button" class="gallery-dot" data-view="0" aria-label="Vista frontal de Mochila de Cuba (0°)" aria-pressed="true"></button><button type="button" class="gallery-dot" data-view="1" aria-label="Vista tres cuartos derecha de Mochila de Cuba (45°)" aria-pressed="false"></button><button type="button" class="gallery-dot" data-view="2" aria-label="Vista perfil derecho de Mochila de Cuba (90°)" aria-pressed="false"></button><button type="button" class="gallery-dot" data-view="3" aria-label="Vista posterior tres cuartos derecha de Mochila de Cuba (135°)" aria-pressed="false"></button><button type="button" class="gallery-dot" data-view="4" aria-label="Vista trasera de Mochila de Cuba (180°)" aria-pressed="false"></button><button type="button" class="gallery-dot" data-view="5" aria-label="Vista posterior tres cuartos izquierda de Mochila de Cuba (225°)" aria-pressed="false"></button><button type="button" class="gallery-dot" data-view="6" aria-label="Vista perfil izquierdo de Mochila de Cuba (270°)" aria-pressed="false"></button><button type="button" class="gallery-dot" data-view="7" aria-label="Vista tres cuartos izquierda de Mochila de Cuba (315°)" aria-pressed="false"></button></div>
 </div>
 <div class="shop-info">
 <h2>Elige tu diseño</h2>
 <p class="shop-product-note">Selecciona la bandera que prefieras o crea tu propio estilo.</p>
+<p class="shop-product-note security-pocket-note">Bolsillo de seguridad oculto con cremallera vertical en la espalda.</p>
 <div class="country-grid" id="country-grid" role="group" aria-label="Bandera de la mochila" aria-describedby="mochila-order-note">
 <button type="button" class="country-choice" data-country="cu" aria-pressed="true"><img src="assets/mochila-cu-frontal.webp" alt="" width="56" height="56"><span>Cuba</span></button>
 <button type="button" class="country-choice" data-country="pe" aria-pressed="false"><img src="assets/mochila-pe-frontal.webp" alt="" width="56" height="56"><span>Perú</span></button>
@@ -73,7 +79,7 @@
 </article>
 
 </div>
-<p class="shop-note">Diseños referenciales. Precios y disponibilidad pendientes de confirmar.</p>
+<p class="shop-note">Diseños y vistas referenciales. Precios y disponibilidad pendientes de confirmar.</p>
 </main>
 <script>
 (() => {
@@ -85,23 +91,51 @@
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let paused = reduced.matches;
   reduced.addEventListener?.('change',e=>{paused=e.matches;});
-  function bagImages(code){return ['assets/mochila-'+code+'-frontal.webp','assets/mochila-'+code+'-lateral.webp'];}
+  // Eight reference angles; only the plain, symmetrical rear quarter is mirrored.
+  const tiles={cu:[0,0],pe:[50,0],ve:[100,0],us:[0,100],co:[50,100],es:[100,100]};
+  const spriteFiles={
+    side:'assets/mochila-giro-side.webp',
+    rearquarter:'assets/mochila-giro-rearquarter.webp',
+    back:'assets/mochila-giro-back.webp',
+    otherside:'assets/mochila-giro-otherside.webp',
+    otherfront:'assets/mochila-giro-otherfront.webp'
+  };
+  const viewLabels=["frontal","tres cuartos derecha","perfil derecho","posterior tres cuartos derecha","trasera","posterior tres cuartos izquierda","perfil izquierdo","tres cuartos izquierda"];
+  const frames=[{photo:'frontal'},{photo:'lateral'},{sprite:'side'},{sprite:'rearquarter'},{sprite:'back'},{sprite:'rearquarter',mirror:true},{sprite:'otherside'},{sprite:'otherfront'}];
+  const loaded=new Map();
+  function preload(src){
+    if(!loaded.has(src)){
+      const img=new Image();img.src=src;loaded.set(src,img);
+    }
+    return loaded.get(src);
+  }
+  Object.values(spriteFiles).forEach(preload);
   for (const gallery of document.querySelectorAll('[data-gallery]')) {
-    const card=gallery.closest('.shop-product'), picture=$('[data-gallery-image]',gallery), dots=[...card.querySelectorAll('.gallery-dot')];
-    let images=bagImages(previewCountry), name='Mochila de '+countryNames[previewCountry];
-    const views=['frontal','lateral'];
-    let current=0, interaction=0;
-    function preload(){for(const src of images){const img=new Image();img.src=src;}}
-    preload();
+    const card=gallery.closest('.shop-product'), picture=$('[data-gallery-image]',gallery), sprite=$('[data-gallery-sprite]',gallery), dots=[...card.querySelectorAll('.gallery-dot')];
+    let code=previewCountry, name='Mochila de '+countryNames[code], current=0, manualUntil=0, selectedAt=Date.now();
+    function asset(frame){return frame.photo?'assets/mochila-'+code+'-'+frame.photo+'.webp':spriteFiles[frame.sprite];}
+    function preloadSelection(){frames.filter(frame=>frame.photo).forEach(frame=>preload(asset(frame)));}
+    preloadSelection();
     function show(n, manual=false){
-      current=(n+images.length)%images.length;
-      picture.src=images[current];
-      picture.alt=name+', vista '+views[current];
-      gallery.setAttribute('aria-label','Vistas de '+name);
+      const next=(n+frames.length)%frames.length;
+      const frame=frames[next], src=asset(frame), ready=preload(src);
+      if(manual)manualUntil=Date.now()+3000;
+      if(!manual&&(!ready.complete||!ready.naturalWidth))return;
+      current=next;
+      const label=name+', vista '+viewLabels[current]+' ('+(current*45)+'°)'+([3,4,5].includes(current)?', con bolsillo de seguridad trasero':'');
+      if(frame.photo){
+        picture.src=src;picture.alt=label;picture.hidden=false;sprite.hidden=true;
+      }else{
+        const [x,y]=tiles[code];
+        sprite.style.backgroundImage='url("'+src+'")';
+        sprite.style.backgroundPosition=x+'% '+y+'%';
+        sprite.style.transform=frame.mirror?'scaleX(-1)':'none';
+        sprite.setAttribute('aria-label',label);sprite.hidden=false;picture.hidden=true;
+      }
+      gallery.setAttribute('aria-label','Vistas 360° de '+name);
       $('.gallery-prev',gallery).setAttribute('aria-label','Vista anterior de '+name);
       $('.gallery-next',gallery).setAttribute('aria-label','Vista siguiente de '+name);
-      dots.forEach((dot,i)=>{dot.setAttribute('aria-pressed',String(i===current));dot.setAttribute('aria-label','Vista '+views[i]+' de '+name)});
-      if(manual)interaction=Date.now();
+      dots.forEach((dot,i)=>{dot.setAttribute('aria-pressed',String(i===current));dot.setAttribute('aria-label','Vista '+viewLabels[i]+' de '+name+' ('+(i*45)+'°)')});
     }
     $('.gallery-prev',gallery).addEventListener('click',()=>show(current-1,true));
     $('.gallery-next',gallery).addEventListener('click',()=>show(current+1,true));
@@ -109,8 +143,12 @@
     let touchX=0;
     gallery.addEventListener('touchstart',e=>{touchX=e.changedTouches[0].clientX},{passive:true});
     gallery.addEventListener('touchend',e=>{const d=e.changedTouches[0].clientX-touchX;if(Math.abs(d)>42)show(current+(d<0?1:-1),true)},{passive:true});
-    bagGallery={select(code){images=bagImages(code);name='Mochila de '+countryNames[code];preload();show(0,true);}};
-    setInterval(()=>{if(!paused&&!document.hidden&&!card.matches(':hover')&&!card.contains(document.activeElement)&&Date.now()-interaction>4500)show(current+1)},3800);
+    bagGallery={select(nextCode){
+      code=nextCode;name='Mochila de '+countryNames[code];preloadSelection();show(0,true);manualUntil=0;selectedAt=Date.now();
+    }};
+    setInterval(()=>{
+      if(!paused&&!document.hidden&&Date.now()>=manualUntil&&Date.now()-selectedAt>=750)show(current+1);
+    },650);
   }
   function selectCountry(code){
     if(code!=='custom'&&!Object.hasOwn(countryNames,code))return;
