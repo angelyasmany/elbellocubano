@@ -85,7 +85,7 @@
         [sign*.54,.35,2.47],[sign*.60,.47,2.32],[sign*.58,.51,1.95],
         [sign*.56,.48,1.44],[sign*.53,.42,.90],[sign*.60,.36,.45],
         [sign*.69,.23,.22],[sign*.69,.13,.16]],7);
-      tube(path,.123,.022,2,[1,0,0],12);
+      tube(path,.135,.011,2,[1,0,0],16);
     }
     // Single zipper follows exactly the centre of the back panel, never rebuilt per angle.
     const zipperZ0=.105,zipperZ1=2.015;
@@ -115,7 +115,7 @@
       float z=p.z-1.23;gl_Position=vec4(p.x/1.36,(z*.994+p.y*.108)/1.36,(p.y*.994-z*.108)/4.,1.);
     }`;
   const FRAG=`
-    precision mediump float;uniform sampler2D uPhoto;uniform vec3 uColor;uniform vec2 uCrop;
+    precision mediump float;uniform sampler2D uPhoto;uniform sampler2D uFabric;uniform vec3 uColor;uniform vec2 uCrop;
     varying vec3 vNormal;varying vec2 vUV;varying vec3 vPos;varying float vMat;
     void main(){
       vec3 n=normalize(vNormal);vec3 key=normalize(vec3(-.52,-.7,1.1));
@@ -128,7 +128,16 @@
         // The source photograph carries its native textile texture and lighting.
         lit=.90+.16*max(dot(n,key),0.);
         grain*=.45;
-      }else if(mat==2.){base*=.94;grain*=2.;}
+      }else if(mat==2.){
+        // Matte, woven shoulder webbing: the actual cloth swatch follows the ribbon UVs.
+        float woven=texture2D(uFabric,vec2(vUV.x*.82,vUV.y*5.3)).r;
+        float yarn=.015*sin(vUV.x*150.)*sin(vUV.y*1200.);
+        base*=.98+(.82*(woven-.5));
+        lit=.88+.15*max(dot(n,key),0.);grain=yarn;
+      }else if(mat==0.){
+        // Synthetic nylon body: fine, restrained grain, NOT the ribbed strap weave.
+        grain*=.7;
+      }
       else if(mat==3.){base*=.76;}
       else if(mat==4.){base*=.46;grain+=.045*step(.52,fract(vPos.z*130.));}
       else if(mat==5.){base*=.74;lit+=.12;}
@@ -146,6 +155,9 @@
     try{program=makeProgram(gl)}catch(e){return null}
     canvas.className='backpack-turntable';canvas.setAttribute('role','img');canvas.setAttribute('aria-label','Vista giratoria 360° de la mochila');
     canvas.hidden=true;gallery.insertBefore(canvas,gallery.querySelector('.gallery-prev'));
+    const callout=document.createElement('span');
+    callout.className='zipper-callout';callout.textContent='Cierre antirrobo';callout.setAttribute('role','note');callout.hidden=true;
+    gallery.insertBefore(callout,gallery.querySelector('.gallery-prev'));
     gl.useProgram(program);gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.clearColor(0,0,0,0);
     const verts=geometry(),buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,verts,gl.STATIC_DRAW);
     let offset=0;
@@ -154,7 +166,20 @@
     }
     const angleU=gl.getUniformLocation(program,'uAngle'),colorU=gl.getUniformLocation(program,'uColor'),cropU=gl.getUniformLocation(program,'uCrop');
     gl.uniform1i(gl.getUniformLocation(program,'uPhoto'),0);
-    const textures=new Map();let code=opts.code||'cu',loadedCode=null,ready=false,angle=0,lastTime=0,until=0,drag=null,tween=null,frameId=0,visible=true,stopped=false,lastIndex=-1;
+    gl.uniform1i(gl.getUniformLocation(program,'uFabric'),1);
+    const fabric=gl.createTexture();gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,fabric);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,1,1,0,gl.RGB,gl.UNSIGNED_BYTE,new Uint8Array([128,128,128]));
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.REPEAT);
+    gl.activeTexture(gl.TEXTURE0);
+    const weaveImage=new Image();weaveImage.onload=()=>{
+      if(stopped)return;
+      gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,fabric);
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,weaveImage);gl.generateMipmap(gl.TEXTURE_2D);
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.activeTexture(gl.TEXTURE0);
+      draw();
+    };weaveImage.src='assets/mochila-textura-tela.webp';
+    const textures=new Map();let code=opts.code||'cu',loadedCode=null,ready=false,angle=0,lastTime=0,until=0,rearHoldUntil=0,drag=null,tween=null,frameId=0,visible=true,stopped=false,lastIndex=-1;
     const reduced=matchMedia('(prefers-reduced-motion: reduce)');
     const report=()=>{const index=Math.round(((angle%TAU+TAU)%TAU)/TAU*8)%8;if(index!==lastIndex){lastIndex=index;opts.onAngle?.(index)}};
     function getTexture(c){
@@ -162,14 +187,14 @@
       const item={tex:gl.createTexture(),ready:false,failed:false};textures.set(c,item);
       const im=new Image();im.onload=()=>{
         if(stopped)return;
-        gl.bindTexture(gl.TEXTURE_2D,item.tex);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);
+        gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,item.tex);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);
         gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,im);
         gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
         gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
         gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
-        item.ready=true;if(c===code)display(c);
+        item.ready=true;if(c===code)display(c);else if(loadedCode&&textures.get(loadedCode)?.ready){gl.bindTexture(gl.TEXTURE_2D,textures.get(loadedCode).tex);}
       };
-      im.onerror=()=>{item.failed=true;if(c===code){canvas.hidden=true;ready=false;opts.onFallback?.(c)}};
+      im.onerror=()=>{item.failed=true;if(c===code){canvas.hidden=true;callout.hidden=true;ready=false;opts.onFallback?.(c)}};
       im.src='assets/mochila-'+c+'-frontal.webp';return item;
     }
     function display(c){
@@ -189,11 +214,13 @@
       if(!ready||stopped||!visible)return;
       resize();gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
       gl.uniform1f(angleU,angle);gl.drawArrays(gl.TRIANGLES,0,verts.length/9);report();
+      const rearDistance=Math.abs(Math.atan2(Math.sin(angle-Math.PI),Math.cos(angle-Math.PI)));
+      callout.hidden=rearDistance>.007;
     }
     function rotateTo(target,hold=3000){
       let delta=((target-angle+Math.PI)%TAU+TAU)%TAU-Math.PI;
       if(reduced.matches){angle+=delta;tween=null;draw()}else tween={from:angle,to:angle+delta,start:performance.now()};
-      until=performance.now()+hold;
+      rearHoldUntil=0;until=performance.now()+hold;
     }
     function tick(now){
       frameId=requestAnimationFrame(tick);
@@ -201,13 +228,18 @@
       if(!ready||!visible||document.hidden||stopped)return;
       if(tween){
         const t=clamp((now-tween.start)/360,0,1),e=t*t*(3-2*t);angle=tween.from+(tween.to-tween.from)*e;if(t===1)tween=null;draw();
-      }else if(!drag&&!reduced.matches&&now>until){angle=(angle+dt*TAU/6.4)%TAU;draw()}
+      }else if(!drag&&!reduced.matches&&now>until&&now>=rearHoldUntil){
+        const previous=((angle%TAU)+TAU)%TAU,next=previous+dt*TAU/6.4;
+        if(previous<Math.PI&&next>=Math.PI&&now-rearHoldUntil>1000){angle=Math.PI;rearHoldUntil=now+1900;}
+        else angle=next%TAU;
+        draw();
+      }
     }
     function setCountry(c){
-      if(!palette[c])return;code=c;angle=0;tween=null;lastIndex=-1;until=performance.now()+650;
-      const t=getTexture(c);if(t.ready)display(c);else{ready=false;canvas.hidden=true;opts.onFallback?.(c)}
+      if(!palette[c])return;code=c;angle=0;tween=null;lastIndex=-1;rearHoldUntil=0;callout.hidden=true;until=performance.now()+650;
+      const t=getTexture(c);if(t.ready)display(c);else{ready=false;canvas.hidden=true;callout.hidden=true;opts.onFallback?.(c)}
     }
-    canvas.addEventListener('pointerdown',e=>{if(!ready||e.button>0)return;drag={x:e.clientX,y:e.clientY,angle,active:false};tween=null;until=performance.now()+4000;});
+    canvas.addEventListener('pointerdown',e=>{if(!ready||e.button>0)return;drag={x:e.clientX,y:e.clientY,angle,active:false};tween=null;rearHoldUntil=0;until=performance.now()+4000;});
     canvas.addEventListener('pointermove',e=>{
       if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
       if(!drag.active&&Math.abs(dx)<8)return;
@@ -220,7 +252,7 @@
     const observer=typeof IntersectionObserver==='function'?new IntersectionObserver(items=>{visible=items[0]?.isIntersecting!==false;if(visible){lastTime=0;draw()}},{threshold:.01}):null;
     observer?.observe(gallery);
     window.addEventListener('resize',draw,{passive:true});reduced.addEventListener?.('change',draw);
-    canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();stopped=true;ready=false;canvas.hidden=true;cancelAnimationFrame(frameId);opts.onContextLost?.(code)});
+    canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();stopped=true;ready=false;canvas.hidden=true;callout.hidden=true;cancelAnimationFrame(frameId);opts.onContextLost?.(code)});
     setCountry(code);frameId=requestAnimationFrame(tick);
     return {setCountry,step(n){rotateTo(angle+n*Math.PI/4)},goTo(index){rotateTo(index*Math.PI/4)},isReady:()=>ready&&code===loadedCode};
   }
