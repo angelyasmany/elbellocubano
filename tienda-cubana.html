@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tienda Cubana | El Bello Cubano</title>
-<meta name="description" content="Polos y mochilas de inspiración cubana. Descubre los primeros diseños de El Bello Cubano.">
+<title>Tienda de ropa cubana | El Bello Cubano</title>
+<meta name="description" content="Mochilas personalizadas con banderas y polos El Bello Cubano.">
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="assets/perfil-el-bello-cubano.webp">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -26,6 +26,11 @@
 .shop-note{margin:18px 0 0;text-align:center;color:#77746d;font-size:12px}.shop-status{margin:8px auto;text-align:center;font-size:13px;color:#405d39;min-height:19px}
 .shop-dialog{border:1px solid #e2e3db;background:#fffefa;color:#282b25;border-radius:20px;padding:19px;width:min(92vw,450px);max-height:85dvh;overflow:auto;box-shadow:0 12px 45px #0003}.shop-dialog::backdrop{background:#1b251b7a}.shop-dialog-header{display:flex;justify-content:space-between;gap:8px;align-items:center}.shop-dialog-header h2{margin:0;font:800 23px 'Plus Jakarta Sans',system-ui,sans-serif}.shop-close,.qty-button{border:1px solid #dedfd8;background:#fff;color:#405d39;border-radius:8px;min-width:36px;height:36px;font-weight:700}.shop-items{display:grid;gap:10px;margin:16px 0}.shop-line{display:grid;grid-template-columns:60px 1fr auto;gap:10px;align-items:center;border-bottom:1px solid #eaeae1;padding-bottom:11px}.shop-line img{width:60px;height:60px;border-radius:8px;object-fit:cover}.line-title{font-size:14px;margin:0}.line-detail{color:#686962;font-size:12px;margin:4px 0}.qty-control{display:flex;gap:4px;align-items:center;font-size:13px}.qty-button{min-width:30px;height:32px}.shop-empty{font-size:14px;color:#62635f}.shop-whatsapp{display:block;background:#405d39;color:#fff;text-decoration:none;text-align:center;border-radius:11px;padding:12px;font-weight:750}.shop-whatsapp[hidden]{display:none}.shop-disclaimer{font-size:12px;color:#686962;line-height:1.4;margin:9px 0 0}
 @media(max-width:600px){.shop-grid{gap:9px}.shop-product{border-radius:15px}.shop-info{padding:5px 9px 10px;gap:6px}.shop-content{padding-inline:12px}.shop-add{font-size:12px;gap:4px}.shop-add svg{width:15px;height:15px}.gallery-arrow{width:27px;height:31px}.gallery-prev{left:4px}.gallery-next{right:4px}.shop-product-note,.shop-price{font-size:12px}.shop-intro{margin-bottom:12px}}
+.shop-grid{align-items:start;grid-template-columns:repeat(2,minmax(0,1fr))}
+.country-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:3px 0}
+.country-choice{border:1px solid #dddcd4;background:#fffdf9;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:6px 3px;min-width:0;color:#353b31;font-size:12px;font-weight:650;line-height:1.15;text-align:center;min-height:74px}
+.country-choice img{display:block;width:44px;height:44px;object-fit:contain;border-radius:5px}.country-choice[aria-pressed=true]{border-color:#405d39;background:#eaf1e5;box-shadow:inset 0 0 0 1px #405d39;color:#30492c}.selected-country{font-size:13px;font-weight:750;color:#405d39}
+@media(max-width:600px){.shop-grid{grid-template-columns:minmax(0,1fr);gap:18px;max-width:450px;margin:auto}.shop-info{padding:10px 13px 15px;gap:8px}.country-choice{font-size:12px;min-height:78px}.shop-add{font-size:14px}.shop-content{padding-inline:16px}.shop-toolbar{max-width:450px;margin-inline:auto}}
 </style>
 </head>
 <body class="service-page">
@@ -34,38 +39,36 @@
 <img class="service-avatar" src="assets/perfil-el-bello-cubano.webp" alt="El Bello Cubano">
 <button type="button" id="open-cart" class="shop-cart" aria-label="Abrir carrito, 0 productos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h2.5l2.4 12.2a2 2 0 0 0 2 1.6h9.6a2 2 0 0 0 1.9-1.5L22 7H5.3"/><circle cx="9" cy="21" r="1"/><circle cx="19" cy="21" r="1"/></svg><span class="shop-cart-count" id="cart-count">0</span></button>
 </header>
-<div class="service-intro shop-intro"><h1><span>Tienda</span><span class="bello-flow">Cubana</span></h1></div>
+<div class="service-intro shop-intro"><h1><span>Tienda de</span><span class="bello-flow">ropa cubana</span></h1></div>
 <main class="service-content shop-content">
 <div class="shop-toolbar"><button type="button" class="gallery-toggle" id="gallery-toggle" aria-pressed="false">Pausar vistas</button></div>
 <div class="shop-grid">
-<article class="shop-product" data-item="polo">
-<div class="shop-gallery" data-gallery data-start="0" aria-label="Vistas de Polo El Bello Cubano">
-<img src="assets/cuban-shop-0.webp" width="512" height="512" alt="Polo El Bello Cubano, vista frontal" data-gallery-image>
-<button type="button" class="gallery-arrow gallery-prev" aria-label="Vista anterior de Polo El Bello Cubano"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
-<button type="button" class="gallery-arrow gallery-next" aria-label="Vista siguiente de Polo El Bello Cubano"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+<article class="shop-product" data-item="mochila">
+<div class="shop-gallery" data-gallery="mochila" aria-label="Vistas de Mochila de Cuba"><img src="assets/mochila-cu-frontal.webp" width="512" height="512" alt="Mochila de Cuba, vista frontal" data-gallery-image><button type="button" class="gallery-arrow gallery-prev" aria-label="Vista anterior de Mochila de Cuba"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><button type="button" class="gallery-arrow gallery-next" aria-label="Vista siguiente de Mochila de Cuba"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button></div><div class="gallery-dots" aria-label="Elegir vista de Mochila de Cuba"><button type="button" class="gallery-dot" data-view="0" aria-label="Vista frontal de Mochila de Cuba" aria-pressed="true"></button><button type="button" class="gallery-dot" data-view="1" aria-label="Vista lateral de Mochila de Cuba" aria-pressed="false"></button></div>
+<div class="shop-info">
+<h2>Personaliza tu mochila</h2>
+<p class="shop-product-note">Elige tu bandera.</p>
+<div class="country-grid" role="group" aria-label="Bandera de la mochila">
+<button type="button" class="country-choice" data-country="cu" aria-pressed="true"><img src="assets/mochila-cu-frontal.webp" alt="" width="56" height="56"><span>Cuba</span></button>
+<button type="button" class="country-choice" data-country="pe" aria-pressed="false"><img src="assets/mochila-pe-frontal.webp" alt="" width="56" height="56"><span>Perú</span></button>
+<button type="button" class="country-choice" data-country="ve" aria-pressed="false"><img src="assets/mochila-ve-frontal.webp" alt="" width="56" height="56"><span>Venezuela</span></button>
+<button type="button" class="country-choice" data-country="co" aria-pressed="false"><img src="assets/mochila-co-frontal.webp" alt="" width="56" height="56"><span>Colombia</span></button>
+<button type="button" class="country-choice" data-country="es" aria-pressed="false"><img src="assets/mochila-es-frontal.webp" alt="" width="56" height="56"><span>España</span></button>
+<button type="button" class="country-choice" data-country="us" aria-pressed="false"><img src="assets/mochila-us-frontal.webp" alt="" width="56" height="56"><span>Estados Unidos</span></button>
 </div>
-<div class="gallery-dots" aria-label="Elegir vista de Polo El Bello Cubano"><button type="button" class="gallery-dot" data-view="0" aria-label="Vista frontal de Polo El Bello Cubano" aria-pressed="true"></button><button type="button" class="gallery-dot" data-view="1" aria-label="Vista lateral de Polo El Bello Cubano" aria-pressed="false"></button><button type="button" class="gallery-dot" data-view="2" aria-label="Vista trasera de Polo El Bello Cubano" aria-pressed="false"></button></div>
+<span id="selected-country" class="selected-country" role="status">Diseño: Cuba</span>
+<span class="shop-price">Precio por confirmar</span>
+<button type="button" class="shop-add" data-add="mochila"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h2.5l2.4 12.2a2 2 0 0 0 2 1.6h9.6a2 2 0 0 0 1.9-1.5L22 7H5.3"/><circle cx="9" cy="21" r="1"/><circle cx="19" cy="21" r="1"/></svg> Añadir al carrito</button>
+</div>
+</article>
+<article class="shop-product" data-item="polo">
+<div class="shop-gallery" data-gallery="polo" aria-label="Vistas de Polo El Bello Cubano"><img src="assets/cuban-shop-0.webp" width="512" height="512" alt="Polo El Bello Cubano, vista frontal" data-gallery-image><button type="button" class="gallery-arrow gallery-prev" aria-label="Vista anterior de Polo El Bello Cubano"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><button type="button" class="gallery-arrow gallery-next" aria-label="Vista siguiente de Polo El Bello Cubano"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button></div><div class="gallery-dots" aria-label="Elegir vista de Polo El Bello Cubano"><button type="button" class="gallery-dot" data-view="0" aria-label="Vista frontal de Polo El Bello Cubano" aria-pressed="true"></button><button type="button" class="gallery-dot" data-view="1" aria-label="Vista lateral de Polo El Bello Cubano" aria-pressed="false"></button><button type="button" class="gallery-dot" data-view="2" aria-label="Vista trasera de Polo El Bello Cubano" aria-pressed="false"></button></div>
 <div class="shop-info">
 <h2>Polos</h2>
 <p class="shop-product-note">Diseño negro con identidad cubana.</p>
 <span class="shop-price">Precio por confirmar</span>
 <label class="shop-option">Talla deseada<select id="polo-size"><option value="Por confirmar">Elegir talla</option><option>S</option><option>M</option><option>L</option><option>XL</option><option>XXL</option></select></label>
 <button type="button" class="shop-add" data-add="polo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h2.5l2.4 12.2a2 2 0 0 0 2 1.6h9.6a2 2 0 0 0 1.9-1.5L22 7H5.3"/><circle cx="9" cy="21" r="1"/><circle cx="19" cy="21" r="1"/></svg> Añadir al carrito</button>
-</div>
-</article>
-<article class="shop-product" data-item="mochila">
-<div class="shop-gallery" data-gallery data-start="3" aria-label="Vistas de Mochila bandera cubana">
-<img src="assets/cuban-shop-3.webp" width="512" height="512" alt="Mochila bandera cubana, vista frontal" data-gallery-image>
-<button type="button" class="gallery-arrow gallery-prev" aria-label="Vista anterior de Mochila bandera cubana"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
-<button type="button" class="gallery-arrow gallery-next" aria-label="Vista siguiente de Mochila bandera cubana"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
-</div>
-<div class="gallery-dots" aria-label="Elegir vista de Mochila bandera cubana"><button type="button" class="gallery-dot" data-view="0" aria-label="Vista frontal de Mochila bandera cubana" aria-pressed="true"></button><button type="button" class="gallery-dot" data-view="1" aria-label="Vista lateral de Mochila bandera cubana" aria-pressed="false"></button><button type="button" class="gallery-dot" data-view="2" aria-label="Vista trasera de Mochila bandera cubana" aria-pressed="false"></button></div>
-<div class="shop-info">
-<h2>Mochilas</h2>
-<p class="shop-product-note">Diseño negro con detalle de la bandera.</p>
-<span class="shop-price">Precio por confirmar</span>
-<div class="shop-option" aria-hidden="true"></div>
-<button type="button" class="shop-add" data-add="mochila"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h2.5l2.4 12.2a2 2 0 0 0 2 1.6h9.6a2 2 0 0 0 1.9-1.5L22 7H5.3"/><circle cx="9" cy="21" r="1"/><circle cx="19" cy="21" r="1"/></svg> Añadir al carrito</button>
 </div>
 </article>
 </div>
@@ -81,6 +84,10 @@
 <script>
 (() => {
   const $ = (s, root=document) => root.querySelector(s);
+  const countryNames = {"cu":"Cuba","pe":"Perú","ve":"Venezuela","co":"Colombia","es":"España","us":"Estados Unidos"};
+  const sizeOptions=['Por confirmar','S','M','L','XL','XXL'];
+  const countryButtons=[...document.querySelectorAll('[data-country]')];
+  let country='cu', bagGallery;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let paused = reduced.matches;
   const toggle = $('#gallery-toggle');
@@ -88,16 +95,23 @@
   updateToggle();
   toggle.addEventListener('click',()=>{paused=!paused;updateToggle();});
   reduced.addEventListener?.('change',e=>{paused=e.matches;updateToggle();});
-  const views=['frontal','lateral','trasera'];
+  function bagImages(code){return ['assets/mochila-'+code+'-frontal.webp','assets/mochila-'+code+'-lateral.webp'];}
+  const poloImages=['assets/cuban-shop-0.webp','assets/cuban-shop-1.webp','assets/cuban-shop-2.webp'];
   for (const gallery of document.querySelectorAll('[data-gallery]')) {
-    const card=gallery.closest('.shop-product'), picture=$('[data-gallery-image]',gallery), dots=[...card.querySelectorAll('.gallery-dot')], start=Number(gallery.dataset.start), name=card.dataset.item==='polo'?'Polo El Bello Cubano':'Mochila bandera cubana';
+    const isBag=gallery.dataset.gallery==='mochila', card=gallery.closest('.shop-product'), picture=$('[data-gallery-image]',gallery), dots=[...card.querySelectorAll('.gallery-dot')];
+    let images=isBag?bagImages(country):poloImages, name=isBag?'Mochila de '+countryNames[country]:'Polo El Bello Cubano';
+    const views=isBag?['frontal','lateral']:['frontal','lateral','trasera'];
     let current=0, interaction=0;
-    for(let i=1;i<3;i++){const preload=new Image();preload.src='assets/cuban-shop-'+(start+i)+'.webp';}
+    function preload(){for(const src of images){const img=new Image();img.src=src;}}
+    preload();
     function show(n, manual=false){
-      current=(n+3)%3;
-      picture.src='assets/cuban-shop-'+(start+current)+'.webp';
+      current=(n+images.length)%images.length;
+      picture.src=images[current];
       picture.alt=name+', vista '+views[current];
-      dots.forEach((dot,i)=>dot.setAttribute('aria-pressed',String(i===current)));
+      gallery.setAttribute('aria-label','Vistas de '+name);
+      $('.gallery-prev',gallery).setAttribute('aria-label','Vista anterior de '+name);
+      $('.gallery-next',gallery).setAttribute('aria-label','Vista siguiente de '+name);
+      dots.forEach((dot,i)=>{dot.setAttribute('aria-pressed',String(i===current));dot.setAttribute('aria-label','Vista '+views[i]+' de '+name)});
       if(manual)interaction=Date.now();
     }
     $('.gallery-prev',gallery).addEventListener('click',()=>show(current-1,true));
@@ -106,13 +120,21 @@
     let touchX=0;
     gallery.addEventListener('touchstart',e=>{touchX=e.changedTouches[0].clientX},{passive:true});
     gallery.addEventListener('touchend',e=>{const d=e.changedTouches[0].clientX-touchX;if(Math.abs(d)>42)show(current+(d<0?1:-1),true)},{passive:true});
-    setInterval(()=>{if(!paused&&!document.hidden&&!card.matches(':hover')&&!card.contains(document.activeElement)&&Date.now()-interaction>4500)show(current+1)},3800+(start*130));
+    if(isBag)bagGallery={select(code){images=bagImages(code);name='Mochila de '+countryNames[code];preload();show(0,true);}};
+    setInterval(()=>{if(!paused&&!document.hidden&&!card.matches(':hover')&&!card.contains(document.activeElement)&&Date.now()-interaction>4500)show(current+1)},isBag?3800:4200);
   }
-  const catalog={polo:{name:'Polo El Bello Cubano',image:'assets/cuban-shop-0.webp'},mochila:{name:'Mochila bandera cubana',image:'assets/cuban-shop-3.webp'}};
-  const sizeOptions=['Por confirmar','S','M','L','XL','XXL'];
-  const storageKey='ebc-tienda-cubana-carrito-v1';
+  function selectCountry(code){
+    if(!Object.hasOwn(countryNames,code))return;
+    country=code;countryButtons.forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.country===code)));
+    $('#selected-country').textContent='Diseño: '+countryNames[code];bagGallery.select(code);
+  }
+  countryButtons.forEach(button=>button.addEventListener('click',()=>selectCountry(button.dataset.country)));
+  function getProduct(item){
+    return item.id==='mochila'?{name:'Mochila bandera de '+countryNames[item.country],image:bagImages(item.country)[0],detail:'Bandera: '+countryNames[item.country]}:{name:'Polo El Bello Cubano',image:poloImages[0],detail:'Talla: '+item.size};
+  }
+  const storageKey='ebc-tienda-cubana-carrito-v2';
   let cart=[];
-  try{const saved=JSON.parse(localStorage.getItem(storageKey)||'[]');if(Array.isArray(saved))cart=saved.filter(i=>i&&Object.hasOwn(catalog,i.id)&&Number.isInteger(i.qty)&&i.qty>0&&i.qty<=99&&(i.id==='polo'?sizeOptions.includes(i.size):i.size==='')).slice(0,20)}catch{}
+  try{const saved=JSON.parse(localStorage.getItem(storageKey)||'[]');if(Array.isArray(saved))cart=saved.filter(i=>i&&Number.isInteger(i.qty)&&i.qty>0&&i.qty<=99&&((i.id==='polo'&&sizeOptions.includes(i.size))||(i.id==='mochila'&&Object.hasOwn(countryNames,i.country)))).slice(0,20)}catch{}
   const status=$('#shop-status'),dialog=$('#shop-dialog'),items=$('#cart-items'),checkout=$('#shop-whatsapp'),count=$('#cart-count'),open=$('#open-cart');
   function node(tag,cls,content){const el=document.createElement(tag);if(cls)el.className=cls;if(content!==undefined)el.textContent=content;return el}
   function save(){try{localStorage.setItem(storageKey,JSON.stringify(cart))}catch{}}
@@ -122,20 +144,20 @@
     items.replaceChildren();checkout.hidden=cart.length===0;
     if(!cart.length){items.append(node('p','shop-empty','Todavía no has añadido productos.'));checkout.removeAttribute('href');return;}
     cart.forEach((item,index)=>{
-      const product=catalog[item.id],line=node('div','shop-line'),photo=node('img'),text=node('div'),control=node('div','qty-control'),minus=node('button','qty-button','−'),plus=node('button','qty-button','+');
-      photo.src=product.image;photo.alt=product.name;text.append(node('strong','line-title',product.name),node('p','line-detail',item.size?'Talla: '+item.size:'Color: negro'));
+      const product=getProduct(item),line=node('div','shop-line'),photo=node('img'),text=node('div'),control=node('div','qty-control'),minus=node('button','qty-button','−'),plus=node('button','qty-button','+');
+      photo.src=product.image;photo.alt=product.name;text.append(node('strong','line-title',product.name),node('p','line-detail',product.detail));
       minus.type=plus.type='button';minus.setAttribute('aria-label',item.qty===1?'Quitar '+product.name:'Reducir cantidad de '+product.name);plus.setAttribute('aria-label','Aumentar cantidad de '+product.name);plus.disabled=item.qty>=99;
       minus.addEventListener('click',()=>{if(item.qty>1)item.qty--;else cart.splice(index,1);save();render()});plus.addEventListener('click',()=>{if(item.qty<99)item.qty++;save();render()});
       control.append(minus,node('span','',String(item.qty)),plus);line.append(photo,text,control);items.append(line);
     });
-    const msg='Hola, Bello Cubano. Quisiera consultar el precio y la disponibilidad de los siguientes productos:\n'+cart.map(i=>i.qty+' × '+catalog[i.id].name+(i.size?' (talla '+i.size+')':'')).join('\n');
+    const msg='Hola, Bello Cubano. Quisiera consultar el precio y la disponibilidad de los siguientes productos:\n'+cart.map(i=>i.qty+' × '+getProduct(i).name+(i.id==='polo'?' (talla '+i.size+')':'')).join('\n');
     checkout.href='https://wa.me/51964912979?text='+encodeURIComponent(msg);
   }
   document.querySelectorAll('[data-add]').forEach(button=>button.addEventListener('click',()=>{
-    const id=button.dataset.add,size=id==='polo'?$('#polo-size').value:'';
-    const item=cart.find(i=>i.id===id&&i.size===size);
-    if(item){if(item.qty<99)item.qty++;}else cart.push({id,size,qty:1});
-    status.textContent=catalog[id].name+' añadido al carrito.';save();render();
+    const id=button.dataset.add,selected=id==='mochila'?{id,country,qty:1}:{id,size:$('#polo-size').value,qty:1};
+    const existing=cart.find(i=>i.id===id&&(id==='mochila'?i.country===country:i.size===selected.size));
+    if(existing){if(existing.qty<99)existing.qty++;}else cart.push(selected);
+    status.textContent=getProduct(selected).name+' añadido al carrito.';save();render();
   }));
   open.addEventListener('click',()=>{render();dialog.showModal()});
   $('#close-cart').addEventListener('click',()=>dialog.close());
