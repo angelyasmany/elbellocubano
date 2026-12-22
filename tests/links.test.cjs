@@ -672,3 +672,52 @@ test('legacy brands with a personal alias name remain intact, including a name i
   assert.equal((await call('',null,clickOptions('wasap',{host:'wasap.elbellocubano.com'}))).statusCode,404);
 });
 
+
+
+test('global statistics are admin-only and aggregate existing links without duplicating data',async()=>{
+  await setup();
+  let r=await call('save',brand());revision=r.data.revision;const first=r.data.brand.id;
+  r=await call('save',brand({name:'Segunda marca',slug:'otra-marca'}));revision=r.data.revision;const second=r.data.brand.id;
+  r=await call('save',brand({personal:true,personalAlias:'wa',name:'El Bello Cubano',slug:'wa'}));assert.equal(r.statusCode,200);revision=r.data.revision;const personal=r.data.brand.id;
+  await call('',null,clickOptions('zapatos-pepito'));
+  await call('',null,clickOptions('otra-marca',{'x-vercel-ip-country':'ES','referer':'https://instagram.com/'}));
+  await call('',null,clickOptions('wa'));await call('',null,clickOptions('wasap'));
+  for(const period of [1,7,30,90]){
+    const result=await call('global-statistics',null,{query:{period}});assert.equal(result.statusCode,200);
+    const d=result.data;assert.equal(d.total,4);assert.equal(d.today,4);assert.equal(d.clicks,4);assert.equal(d.daily.length,period);assert.equal(d.linkCount,3);
+    assert.equal(d.links.find(x=>x.id===personal).clicks,2);assert.equal(d.links.find(x=>x.id===first).clicks,1);
+    assert.equal(d.recent.length,4);assert.ok(d.recent.some(x=>x.brand==='Mi WhatsApp'));assert.equal(d.uniqueToday,undefined);
+    assert.deepEqual(d.countries,[{name:'PE',count:3},{name:'ES',count:1}]);
+    assert.doesNotMatch(JSON.stringify(d),/192\.0\.2\.88|private=secret|uniqueKeys|Mozilla|51999999999/);
+    assert.match(result.headers['cache-control'],/no-store/);
+  }
+  assert.equal((await call('global-statistics',null,{query:{period:2}})).statusCode,400);
+  const saved=cookie;cookie='';assert.equal((await call('global-statistics')).statusCode,401);cookie=saved;
+  assert.equal((await call('global-statistics',null,{headers:{host:'wa.elbellocubano.com'}})).statusCode,404);
+  const count=()=>[...files.keys()].filter(k=>k.includes('/statistics/')).length;
+  assert.equal(count(),3);
+  r=await call('trash',{id:first,revision});revision=r.data.revision;
+  let report=(await call('global-statistics')).data;assert.equal(report.total,3);assert.equal(report.linkCount,2);assert.ok(!report.links.some(x=>x.id===first));
+  r=await call('restore',{id:first,revision});revision=r.data.revision;assert.equal((await call('global-statistics')).data.total,4);
+  r=await call('trash',{id:first,revision});revision=r.data.revision;r=await call('purge',{id:first,revision,confirm:true});revision=r.data.revision;
+  assert.equal(r.statusCode,200);assert.equal(count(),2);assert.equal((await call('global-statistics')).data.total,3);
+  r=await call('pause',{id:second,revision});assert.equal(r.statusCode,200);report=(await call('global-statistics')).data;assert.equal(report.total,3);assert.equal(report.links.find(x=>x.id===second).active,false);
+});
+test('public website analytics exclude the panel, brand links, and deployment previews',()=>{
+  const vm=require('node:vm'),fs=require('node:fs'),path=require('node:path');
+  const root=path.join(__dirname,'..'),source=fs.readFileSync(path.join(root,'assets/public-analytics.js'),'utf8');
+  function run(url){
+    const location=new URL(url),window={},scripts=[];
+    vm.runInNewContext(source,{URL,Set,location,window,document:{createElement:()=>({}),head:{append:node=>scripts.push(node)}}});
+    return {window,scripts};
+  }
+  const pages=['/','/index.html','/promociones.html','/enviar-dinero.html','/tienda-de-instrumentos.html','/masajes-profesionales.html','/limpieza-de-tanques.html'];
+  for(const page of pages){
+    const {scripts,window}=run('https://elbellocubano.com'+page);
+    assert.equal(scripts.length,1);assert.equal(scripts[0].src,'/_vercel/insights/script.js');
+    const filter=window.vaq[0][1];assert.equal(filter({url:'https://elbellocubano.com'+page}).url,'https://elbellocubano.com'+page);
+    for(const u of ['/enlaces','/panel.html','/mi-marca','/api/enlaces','https://wa.elbellocubano.com/'])assert.equal(filter({url:u}),null);
+  }
+  for(const u of ['https://elbellocubano.com/enlaces','https://wa.elbellocubano.com/','https://preview.vercel.app/','https://elbellocubano.com/marca'])assert.equal(run(u).scripts.length,0);
+  assert.doesNotMatch(fs.readFileSync(path.join(root,'panel.html'),'utf8'),/public-analytics|_vercel\/insights|googletagmanager/);
+});

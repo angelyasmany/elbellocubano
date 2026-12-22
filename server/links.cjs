@@ -129,8 +129,8 @@ async function recordClick(req,brand){
     }catch(e){if(e.status!==409)throw e;}
   }
 }
-async function readStatistics(brand,period){
-  const d=(await read(statsPath(brand.id),false))?.data||emptyStats(),today=limaDay(Date.now()),cutoff=dayAgo(today,period-1);
+async function readStatistics(brand,period,today=limaDay(Date.now())){
+  const d=(await read(statsPath(brand.id),false))?.data||emptyStats(),cutoff=dayAgo(today,period-1);
   const countries={},devices={},sources={},daily=[];
   for(let i=period-1;i>=0;i--){
     const day=dayAgo(today,i),b=d.days[day];daily.push({day,clicks:b?.clicks||0});
@@ -138,6 +138,34 @@ async function readStatistics(brand,period){
   }
   const ranked=m=>Object.entries(m).map(([name,count])=>({name,count})).sort((a,b)=>b.count-a.count);
   return {total:d.total,today:d.days[today]?.clicks||0,uniqueToday:d.days[today]?.unique||0,uniqueCapped:d.uniqueDay===today&&d.uniqueKeys.length>=STATS_UNIQUE,period,clicks:daily.reduce((sum,x)=>sum+x.clicks,0),daily,countries:ranked(countries),devices:ranked(devices),sources:ranked(sources),recent:d.recent.filter(x=>limaDay(Date.parse(x.at))>=cutoff),retentionDays:STATS_DAYS,recentLimit:STATS_RECENT};
+}
+// Read the individual histories; never create a second copy of click records.
+async function readGlobalStatistics(state,period){
+  const today=limaDay(Date.now()), brands=state.data.brands.filter(b=>!b.deletedAt&&!b.purgingAt);
+  const reports=[];
+  for(let i=0;i<brands.length;i+=8){
+    reports.push(...await Promise.all(brands.slice(i,i+8).map(async b=>({brand:b,report:await readStatistics(b,period,today)}))));
+  }
+  // A deletion during this request must not leak a removed link's history.
+  const current=await read('registry.json',false);
+  if(!current||current.data.revision!==state.data.revision)throw fail(409,'Los enlaces cambiaron. Actualiza las estadísticas.');
+  const daily=Array.from({length:period},(_,i)=>({day:dayAgo(today,period-1-i),clicks:0}));
+  const groups={countries:new Map(),devices:new Map(),sources:new Map()},links=[],recent=[];
+  let total=0,todayClicks=0,clicks=0;
+  for(const {brand:b,report:r} of reports){
+    const name=b.personal?'Mi WhatsApp':b.name;
+    total+=r.total;todayClicks+=r.today;clicks+=r.clicks;
+    for(let i=0;i<period;i++)daily[i].clicks+=r.daily[i].clicks;
+    for(const key of Object.keys(groups))for(const {name,count} of r[key])groups[key].set(name,(groups[key].get(name)||0)+count);
+    links.push({id:b.id,name,clicks:r.clicks,today:r.today,total:r.total,active:!!b.active});
+    for(const event of r.recent)recent.push({...event,brand:name});
+  }
+  const ranked=m=>Array.from(m,([name,count])=>({name,count})).sort((a,b)=>b.count-a.count);
+  links.sort((a,b)=>b.clicks-a.clicks||a.name.localeCompare(b.name,'es'));
+  recent.sort((a,b)=>b.at.localeCompare(a.at));
+  return {total,today:todayClicks,clicks,period,linkCount:links.length,daily,links,
+    countries:ranked(groups.countries),devices:ranked(groups.devices),sources:ranked(groups.sources),
+    recent:recent.slice(0,STATS_RECENT),retentionDays:STATS_DAYS,recentLimit:STATS_RECENT};
 }
 function headers(res) {
   res.setHeader('Cache-Control','private, no-store, max-age=0');
@@ -244,6 +272,10 @@ async function adminHandler(req,res) {
       if(!s)throw fail(401,'Inicia sesión para continuar.');
       if(action==='recovery-settings')return json(res,200,recovery.status(state.data.admin));
       if(action==='brands')return json(res,200,{revision:state.data.revision,brands:state.data.brands.filter(b=>!b.deletedAt).map(publicBrand),trash:state.data.brands.filter(b=>b.deletedAt).map(publicBrand)});
+      if(action==='global-statistics'){
+        const period=Number(req.query.period||1);if(![1,7,30,90].includes(period))throw fail(400,'Período no válido.');
+        return json(res,200,await readGlobalStatistics(state,period));
+      }
       if(action==='statistics'){
         const b=state.data.brands.find(x=>x.id===String(req.query.id||'')&&!x.deletedAt);
         if(!b)throw fail(404,'No se encontró el enlace.');
@@ -381,6 +413,7 @@ async function publicHandler(req,res) {
   }catch(e){res.setHeader('Content-Type','text/html; charset=utf-8');res.statusCode=e.status||503;res.end(`<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Enlace no disponible</title><body><h1>${escape(e.status?e.message:'Servicio temporalmente no disponible.')}</h1></body></html>`);}
 }
 module.exports={adminHandler,publicHandler,cleanBrand,decodeLogo};
+
 
 
 
