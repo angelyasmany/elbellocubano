@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="es-PE">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tienda Cubana | El Bello Cubano</title>
+<meta name="description" content="Polos y mochilas de inspiración cubana. Descubre los primeros diseños de El Bello Cubano.">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="assets/perfil-el-bello-cubano.webp">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&amp;family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/service-pages.css">
+<style>
+*{box-sizing:border-box}body.service-page{min-width:300px;min-height:100vh}button,select,a{-webkit-tap-highlight-color:transparent}button,select{font:inherit}button{cursor:pointer}button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid #c08c16;outline-offset:3px}
+.shop-header{max-width:860px;padding-bottom:4px}.shop-header .shop-cart{margin-left:auto}
+.shop-cart{display:inline-flex;gap:8px;align-items:center;justify-content:center;border:1px solid #e2e5dc;border-radius:12px;background:#fff;color:#405d39;min-width:46px;min-height:44px;padding:8px 11px;font-weight:750;box-shadow:0 2px 7px #26331c12}
+.shop-cart svg{width:23px;height:23px;flex:none}.shop-cart-count{display:grid;place-items:center;border-radius:999px;background:#405d39;color:white;min-width:21px;height:21px;padding:0 4px;font-size:12px;font-weight:700}
+.shop-intro{margin:12px auto 20px}.shop-intro h1{font-size:clamp(31px,5.5vw,42px)}.shop-content{max-width:850px;padding-bottom:28px}.shop-toolbar{display:flex;justify-content:flex-end;align-items:center;margin-bottom:11px}
+.gallery-toggle{padding:6px 10px;background:transparent;border:1px solid #dddcd4;border-radius:8px;font-size:12px;color:#52624d;min-height:36px}
+.shop-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.shop-product{border:1px solid #e4e4dc;border-radius:19px;background:#fff;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 4px 16px #18181b09;min-width:0}
+.shop-product h2{font-size:clamp(17px,3.5vw,22px);margin:0 0 6px;letter-spacing:-.035em}.shop-gallery{aspect-ratio:1/1;position:relative;overflow:hidden;background:#f6ede1}.shop-gallery img{display:block;width:100%;height:100%;object-fit:contain}.gallery-arrow{display:grid;place-items:center;position:absolute;top:50%;transform:translateY(-50%);border:1px solid #e9e1d6;background:#fffdf6e8;color:#405d39;width:32px;height:36px;border-radius:10px;box-shadow:0 2px 8px #11111114;padding:0}.gallery-arrow svg{width:17px;height:17px}.gallery-prev{left:8px}.gallery-next{right:8px}
+.gallery-dots{display:flex;gap:5px;align-items:center;justify-content:center;padding:7px 0 2px}.gallery-dot{padding:0;border:0;background:transparent;width:26px;height:22px;display:grid;place-items:center}.gallery-dot::after{content:"";width:7px;height:7px;background:#c8c9be;border-radius:50%}.gallery-dot[aria-pressed=true]::after{background:#405d39;width:19px;border-radius:20px}
+.shop-info{padding:8px 15px 15px;display:flex;flex-direction:column;flex:1;gap:7px}.shop-price{font-size:13px;color:#686962;font-weight:600}.shop-product-note{font-size:13px;color:#5b5b51;line-height:1.4;margin:0}.shop-option{margin-top:auto;display:grid;gap:5px;font-size:12px;color:#494c43;font-weight:600}.shop-option select{width:100%;background:#fff;border:1px solid #d5d9d0;border-radius:9px;padding:8px;color:#2f342d;min-height:40px;font-size:13px}.shop-add{border:0;background:#405d39;color:white;min-height:44px;border-radius:11px;font-weight:750;padding:9px 7px;display:flex;align-items:center;justify-content:center;gap:7px;font-size:14px}.shop-add svg{width:18px;height:18px;flex:none}.shop-add:hover,.shop-whatsapp:hover{background:#30492c}
+.shop-note{margin:18px 0 0;text-align:center;color:#77746d;font-size:12px}.shop-status{margin:8px auto;text-align:center;font-size:13px;color:#405d39;min-height:19px}
+.shop-dialog{border:1px solid #e2e3db;background:#fffefa;color:#282b25;border-radius:20px;padding:19px;width:min(92vw,450px);max-height:85dvh;overflow:auto;box-shadow:0 12px 45px #0003}.shop-dialog::backdrop{background:#1b251b7a}.shop-dialog-header{display:flex;justify-content:space-between;gap:8px;align-items:center}.shop-dialog-header h2{margin:0;font:800 23px 'Plus Jakarta Sans',system-ui,sans-serif}.shop-close,.qty-button{border:1px solid #dedfd8;background:#fff;color:#405d39;border-radius:8px;min-width:36px;height:36px;font-weight:700}.shop-items{display:grid;gap:10px;margin:16px 0}.shop-line{display:grid;grid-template-columns:60px 1fr auto;gap:10px;align-items:center;border-bottom:1px solid #eaeae1;padding-bottom:11px}.shop-line img{width:60px;height:60px;border-radius:8px;object-fit:cover}.line-title{font-size:14px;margin:0}.line-detail{color:#686962;font-size:12px;margin:4px 0}.qty-control{display:flex;gap:4px;align-items:center;font-size:13px}.qty-button{min-width:30px;height:32px}.shop-empty{font-size:14px;color:#62635f}.shop-whatsapp{display:block;background:#405d39;color:#fff;text-decoration:none;text-align:center;border-radius:11px;padding:12px;font-weight:750}.shop-whatsapp[hidden]{display:none}.shop-disclaimer{font-size:12px;color:#686962;line-height:1.4;margin:9px 0 0}
+@media(max-width:600px){.shop-grid{gap:9px}.shop-product{border-radius:15px}.shop-info{padding:5px 9px 10px;gap:6px}.shop-content{padding-inline:12px}.shop-add{font-size:12px;gap:4px}.shop-add svg{width:15px;height:15px}.gallery-arrow{width:27px;height:31px}.gallery-prev{left:4px}.gallery-next{right:4px}.shop-product-note,.shop-price{font-size:12px}.shop-intro{margin-bottom:12px}}
+</style>
+</head>
+<body class="service-page">
+<header class="service-header shop-header">
+<a class="back-home" href="./index.html" aria-label="Volver a la página principal" title="Volver"><svg viewBox="0 0 36 36" aria-hidden="true" focusable="false"><path d="M31 18H5M5 18 17 6M5 18 17 30"/></svg></a>
+<img class="service-avatar" src="assets/perfil-el-bello-cubano.webp" alt="El Bello Cubano">
+<button type="button" id="open-cart" class="shop-cart" aria-label="Abrir carrito, 0 productos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h2.5l2.4 12.2a2 2 0 0 0 2 1.6h9.6a2 2 0 0 0 1.9-1.5L22 7H5.3"/><circle cx="9" cy="21" r="1"/><circle cx="19" cy="21" r="1"/></svg><span class="shop-cart-count" id="cart-count">0</span></button>
+</header>
+<div class="service-intro shop-intro"><h1><span>Tienda</span><span class="bello-flow">Cubana</span></h1></div>
+<main class="service-content shop-content">
+<div class="shop-toolbar"><button type="button" class="gallery-toggle" id="gallery-toggle" aria-pressed="false">Pausar vistas</button></div>
+<div class="shop-grid">
+<article class="shop-product" data-item="polo">
+<div class="shop-gallery" data-gallery data-start="0" aria-label="Vistas de Polo El Bello Cubano">
+<img src="assets/cuban-shop-0.webp" width="512" height="512" alt="Polo El Bello Cubano, vista frontal" data-gallery-image>
+<button type="button" class="gallery-arrow gallery-prev" aria-label="Vista anterior de Polo El Bello Cubano"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+<button type="button" class="gallery-arrow gallery-next" aria-label="Vista siguiente de Polo El Bello Cubano"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+</div>
+<div class="gallery-dots" aria-label="Elegir vista de Polo El Bello Cubano"><button type="button" class="gallery-dot" data-view="0" aria-label="Vista frontal de Polo El Bello Cubano" aria-pressed="true"></button><button type="button" class="gallery-dot" data-view="1" aria-label="Vista lateral de Polo El Bello Cubano" aria-pressed="false"></button><button type="button" class="gallery-dot" data-view="2" aria-label="Vista trasera de Polo El Bello Cubano" aria-pressed="false"></button></div>
+<div class="shop-info">
+<h2>Polos</h2>
+<p class="shop-product-note">Diseño negro con identidad cubana.</p>
+<span class="shop-price">Precio por confirmar</span>
+<label class="shop-option">Talla deseada<select id="polo-size"><option value="Por confirmar">Elegir talla</option><option>S</option><option>M</option><option>L</option><option>XL</option><option>XXL</option></select></label>
+<button type="button" class="shop-add" data-add="polo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h2.5l2.4 12.2a2 2 0 0 0 2 1.6h9.6a2 2 0 0 0 1.9-1.5L22 7H5.3"/><circle cx="9" cy="21" r="1"/><circle cx="19" cy="21" r="1"/></svg> Añadir al carrito</button>
+</div>
+</article>
+<article class="shop-product" data-item="mochila">
+<div class="shop-gallery" data-gallery data-start="3" aria-label="Vistas de Mochila bandera cubana">
+<img src="assets/cuban-shop-3.webp" width="512" height="512" alt="Mochila bandera cubana, vista frontal" data-gallery-image>
+<button type="button" class="gallery-arrow gallery-prev" aria-label="Vista anterior de Mochila bandera cubana"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+<button type="button" class="gallery-arrow gallery-next" aria-label="Vista siguiente de Mochila bandera cubana"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+</div>
+<div class="gallery-dots" aria-label="Elegir vista de Mochila bandera cubana"><button type="button" class="gallery-dot" data-view="0" aria-label="Vista frontal de Mochila bandera cubana" aria-pressed="true"></button><button type="button" class="gallery-dot" data-view="1" aria-label="Vista lateral de Mochila bandera cubana" aria-pressed="false"></button><button type="button" class="gallery-dot" data-view="2" aria-label="Vista trasera de Mochila bandera cubana" aria-pressed="false"></button></div>
+<div class="shop-info">
+<h2>Mochilas</h2>
+<p class="shop-product-note">Diseño negro con detalle de la bandera.</p>
+<span class="shop-price">Precio por confirmar</span>
+<div class="shop-option" aria-hidden="true"></div>
+<button type="button" class="shop-add" data-add="mochila"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h2.5l2.4 12.2a2 2 0 0 0 2 1.6h9.6a2 2 0 0 0 1.9-1.5L22 7H5.3"/><circle cx="9" cy="21" r="1"/><circle cx="19" cy="21" r="1"/></svg> Añadir al carrito</button>
+</div>
+</article>
+</div>
+<p class="shop-note">Diseños referenciales. Precios y disponibilidad pendientes de confirmar.</p>
+<p id="shop-status" class="shop-status" role="status"></p>
+</main>
+<dialog class="shop-dialog" id="shop-dialog" aria-labelledby="cart-title">
+<div class="shop-dialog-header"><h2 id="cart-title">Tu carrito</h2><button type="button" class="shop-close" id="close-cart" aria-label="Cerrar carrito">✕</button></div>
+<div id="cart-items" class="shop-items"></div>
+<a id="shop-whatsapp" class="shop-whatsapp" target="_blank" rel="noopener noreferrer" hidden>Consultar por WhatsApp</a>
+<p class="shop-disclaimer">Consulta el precio y la disponibilidad. No se realiza ningún cobro desde esta página.</p>
+</dialog>
+<script>
+(() => {
+  const $ = (s, root=document) => root.querySelector(s);
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  let paused = reduced.matches;
+  const toggle = $('#gallery-toggle');
+  function updateToggle(){toggle.textContent=paused?'Reanudar vistas':'Pausar vistas';toggle.setAttribute('aria-pressed',String(paused));}
+  updateToggle();
+  toggle.addEventListener('click',()=>{paused=!paused;updateToggle();});
+  reduced.addEventListener?.('change',e=>{paused=e.matches;updateToggle();});
+  const views=['frontal','lateral','trasera'];
+  for (const gallery of document.querySelectorAll('[data-gallery]')) {
+    const card=gallery.closest('.shop-product'), picture=$('[data-gallery-image]',gallery), dots=[...card.querySelectorAll('.gallery-dot')], start=Number(gallery.dataset.start), name=card.dataset.item==='polo'?'Polo El Bello Cubano':'Mochila bandera cubana';
+    let current=0, interaction=0;
+    for(let i=1;i<3;i++){const preload=new Image();preload.src='assets/cuban-shop-'+(start+i)+'.webp';}
+    function show(n, manual=false){
+      current=(n+3)%3;
+      picture.src='assets/cuban-shop-'+(start+current)+'.webp';
+      picture.alt=name+', vista '+views[current];
+      dots.forEach((dot,i)=>dot.setAttribute('aria-pressed',String(i===current)));
+      if(manual)interaction=Date.now();
+    }
+    $('.gallery-prev',gallery).addEventListener('click',()=>show(current-1,true));
+    $('.gallery-next',gallery).addEventListener('click',()=>show(current+1,true));
+    dots.forEach(dot=>dot.addEventListener('click',()=>show(Number(dot.dataset.view),true)));
+    let touchX=0;
+    gallery.addEventListener('touchstart',e=>{touchX=e.changedTouches[0].clientX},{passive:true});
+    gallery.addEventListener('touchend',e=>{const d=e.changedTouches[0].clientX-touchX;if(Math.abs(d)>42)show(current+(d<0?1:-1),true)},{passive:true});
+    setInterval(()=>{if(!paused&&!document.hidden&&!card.matches(':hover')&&!card.contains(document.activeElement)&&Date.now()-interaction>4500)show(current+1)},3800+(start*130));
+  }
+  const catalog={polo:{name:'Polo El Bello Cubano',image:'assets/cuban-shop-0.webp'},mochila:{name:'Mochila bandera cubana',image:'assets/cuban-shop-3.webp'}};
+  const sizeOptions=['Por confirmar','S','M','L','XL','XXL'];
+  const storageKey='ebc-tienda-cubana-carrito-v1';
+  let cart=[];
+  try{const saved=JSON.parse(localStorage.getItem(storageKey)||'[]');if(Array.isArray(saved))cart=saved.filter(i=>i&&Object.hasOwn(catalog,i.id)&&Number.isInteger(i.qty)&&i.qty>0&&i.qty<=99&&(i.id==='polo'?sizeOptions.includes(i.size):i.size==='')).slice(0,20)}catch{}
+  const status=$('#shop-status'),dialog=$('#shop-dialog'),items=$('#cart-items'),checkout=$('#shop-whatsapp'),count=$('#cart-count'),open=$('#open-cart');
+  function node(tag,cls,content){const el=document.createElement(tag);if(cls)el.className=cls;if(content!==undefined)el.textContent=content;return el}
+  function save(){try{localStorage.setItem(storageKey,JSON.stringify(cart))}catch{}}
+  function render(){
+    const total=cart.reduce((sum,i)=>sum+i.qty,0);
+    count.textContent=total;open.setAttribute('aria-label','Abrir carrito, '+total+' productos');
+    items.replaceChildren();checkout.hidden=cart.length===0;
+    if(!cart.length){items.append(node('p','shop-empty','Todavía no has añadido productos.'));checkout.removeAttribute('href');return;}
+    cart.forEach((item,index)=>{
+      const product=catalog[item.id],line=node('div','shop-line'),photo=node('img'),text=node('div'),control=node('div','qty-control'),minus=node('button','qty-button','−'),plus=node('button','qty-button','+');
+      photo.src=product.image;photo.alt=product.name;text.append(node('strong','line-title',product.name),node('p','line-detail',item.size?'Talla: '+item.size:'Color: negro'));
+      minus.type=plus.type='button';minus.setAttribute('aria-label',item.qty===1?'Quitar '+product.name:'Reducir cantidad de '+product.name);plus.setAttribute('aria-label','Aumentar cantidad de '+product.name);plus.disabled=item.qty>=99;
+      minus.addEventListener('click',()=>{if(item.qty>1)item.qty--;else cart.splice(index,1);save();render()});plus.addEventListener('click',()=>{if(item.qty<99)item.qty++;save();render()});
+      control.append(minus,node('span','',String(item.qty)),plus);line.append(photo,text,control);items.append(line);
+    });
+    const msg='Hola, Bello Cubano. Quisiera consultar el precio y la disponibilidad de los siguientes productos:\n'+cart.map(i=>i.qty+' × '+catalog[i.id].name+(i.size?' (talla '+i.size+')':'')).join('\n');
+    checkout.href='https://wa.me/51964912979?text='+encodeURIComponent(msg);
+  }
+  document.querySelectorAll('[data-add]').forEach(button=>button.addEventListener('click',()=>{
+    const id=button.dataset.add,size=id==='polo'?$('#polo-size').value:'';
+    const item=cart.find(i=>i.id===id&&i.size===size);
+    if(item){if(item.qty<99)item.qty++;}else cart.push({id,size,qty:1});
+    status.textContent=catalog[id].name+' añadido al carrito.';save();render();
+  }));
+  open.addEventListener('click',()=>{render();dialog.showModal()});
+  $('#close-cart').addEventListener('click',()=>dialog.close());
+  dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();}});
+  render();
+})();
+</script>
+</body>
+</html>
