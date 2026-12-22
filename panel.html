@@ -53,7 +53,7 @@
 <div class="statistics-controls"><label class="sr-only" for="statistics-period">Período</label><select id="statistics-period"><option value="1" selected>Hoy</option><option value="7">Últimos 7 días</option><option value="30">Últimos 30 días</option><option value="90">Últimos 90 días</option></select><button type="button" id="refresh-statistics" class="button secondary">Actualizar</button></div>
 <p id="statistics-status" role="status"></p><div id="statistics-results" hidden>
 <div class="statistics-totals"><div><span>Total histórico</span><strong id="statistics-total">0</strong></div><div><span>Clics de hoy</span><strong id="statistics-today">0</strong></div><div><span id="statistics-unique-label">Visitantes hoy (estim.)</span><strong id="statistics-unique">0</strong></div><div><span>Clics del período</span><strong id="statistics-clicks">0</strong></div></div>
-<section id="statistics-links-section" class="statistics-links" hidden><h3>Clics por enlace</h3><ul id="statistics-links"></ul></section><div class="statistics-breakdown"><section class="statistics-social"><h3>Redes sociales y otras fuentes</h3><ul id="statistics-sources"></ul></section><section><h3>Países</h3><ul id="statistics-countries"></ul></section><section><h3>Dispositivos</h3><ul id="statistics-devices"></ul></section></div>
+<section id="statistics-links-section" class="statistics-links" hidden><h3>Clics por enlace</h3><ul id="statistics-links"></ul></section><div class="statistics-breakdown"><section class="statistics-social"><h3>Redes sociales y otras fuentes</h3><ul id="statistics-sources"></ul><details id="statistics-share-source" class="statistics-accesses" hidden><summary>Copiar enlace por red</summary><div class="statistics-source-copy"><label class="sr-only" for="statistics-source-select">Red social</label><select id="statistics-source-select"><option value="tiktok">TikTok</option><option value="instagram">Instagram</option><option value="facebook">Facebook</option><option value="youtube">YouTube</option><option value="whatsapp">WhatsApp</option><option value="x">X</option><option value="elbellocubano">Mi página web</option></select><button id="statistics-copy-source" type="button" class="button secondary">Copiar</button><p id="statistics-copy-status" role="status"></p></div></details></section><section><h3>Países</h3><ul id="statistics-countries"></ul></section><section><h3>Dispositivos</h3><ul id="statistics-devices"></ul></section></div>
 <h3>Clics por fecha</h3><div id="statistics-chart" class="statistics-chart"></div>
 <details id="statistics-accesses" class="statistics-accesses"><summary>Últimos accesos</summary><div class="statistics-table-wrap"><table class="statistics-table"><thead><tr><th>Fecha y hora</th><th id="statistics-brand-column" hidden>Enlace</th><th>País / ciudad aprox.</th><th>Dispositivo</th><th>Red social / origen</th></tr></thead><tbody id="statistics-recent"></tbody></table></div></details>
 
@@ -61,6 +61,7 @@
 <div class="dialog-footer"><button id="done-brand-statistics" type="button" class="button secondary">Cerrar</button></div>
 </dialog>
 </body></html>
+
 
 
 

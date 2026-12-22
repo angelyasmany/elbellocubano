@@ -686,7 +686,7 @@ test('global statistics are admin-only and aggregate existing links without dupl
     const result=await call('global-statistics',null,{query:{period}});assert.equal(result.statusCode,200);
     const d=result.data;assert.equal(d.total,4);assert.equal(d.today,4);assert.equal(d.clicks,4);assert.equal(d.daily.length,period);assert.equal(d.linkCount,3);
     assert.equal(d.links.find(x=>x.id===personal).clicks,2);assert.equal(d.links.find(x=>x.id===first).clicks,1);
-    assert.equal(d.recent.length,4);assert.ok(d.recent.some(x=>x.brand==='Mi WhatsApp'));assert.equal(d.uniqueToday,undefined);
+    assert.equal(d.recent.length,4);assert.ok(d.recent.some(x=>x.brand==='El Bello Cubano'));assert.equal(d.uniqueToday,undefined);
     assert.deepEqual(d.countries,[{name:'PE',count:3},{name:'ES',count:1}]);
     assert.doesNotMatch(JSON.stringify(d),/192\.0\.2\.88|private=secret|uniqueKeys|Mozilla|51999999999/);
     assert.match(result.headers['cache-control'],/no-store/);
@@ -720,4 +720,30 @@ test('public website analytics exclude the panel, brand links, and deployment pr
   }
   for(const u of ['https://elbellocubano.com/enlaces','https://wa.elbellocubano.com/','https://preview.vercel.app/','https://elbellocubano.com/marca'])assert.equal(run(u).scripts.length,0);
   assert.doesNotMatch(fs.readFileSync(path.join(root,'panel.html'),'utf8'),/public-analytics|_vercel\/insights|googletagmanager/);
+});
+
+
+test('detect social app referrals and campaign markers for both personal aliases without inventing unknown sources',async()=>{
+  await setup();const r=await call('save',brand({personal:true,personalAlias:'wa',name:'El Bello Cubano',slug:'wa'}));assert.equal(r.statusCode,200);const id=r.data.brand.id;
+  const sources=[
+    ['wa',{'referer':'android-app://com.zhiliaoapp.musically'}, {},'TikTok'],
+    ['wasap',{'referer':'android-app://com.instagram.android'}, {},'Instagram'],
+    ['wa',{'referer':'','user-agent':'Mozilla/5.0 Android Mobile AppName/musical_ly'}, {},'TikTok'],
+    ['wasap',{'referer':'https://l.facebook.com/','user-agent':'Mozilla/5.0 Android Instagram'}, {},'Instagram'],
+    ['wa',{'referer':''},{utm_source:'youtube'},'YouTube'],
+    ['wasap',{'referer':''},{ttclid:'private-click-id'},'TikTok'],
+    ['wa',{'referer':''},{fbclid:'private-meta-id'},'Meta (Facebook/Instagram)'],
+    ['wasap',{'referer':'https://elbellocubano.com/'},{},'El Bello Cubano'],
+    ['wa',{'referer':''},{},'Directo / desconocido']
+  ];
+  for(const [slug,headers,query,source] of sources){
+    const opt=clickOptions(slug,headers);opt.query={...opt.query,...query};
+    assert.equal((await call('',null,opt)).statusCode,302);
+    const report=(await call('statistics',null,{query:{id}})).data;
+    assert.equal(report.recent[0].source,source);
+  }
+  const report=(await call('statistics',null,{query:{id}})).data;
+  assert.equal(report.total,sources.length);
+  assert.doesNotMatch(JSON.stringify(report),/private-click-id|private-meta-id|android-app:\/\//);
+  const global=(await call('global-statistics')).data;assert.equal(global.links[0].name,'El Bello Cubano');
 });

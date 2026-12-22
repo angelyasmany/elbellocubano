@@ -68,7 +68,7 @@ function render(){
 let statisticsBrand=null,statisticsRequest=0;
 const countryNames=new Intl.DisplayNames(['es'],{type:'region'});
 function countryName(value){try{return /^[A-Z]{2}$/.test(value)?countryNames.of(value):value;}catch{return value;}}
-function openStatistics(b){statisticsBrand=b;$('brand-statistics-title').textContent=b.global?'Estadísticas generales':'Estadísticas';$('statistics-brand-name').textContent=b.global?'Todos los enlaces':b.name;$('statistics-period').value='1';$('statistics-accesses').open=false;$('brand-statistics').showModal();loadStatistics();}
+function openStatistics(b){statisticsBrand=b;$('brand-statistics-title').textContent=b.global?'Estadísticas generales':'Estadísticas';$('statistics-brand-name').textContent=b.global?'Todos los enlaces':b.personal?'El Bello Cubano':b.name;show('statistics-share-source',!b.global);$('statistics-share-source').open=false;$('statistics-copy-status').textContent='';$('statistics-period').value='1';$('statistics-accesses').open=false;$('brand-statistics').showModal();loadStatistics();}
 async function loadStatistics(){
   if(!statisticsBrand)return;const id=statisticsBrand.id,global=statisticsBrand.global===true,seq=++statisticsRequest,period=$('statistics-period').value;
   show('statistics-results',false);$('statistics-status').textContent='Cargando estadísticas…';$('refresh-statistics').disabled=true;
@@ -86,7 +86,7 @@ async function loadStatistics(){
       const list=$('statistics-'+key);list.replaceChildren();
       const items=d[key].slice(0,20);
       if(key==='sources'){
-        const networks=['Facebook','Instagram','TikTok','WhatsApp','YouTube','X'];
+        const networks=['Facebook','Instagram','TikTok','WhatsApp','YouTube','X','El Bello Cubano'];
         const counts=new Map(items.map(x=>[x.name,x.count]));
         const ordered=networks.map(name=>({name,count:counts.get(name)||0}));
         ordered.push(...items.filter(x=>!networks.includes(x.name)));
@@ -155,6 +155,14 @@ $('back-to-links').onclick=()=>{setView('brands');$('new-brand').focus({preventS
 $('view-trash').onclick=()=>{setView('trash');closeAccountMenu();};
 $('close-brand-statistics').onclick=$('done-brand-statistics').onclick=()=>$('brand-statistics').close();
 $('global-statistics').onclick=()=>openStatistics({global:true});
+$('statistics-copy-source').onclick=async()=>{
+  const b=statisticsBrand;if(!b||b.global)return;
+  const url=new URL(linkFor(b));url.searchParams.set('utm_source',$('statistics-source-select').value);
+  const message=$('statistics-copy-status');
+  try{await navigator.clipboard.writeText(url.toString());message.textContent='Enlace copiado.';}
+  catch{const input=el('textarea');input.value=url.toString();$('statistics-share-source').append(input);input.select();const copied=document.execCommand('copy');input.remove();message.textContent=copied?'Enlace copiado.':url.toString();}
+};
+
 $('brand-statistics').addEventListener('close',()=>{if(!$('brand-statistics').open){statisticsBrand=null;statisticsRequest++;}});
 $('statistics-period').onchange=loadStatistics;$('refresh-statistics').onclick=loadStatistics;
 $('brand-statistics').addEventListener('close',()=>{statisticsRequest++;statisticsBrand=null;});
@@ -208,6 +216,7 @@ $('try-whatsapp').onclick=()=>{try{const contact=contactPayload(),recipient=cont
 $('brand-form').addEventListener('submit',async e=>{e.preventDefault();if(logoBusy)return;error('editor-error','');$('save-brand').disabled=true;try{const data={revision,...(personalMode?{personal:true,personalAlias:$('personal-alias').value}:{}),id:$('brand-id').value||undefined,name:$('brand-name').value,slug:$('brand-slug').value.trim(),...contactPayload(),message:$('brand-message').value,active:$('brand-active').checked,...(logoData!==undefined?{logoData}:{})};await api('save',data);closeEditor();currentView='brands';await load();toast(personalMode?'Tu WhatsApp personal está guardado.':editing?'Cambios guardados. Tu enlace sigue siendo el mismo.':'Marca creada. Ya puedes copiar y compartir su enlace.');}catch(err){error('editor-error',err.message);if(err.status===409&&!['SLUG_IN_TRASH','SLUG_EXISTS'].includes(err.code)){await load();closeEditor();toast(err.message+' Abre la marca de nuevo para editarla.');}}finally{$('save-brand').disabled=false;}});
 async function initPanel(){try{const status=await api('status');recoveryChannels=status.recoveryChannels||{email:false,sms:false};if(status.authenticated)await enter(status);else if(status.configured)showAuth(false);else if(initialToken)showAuth(true);else{$('auth-loading').replaceChildren(el('h2','','Configuración privada'),el('p','','Abre el enlace privado de configuración inicial para crear tu cuenta de administrador.'));}}catch(e){$('auth-loading').replaceChildren(el('h2','','No se pudo abrir Enlaces'),el('p','',e.message));}}
 document.addEventListener('DOMContentLoaded',initPanel,{once:true});
+
 
 
 

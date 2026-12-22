@@ -120,3 +120,6 @@
 @media(max-width:760px){.topbar .app-brand{flex:1;min-width:0}.topbar .app-title{font-size:clamp(13px,4.1vw,19px)}.topbar .global-statistics-toggle{margin-left:0}.personal-crown{width:16px;height:16px}}
 
 .brand-title h3 .personal-crown{vertical-align:-.2em;margin-left:5px;width:16px;height:16px}
+
+
+.statistics-source-copy{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;padding:9px}.statistics-source-copy select,.statistics-source-copy .button{min-height:40px;font-size:.85rem;padding:7px 8px}.statistics-source-copy p{grid-column:1/-1;font-size:.8rem;overflow-wrap:anywhere}.statistics-source-copy p:empty{display:none}

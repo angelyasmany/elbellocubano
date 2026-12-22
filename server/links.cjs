@@ -80,14 +80,27 @@ function clickMetadata(req,now){
   const os=/android/i.test(ua)?'Android':/iPhone|iPad|iPod/i.test(ua)?'iOS':/Windows/i.test(ua)?'Windows':/Macintosh|Mac OS/i.test(ua)?'macOS':/Linux/i.test(ua)?'Linux':'Otro';
   const device=/iPad|Tablet|Android(?!.*Mobile)/i.test(ua)?'Tablet':/Mobile|iPhone|Android/i.test(ua)?'Móvil':/Windows|Macintosh|Linux/i.test(ua)?'Computadora':'Otro';
   const browser=/Edg/i.test(ua)?'Edge':/Firefox|FxiOS/i.test(ua)?'Firefox':/Chrome|CriOS/i.test(ua)?'Chrome':/Safari/i.test(ua)?'Safari':/Opera|OPR/i.test(ua)?'Opera':'Otro';
-  let host='';try{host=new URL(String(h.referer||'')).hostname.toLowerCase();}catch{}
-  const u=String(req.query?.utm_source||'').toLowerCase().slice(0,40);
-  const known=[['Facebook',['facebook.com','fb.com'],['facebook','fb']],['Instagram',['instagram.com'],['instagram','ig']],['TikTok',['tiktok.com'],['tiktok']],['WhatsApp',['whatsapp.com','wa.me'],['whatsapp']],['YouTube',['youtube.com','youtu.be'],['youtube']],['Google',['google.com','google.com.pe'],['google']],['X',['x.com','twitter.com','t.co'],['twitter','x']]];
+  let host='';try{host=new URL(String(h.referer||'')).hostname.toLowerCase().replace(/\.$/,'');}catch{}
+  const q=req.query||{},u=typeof q.utm_source==='string'?q.utm_source.trim().toLowerCase().slice(0,60):'';
+  const known=[
+    ['Facebook',['facebook.com','fb.com','fb.me','com.facebook.katana','com.facebook.lite','com.facebook.orca'],['facebook','fb','facebook.com']],
+    ['Instagram',['instagram.com','instagr.am','com.instagram.android'],['instagram','ig','instagram.com']],
+    ['TikTok',['tiktok.com','tiktokv.com','tiktok.net','com.zhiliaoapp.musically','com.ss.android.ugc.trill','com.ss.android.ugc.aweme'],['tiktok','tik_tok','tiktok.com']],
+    ['WhatsApp',['whatsapp.com','wa.me','com.whatsapp','com.whatsapp.w4b'],['whatsapp','wasap','wa','whatsapp.com']],
+    ['YouTube',['youtube.com','youtu.be','youtube-nocookie.com','com.google.android.youtube'],['youtube','yt','youtube.com']],
+    ['Google',['google.com','google.com.pe','com.google.android.googlequicksearchbox'],['google','google.com']],
+    ['X',['x.com','twitter.com','t.co','com.twitter.android'],['twitter','x','x.com']],
+    ['El Bello Cubano',['elbellocubano.com'],['elbellocubano','el-bello-cubano','web']]
+  ];
   const tagged=known.find(([name,domains,aliases])=>aliases.includes(u))?.[0];
-  const referred=known.find(([name,domains])=>domains.some(d=>host===d||host.endsWith('.'+d)))?.[0];
-  // An in-app browser can expose its app even when it omits Referer.
-  const app=/Instagram/i.test(ua)?'Instagram':/FBAN|FBAV|FB_IAB/i.test(ua)?'Facebook':/TikTok|BytedanceWebview|musical\.ly|com\.zhiliaoapp\.musically/i.test(ua)?'TikTok':/com\.google\.android\.youtube|YouTube/i.test(ua)?'YouTube':null;
-  const source=tagged||referred||app||(host?'Otro sitio':'Directo / desconocido');
+  const referred=known.find(([name,domains])=>name==='El Bello Cubano'?(host===MAIN_DOMAIN||host==='www.'+MAIN_DOMAIN):domains.some(d=>host===d||host.endsWith('.'+d)))?.[0];
+  // Native apps may send a package URL instead of a web referrer, or an app token in their browser.
+  const app=/Instagram/i.test(ua)?'Instagram':/FBAN|FBAV|FB_IAB|com\.facebook\.(?:katana|lite|orca)/i.test(ua)?'Facebook':/TikTok|BytedanceWebview|musical[._]ly|Aweme|com\.zhiliaoapp\.musically|com\.ss\.android\.ugc\.trill/i.test(ua)?'TikTok':/com\.google\.android\.youtube|YouTube/i.test(ua)?'YouTube':/Twitter(?:Android| for iPhone)|com\.twitter\.android/i.test(ua)?'X':null;
+  // Click identifiers can indicate a platform, but fbclid alone cannot distinguish Facebook and Instagram.
+  // Store only the category, not the identifier or the raw referrer.
+  const hasId=key=>typeof q[key]==='string'&&q[key].length>0;
+  const marker=hasId('ttclid')?'TikTok':hasId('twclid')?'X':hasId('gclid')||hasId('wbraid')||hasId('gbraid')?'Google':hasId('fbclid')?'Meta (Facebook/Instagram)':null;
+  const source=tagged||app||referred||marker||(host?'Otro sitio':'Directo / desconocido');
   return {at:new Date(now).toISOString(),country:/^[A-Z]{2}$/.test(country)&&COUNTRIES.has(country)?country:'Desconocido',city:city||'Desconocida',device,os,browser,source};
 }
 function countBy(map,key){map[key]=(map[key]||0)+1;}
@@ -153,7 +166,7 @@ async function readGlobalStatistics(state,period){
   const groups={countries:new Map(),devices:new Map(),sources:new Map()},links=[],recent=[];
   let total=0,todayClicks=0,clicks=0;
   for(const {brand:b,report:r} of reports){
-    const name=b.personal?'Mi WhatsApp':b.name;
+    const name=b.personal?'El Bello Cubano':b.name;
     total+=r.total;todayClicks+=r.today;clicks+=r.clicks;
     for(let i=0;i<period;i++)daily[i].clicks+=r.daily[i].clicks;
     for(const key of Object.keys(groups))for(const {name,count} of r[key])groups[key].set(name,(groups[key].get(name)||0)+count);
@@ -413,6 +426,7 @@ async function publicHandler(req,res) {
   }catch(e){res.setHeader('Content-Type','text/html; charset=utf-8');res.statusCode=e.status||503;res.end(`<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Enlace no disponible</title><body><h1>${escape(e.status?e.message:'Servicio temporalmente no disponible.')}</h1></body></html>`);}
 }
 module.exports={adminHandler,publicHandler,cleanBrand,decodeLogo};
+
 
 
 
