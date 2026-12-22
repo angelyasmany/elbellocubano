@@ -123,3 +123,6 @@
 
 
 .statistics-source-copy{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;padding:9px}.statistics-source-copy select,.statistics-source-copy .button{min-height:40px;font-size:.85rem;padding:7px 8px}.statistics-source-copy p{grid-column:1/-1;font-size:.8rem;overflow-wrap:anywhere}.statistics-source-copy p:empty{display:none}
+
+.app-brand .personal-header-button{display:flex;align-items:center;gap:6px;width:fit-content;max-width:100%;min-height:44px;padding:0;border:0;background:transparent;text-align:left;cursor:pointer;white-space:normal}.personal-header-button span{min-width:0}.personal-header-button:hover{color:var(--green)}.personal-header-button .personal-crown{flex:none}
+@media(max-width:760px){.app-brand .personal-header-button{gap:5px;font-size:clamp(13px,3.9vw,19px)}}
