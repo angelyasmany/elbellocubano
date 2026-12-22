@@ -43,6 +43,9 @@
 .shop-gallery .gallery-arrow{z-index:2}
 .gallery-dots{gap:3px}
 .gallery-dot{width:23px;min-width:0;flex:0 1 23px}
+.shop-gallery .backpack-turntable{display:block;position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:pan-y;background:radial-gradient(ellipse 35% 4% at 50% 94%,#96846d48,transparent 100%),#faf2e6}
+.shop-gallery .backpack-turntable:active{cursor:grabbing}
+.shop-gallery .backpack-turntable[hidden]{display:none}
 </style>
 </head>
 <body class="service-page">
@@ -79,8 +82,9 @@
 </article>
 
 </div>
-<p class="shop-note">Diseños y vistas referenciales. Precios y disponibilidad pendientes de confirmar.</p>
+<p class="shop-note">Diseños y vista 3D referenciales. Precios y disponibilidad pendientes de confirmar.</p>
 </main>
+<script src="assets/mochila-viewer.js"></script>
 <script>
 (() => {
   const $ = (s, root=document) => root.querySelector(s);
@@ -109,7 +113,6 @@
     }
     return loaded.get(src);
   }
-  Object.values(spriteFiles).forEach(preload);
   for (const gallery of document.querySelectorAll('[data-gallery]')) {
     const card=gallery.closest('.shop-product'), picture=$('[data-gallery-image]',gallery), sprite=$('[data-gallery-sprite]',gallery), dots=[...card.querySelectorAll('.gallery-dot')];
     let code=previewCountry, name='Mochila de '+countryNames[code], current=0, manualUntil=0, selectedAt=Date.now();
@@ -137,18 +140,38 @@
       $('.gallery-next',gallery).setAttribute('aria-label','Vista siguiente de '+name);
       dots.forEach((dot,i)=>{dot.setAttribute('aria-pressed',String(i===current));dot.setAttribute('aria-label','Vista '+viewLabels[i]+' de '+name+' ('+(i*45)+'°)')});
     }
-    $('.gallery-prev',gallery).addEventListener('click',()=>show(current-1,true));
-    $('.gallery-next',gallery).addEventListener('click',()=>show(current+1,true));
-    dots.forEach(dot=>dot.addEventListener('click',()=>show(Number(dot.dataset.view),true)));
+    // WebGL turns a single model smoothly; manual stills remain available on
+    // devices that lack WebGL instead of playing a jumpy automatic slideshow.
+    let viewer=null;
+    function markAngle(index){
+      current=index;
+      gallery.setAttribute('aria-label','Vista giratoria 360° de '+name);
+      $('.gallery-prev',gallery).setAttribute('aria-label','Vista anterior de '+name);
+      $('.gallery-next',gallery).setAttribute('aria-label','Vista siguiente de '+name);
+      dots.forEach((dot,i)=>{dot.setAttribute('aria-pressed',String(i===index));dot.setAttribute('aria-label','Vista '+viewLabels[i]+' de '+name+' ('+i*45+'°)')});
+    }
+    if(window.MochilaTurntable){
+      try{
+        viewer=window.MochilaTurntable.create(gallery,{
+          code,
+          onAngle:markAngle,
+          onReady(){picture.hidden=true;sprite.hidden=true;},
+          onFallback(){show(0,true)},
+          onContextLost(){viewer=null;show(0,true)}
+        });
+      }catch(e){viewer=null;show(0,true)}
+    }
+    $('.gallery-prev',gallery).addEventListener('click',()=>viewer?.isReady()?viewer.step(-1):show(current-1,true));
+    $('.gallery-next',gallery).addEventListener('click',()=>viewer?.isReady()?viewer.step(1):show(current+1,true));
+    dots.forEach(dot=>dot.addEventListener('click',()=>viewer?.isReady()?viewer.goTo(Number(dot.dataset.view)):show(Number(dot.dataset.view),true)));
     let touchX=0;
-    gallery.addEventListener('touchstart',e=>{touchX=e.changedTouches[0].clientX},{passive:true});
-    gallery.addEventListener('touchend',e=>{const d=e.changedTouches[0].clientX-touchX;if(Math.abs(d)>42)show(current+(d<0?1:-1),true)},{passive:true});
+    gallery.addEventListener('touchstart',e=>{if(!viewer?.isReady())touchX=e.changedTouches[0].clientX},{passive:true});
+    gallery.addEventListener('touchend',e=>{if(viewer?.isReady())return;const d=e.changedTouches[0].clientX-touchX;if(Math.abs(d)>42)show(current+(d<0?1:-1),true)},{passive:true});
     bagGallery={select(nextCode){
-      code=nextCode;name='Mochila de '+countryNames[code];preloadSelection();show(0,true);manualUntil=0;selectedAt=Date.now();
+      code=nextCode;name='Mochila de '+countryNames[code];preloadSelection();show(0,true);
+      if(viewer)viewer.setCountry(code);
+      markAngle(0);
     }};
-    setInterval(()=>{
-      if(!paused&&!document.hidden&&Date.now()>=manualUntil&&Date.now()-selectedAt>=750)show(current+1);
-    },650);
   }
   function selectCountry(code){
     if(code!=='custom'&&!Object.hasOwn(countryNames,code))return;
