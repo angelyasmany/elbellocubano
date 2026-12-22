@@ -86,10 +86,14 @@ async function loadStatistics(){
       const list=$('statistics-'+key);list.replaceChildren();
       const items=d[key].slice(0,20);
       if(key==='sources'){
-        const networks=['Facebook','Instagram','TikTok','WhatsApp','YouTube','X','El Bello Cubano'];
-        const counts=new Map(items.map(x=>[x.name,x.count]));
+        const networks=['Facebook','Instagram','TikTok','WhatsApp','YouTube','X',global?'Desconocido':'El Bello Cubano'];
+        const counts=new Map();
+        for(const item of d[key]){
+          const name=global&&['Directo / desconocido','Desconocido'].includes(item.name)?'Desconocido':global&&item.name==='El Bello Cubano'?'Página web':item.name;
+          counts.set(name,(counts.get(name)||0)+item.count);
+        }
         const ordered=networks.map(name=>({name,count:counts.get(name)||0}));
-        ordered.push(...items.filter(x=>!networks.includes(x.name)));
+        ordered.push(...Array.from(counts,([name,count])=>({name,count})).filter(x=>!networks.includes(x.name)&&x.count>0).slice(0,20-networks.length));
         items.length=0;items.push(...ordered);
       }
       for(const item of items){const li=el('li','');li.append(el('span','',key==='countries'?countryName(item.name):item.name),el('strong','',String(item.count)));list.append(li);}
