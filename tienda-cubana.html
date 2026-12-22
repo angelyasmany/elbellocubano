@@ -45,8 +45,8 @@
 .shop-gallery .gallery-frame{position:absolute;inset:0;background-color:#f6ede1;background-repeat:no-repeat;background-position:center;background-size:contain;opacity:0;pointer-events:none;transition:opacity .24s ease}
 .shop-gallery .gallery-frame.is-current{opacity:1}
 .shop-gallery .zipper-callout{position:absolute;left:62%;right:2.5%;top:23%;transform:translateY(-50%);z-index:3;padding:7px 4px;background:#fffdf8;color:#405d39;border:1px solid #a8b69d;border-radius:8px;box-shadow:0 2px 7px #43352722;text-align:center;font-size:clamp(11px,1.6vw,14px);font-weight:750;line-height:1.1;pointer-events:none}
-.shop-gallery .zipper-callout::before{content:"";position:absolute;right:100%;top:50%;width:32%;height:2px;background:#405d39;transform:translateY(-50%)}
-.shop-gallery .zipper-callout::after{content:"";position:absolute;right:132%;top:50%;width:7px;height:7px;border-bottom:2px solid #405d39;border-left:2px solid #405d39;transform:translate(50%,-50%) rotate(45deg)}
+.shop-gallery .zipper-callout::before{content:"";position:absolute;right:100%;top:50%;width:32%;height:2px;background:#fff;filter:drop-shadow(0 1px 1px #0006);transform:translateY(-50%)}
+.shop-gallery .zipper-callout::after{content:"";position:absolute;right:132%;top:50%;width:7px;height:7px;border-bottom:2px solid #fff;border-left:2px solid #fff;filter:drop-shadow(0 1px 1px #0006);transform:translate(50%,-50%) rotate(45deg)}
 .shop-gallery .zipper-callout[hidden]{display:none}
 .shop-components{padding:10px 0 4px;border-top:1px solid #e9e8e0}
 .shop-components h3{font-size:13px;color:#405d39;margin:0 0 6px;font-weight:750}
