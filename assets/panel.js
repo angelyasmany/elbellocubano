@@ -26,7 +26,7 @@ function render(){
   const list=$('brand-list');list.replaceChildren();
   $('total-count').textContent=brands.filter(b=>!b.personal).length;$('active-count').textContent=brands.filter(b=>b.active).length;$('paused-count').textContent=brands.filter(b=>!b.active).length;$('trash-count').textContent=trash.length;
   $('view-trash').setAttribute('aria-pressed',String(inTrash));$('list-heading').textContent=inTrash?'Papelera':'Marcas';
-  const source=inTrash?trash:brands;const filtered=source.filter(b=>((b.personal?'Mi WhatsApp ':'')+b.name+' '+b.slug+' '+(b.personalAlias||'')+' '+(b.phone||'')+' '+(b.whatsappUsername?'@'+b.whatsappUsername:'')).toLocaleLowerCase('es').includes(query));
+  const source=inTrash?trash:[...brands.filter(b=>b.personal),...brands.filter(b=>!b.personal)];const filtered=source.filter(b=>((b.personal?'Mi WhatsApp ':'')+b.name+' '+b.slug+' '+(b.personalAlias||'')+' '+(b.phone||'')+' '+(b.whatsappUsername?'@'+b.whatsappUsername:'')).toLocaleLowerCase('es').includes(query));
   show('empty',!source.length);$('empty-heading').textContent=inTrash?'La papelera está vacía':'Crea tu primera marca';show('empty-create',!inTrash);show('no-results',!!source.length&&!filtered.length);
   for(const b of filtered){
     const row=el('article','brand-row'+(inTrash?' trash-row':'')+(b.personal?' personal-row':''));let logo;
