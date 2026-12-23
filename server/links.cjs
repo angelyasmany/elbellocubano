@@ -409,7 +409,14 @@ async function publicHandler(req,res) {
     if(req.query.asset==='logo')return req.method==='HEAD'?res.end():await serveLogo(res,b);
     if(req.query.asset==='share')return await serveShareImage(req,res,b);
     const recipient=b.contactType==='username'?b.whatsappUsername:b.phone;
-    const target='https://wa.me/'+encodeURIComponent(recipient)+(b.message?'?text='+encodeURIComponent(b.message):'');
+    // Only the personal WhatsApp alias used by the backpack shop accepts a product selection.
+    // Fixed messages prevent changes to the configured text of other links.
+    const backpackProducts={cu:'una mochila cubana',pe:'una mochila de Perú',ve:'una mochila de Venezuela',us:'una mochila de Estados Unidos',co:'una mochila de Colombia',es:'una mochila de España',custom:'una mochila personalizada'};
+    const backpack=typeof req.query?.mochila==='string'?req.query.mochila:'';
+    const message=tenant==='wa'&&b.personal===true&&Object.hasOwn(backpackProducts,backpack)
+      ? 'Estoy interesado en '+backpackProducts[backpack]+'. ¿Cuál es el precio?'
+      : b.message;
+    const target='https://wa.me/'+encodeURIComponent(recipient)+(message?'?text='+encodeURIComponent(message):'');
     // Preview services need metadata; visitors go straight to WhatsApp without rendering HTML.
     res.setHeader('Vary','User-Agent');
     const preview=/facebookexternalhit|Facebot|meta-externalagent|WhatsApp|Twitterbot|LinkedInBot|Slackbot|Discordbot|TelegramBot|SkypeUriPreview/i.test(req.headers['user-agent']||'');

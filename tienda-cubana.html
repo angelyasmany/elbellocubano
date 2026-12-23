@@ -173,16 +173,12 @@
     clearNote();
   }
   countryButtons.forEach(button=>button.addEventListener('click',()=>selectCountry(button.dataset.country)));
-  const SHOP_WHATSAPP='';
+  const SHOP_WHATSAPP='https://wa.elbellocubano.com/';
   function clearNote(){const note=$('#mochila-order-note');note.hidden=true;note.textContent='';note.classList.remove('is-error');}
-  function showNote(message,isError){const note=$('#mochila-order-note');note.textContent=message;note.classList.toggle('is-error',isError);note.hidden=false;}
   $('[data-order="mochila"]').addEventListener('click',()=>{
-    const product=country==='custom'?'una mochila personalizada':'una mochila con la bandera de '+countryNames[country];
-    const message='Hola, quisiera solicitar '+product+'.'+(country==='custom'?' Quiero enviarte mi propio diseño.':'')+' ¿Me puedes confirmar el precio y la disponibilidad?';
-    if(!/^[1-9]\d{7,14}$/.test(SHOP_WHATSAPP)){
-      showNote('Próximamente podrás enviar tu pedido por WhatsApp. El número de pedidos aún está por confirmar.',false);return;
-    }
-    window.location.href='https://wa.me/'+SHOP_WHATSAPP+'?text='+encodeURIComponent(message);
+    const target=new URL(SHOP_WHATSAPP);
+    target.searchParams.set('mochila',country);
+    window.location.href=target.toString();
   });
 })();
 </script>
