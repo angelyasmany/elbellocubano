@@ -150,9 +150,38 @@ function updatePreview(){const name=$('brand-name').value.trim()||'Tu marca';$('
 async function prepareLogo(file){if(!file)return;if(!['image/jpeg','image/png','image/webp'].includes(file.type))throw new Error('Elige una imagen PNG, JPG o WebP.');if(file.size>8*1024*1024)throw new Error('El archivo debe ocupar menos de 8 MB.');const bitmap=await createImageBitmap(file);try{const scale=Math.min(1,1200/Math.max(bitmap.width,bitmap.height));const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);let data=canvas.toDataURL('image/webp',.85);if(data.length>300000)data=canvas.toDataURL('image/webp',.55);if(data.length>330000)throw new Error('La imagen sigue siendo muy grande. Usa una imagen más sencilla.');logoData=data;$('preview-logo').src=data;show('remove-logo');updatePreview();}finally{bitmap.close();}}
 $('auth-form').addEventListener('submit',async e=>{e.preventDefault();error('auth-error','');if(setupMode&&$('password').value!==$('confirm-password').value)return error('auth-error','Las contraseñas no coinciden.');$('auth-submit').disabled=true;try{const data={username:$('username').value.trim(),password:$('password').value,...(setupMode?{token:initialToken}:{})};const result=await api(setupMode?'setup':'login',data);$('password').value='';$('confirm-password').value='';await enter(result);}catch(err){error('auth-error',err.message);}finally{$('auth-submit').disabled=false;}});
 $('logout').onclick=async()=>{try{await api('logout',{});csrf='';brands=[];showAuth(false);toast('Sesión cerrada.');}catch(e){toast(e.message);}};
+let themeMode='auto',autoThemeTimer=0;
+try{const saved=localStorage.getItem('bello-theme-mode');if(['auto','light','dark'].includes(saved))themeMode=saved;}catch{}
+function resolveAutomaticTheme(){
+  const hour=new Date().getHours();
+  return hour<6||hour>=18?'dark':'light';
+}
+function scheduleAutomaticThemeChange(){
+  clearTimeout(autoThemeTimer);
+  if(themeMode!=='auto')return;
+  const now=new Date(),next=new Date(now);
+  if(now.getHours()<6)next.setHours(6,0,0,0);
+  else if(now.getHours()<18)next.setHours(18,0,0,0);
+  else{next.setDate(next.getDate()+1);next.setHours(6,0,0,0);}
+  autoThemeTimer=setTimeout(applyTheme,Math.max(1000,next-now));
+}
+function applyTheme(){
+  document.documentElement.dataset.theme=themeMode==='auto'?resolveAutomaticTheme():themeMode;
+  document.querySelectorAll('.theme-option').forEach(button=>{
+    const selected=button.dataset.themeMode===themeMode;
+    button.setAttribute('aria-pressed',String(selected));
+  });
+  scheduleAutomaticThemeChange();
+}
+applyTheme();
+document.querySelectorAll('.theme-option').forEach(button=>button.addEventListener('click',()=>{
+  themeMode=button.dataset.themeMode;
+  try{localStorage.setItem('bello-theme-mode',themeMode);}catch{}
+  applyTheme();
+}));
 function closeAccountMenu(){show('account-menu',false);$('settings-toggle').setAttribute('aria-expanded','false');}
 $('settings-toggle').onclick=()=>{const open=$('account-menu').hidden;show('account-menu',open);$('settings-toggle').setAttribute('aria-expanded',String(open));};
-$('account-menu').addEventListener('click',e=>{if(e.target.closest('button'))closeAccountMenu();});
+$('account-menu').addEventListener('click',e=>{if(e.target.closest('button')&&!e.target.closest('.theme-option'))closeAccountMenu();});
 document.addEventListener('click',e=>{if(!$('account-settings').contains(e.target))closeAccountMenu();});
 $('account-settings').addEventListener('keydown',e=>{if(e.key==='Escape'){closeAccountMenu();$('settings-toggle').focus();}});
 $('back-to-links').onclick=()=>{setView('brands');$('new-brand').focus({preventScroll:true});};
