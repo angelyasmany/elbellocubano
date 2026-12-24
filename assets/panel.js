@@ -157,7 +157,7 @@ function scheduleAutomaticThemeChange(){
   if(now.getHours()<6)next.setHours(6,0,0,0);
   else if(now.getHours()<18)next.setHours(18,0,0,0);
   else{next.setDate(next.getDate()+1);next.setHours(6,0,0,0);}
-  autoThemeTimer=setTimeout(()=>{applyTheme();scheduleAutomaticThemeChange();},Math.max(1000,next-now));
+  autoThemeTimer=setTimeout(applyTheme,Math.max(1000,next-now));
 }
 function applyTheme(){
   document.documentElement.dataset.theme=themeMode==='auto'?resolveAutomaticTheme():themeMode;
