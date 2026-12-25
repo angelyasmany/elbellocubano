@@ -110,6 +110,24 @@
 #personal-alias{width:100%;min-height:46px;border:1px solid #cbd8cf;border-radius:10px;background:#fff;color:#193c2e;padding:10px 12px;font:inherit;font-size:.95rem}
 
 
+.topbar .global-statistics-toggle{margin-left:auto;flex:0 0 44px}
+.global-statistics-toggle .brand-statistics-icon{font-size:1rem}
+.personal-crown{width:19px;height:19px;flex:none;color:#b68b25}
+.statistics-links{margin:12px 0}
+.statistics-links ul{list-style:none;padding:0;margin:6px 0;max-height:240px;overflow:auto}
+.statistics-links li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--line);font-size:.875rem}
+.statistics-links li span{min-width:0;overflow-wrap:anywhere}
+@media(max-width:760px){.topbar .app-brand{flex:1;min-width:0}.topbar .app-title{font-size:clamp(13px,4.1vw,19px)}.topbar .global-statistics-toggle{margin-left:0}.personal-crown{width:16px;height:16px}}
+
+.brand-title h3 .personal-crown{vertical-align:-.2em;margin-left:5px;width:16px;height:16px}
+
+
+.statistics-source-copy{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;padding:9px}.statistics-source-copy select,.statistics-source-copy .button{min-height:40px;font-size:.85rem;padding:7px 8px}.statistics-source-copy p{grid-column:1/-1;font-size:.8rem;overflow-wrap:anywhere}.statistics-source-copy p:empty{display:none}
+
+.app-brand .personal-header-button{display:flex;align-items:center;gap:6px;width:fit-content;max-width:100%;min-height:44px;padding:0;border:0;background:transparent;text-align:left;cursor:pointer;white-space:normal}.personal-header-button span{min-width:0}.personal-header-button:hover{color:var(--green)}.personal-header-button .personal-crown{flex:none}
+@media(max-width:760px){.app-brand .personal-header-button{gap:5px;font-size:clamp(13px,3.9vw,19px)}}
+
+
 /* Appearance selector */
 .theme-picker{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;padding:7px 8px 9px;border-bottom:1px solid var(--line);margin:2px 0 5px}
 .account-menu .theme-option{display:grid;place-items:center;width:100%;min-height:40px;padding:8px;border:1px solid transparent;border-radius:8px;text-align:center;color:#315e43}
@@ -156,3 +174,5 @@
 :root[data-theme="dark"] .dialog-footer{background:#111513}
 :root[data-theme="dark"] dialog::backdrop{background:#000b}
 @media(prefers-reduced-motion:no-preference){.theme-option{transition:background-color .15s ease,border-color .15s ease,color .15s ease}}
+
+:root[data-theme="dark"] .brand-statistics-button:hover,:root[data-theme="dark"] .brand-statistics-button:focus-visible,:root[data-theme="dark"] .brand-statistics-button:active{background:#252e28;color:#74e29a}

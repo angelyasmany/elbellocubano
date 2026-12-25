@@ -80,14 +80,27 @@ function clickMetadata(req,now){
   const os=/android/i.test(ua)?'Android':/iPhone|iPad|iPod/i.test(ua)?'iOS':/Windows/i.test(ua)?'Windows':/Macintosh|Mac OS/i.test(ua)?'macOS':/Linux/i.test(ua)?'Linux':'Otro';
   const device=/iPad|Tablet|Android(?!.*Mobile)/i.test(ua)?'Tablet':/Mobile|iPhone|Android/i.test(ua)?'Móvil':/Windows|Macintosh|Linux/i.test(ua)?'Computadora':'Otro';
   const browser=/Edg/i.test(ua)?'Edge':/Firefox|FxiOS/i.test(ua)?'Firefox':/Chrome|CriOS/i.test(ua)?'Chrome':/Safari/i.test(ua)?'Safari':/Opera|OPR/i.test(ua)?'Opera':'Otro';
-  let host='';try{host=new URL(String(h.referer||'')).hostname.toLowerCase();}catch{}
-  const u=String(req.query?.utm_source||'').toLowerCase().slice(0,40);
-  const known=[['Facebook',['facebook.com','fb.com'],['facebook','fb']],['Instagram',['instagram.com'],['instagram','ig']],['TikTok',['tiktok.com'],['tiktok']],['WhatsApp',['whatsapp.com','wa.me'],['whatsapp']],['YouTube',['youtube.com','youtu.be'],['youtube']],['Google',['google.com','google.com.pe'],['google']],['X',['x.com','twitter.com','t.co'],['twitter','x']]];
+  let host='';try{host=new URL(String(h.referer||'')).hostname.toLowerCase().replace(/\.$/,'');}catch{}
+  const q=req.query||{},u=typeof q.utm_source==='string'?q.utm_source.trim().toLowerCase().slice(0,60):'';
+  const known=[
+    ['Facebook',['facebook.com','fb.com','fb.me','com.facebook.katana','com.facebook.lite','com.facebook.orca'],['facebook','fb','facebook.com']],
+    ['Instagram',['instagram.com','instagr.am','com.instagram.android'],['instagram','ig','instagram.com']],
+    ['TikTok',['tiktok.com','tiktokv.com','tiktok.net','com.zhiliaoapp.musically','com.ss.android.ugc.trill','com.ss.android.ugc.aweme'],['tiktok','tik_tok','tiktok.com']],
+    ['WhatsApp',['whatsapp.com','wa.me','com.whatsapp','com.whatsapp.w4b'],['whatsapp','wasap','wa','whatsapp.com']],
+    ['YouTube',['youtube.com','youtu.be','youtube-nocookie.com','com.google.android.youtube'],['youtube','yt','youtube.com']],
+    ['Google',['google.com','google.com.pe','com.google.android.googlequicksearchbox'],['google','google.com']],
+    ['X',['x.com','twitter.com','t.co','com.twitter.android'],['twitter','x','x.com']],
+    ['El Bello Cubano',['elbellocubano.com'],['elbellocubano','el-bello-cubano','web']]
+  ];
   const tagged=known.find(([name,domains,aliases])=>aliases.includes(u))?.[0];
-  const referred=known.find(([name,domains])=>domains.some(d=>host===d||host.endsWith('.'+d)))?.[0];
-  // An in-app browser can expose its app even when it omits Referer.
-  const app=/Instagram/i.test(ua)?'Instagram':/FBAN|FBAV|FB_IAB/i.test(ua)?'Facebook':/TikTok|BytedanceWebview|musical\.ly|com\.zhiliaoapp\.musically/i.test(ua)?'TikTok':/com\.google\.android\.youtube|YouTube/i.test(ua)?'YouTube':null;
-  const source=tagged||referred||app||(host?'Otro sitio':'Directo / desconocido');
+  const referred=known.find(([name,domains])=>name==='El Bello Cubano'?(host===MAIN_DOMAIN||host==='www.'+MAIN_DOMAIN):domains.some(d=>host===d||host.endsWith('.'+d)))?.[0];
+  // Native apps may send a package URL instead of a web referrer, or an app token in their browser.
+  const app=/Instagram/i.test(ua)?'Instagram':/FBAN|FBAV|FB_IAB|com\.facebook\.(?:katana|lite|orca)/i.test(ua)?'Facebook':/TikTok|BytedanceWebview|musical[._]ly|Aweme|com\.zhiliaoapp\.musically|com\.ss\.android\.ugc\.trill/i.test(ua)?'TikTok':/com\.google\.android\.youtube|YouTube/i.test(ua)?'YouTube':/Twitter(?:Android| for iPhone)|com\.twitter\.android/i.test(ua)?'X':null;
+  // Click identifiers can indicate a platform, but fbclid alone cannot distinguish Facebook and Instagram.
+  // Store only the category, not the identifier or the raw referrer.
+  const hasId=key=>typeof q[key]==='string'&&q[key].length>0;
+  const marker=hasId('ttclid')?'TikTok':hasId('twclid')?'X':hasId('gclid')||hasId('wbraid')||hasId('gbraid')?'Google':hasId('fbclid')?'Meta (Facebook/Instagram)':null;
+  const source=tagged||app||referred||marker||(host?'Otro sitio':'Directo / desconocido');
   return {at:new Date(now).toISOString(),country:/^[A-Z]{2}$/.test(country)&&COUNTRIES.has(country)?country:'Desconocido',city:city||'Desconocida',device,os,browser,source};
 }
 function countBy(map,key){map[key]=(map[key]||0)+1;}
@@ -129,8 +142,8 @@ async function recordClick(req,brand){
     }catch(e){if(e.status!==409)throw e;}
   }
 }
-async function readStatistics(brand,period){
-  const d=(await read(statsPath(brand.id),false))?.data||emptyStats(),today=limaDay(Date.now()),cutoff=dayAgo(today,period-1);
+async function readStatistics(brand,period,today=limaDay(Date.now())){
+  const d=(await read(statsPath(brand.id),false))?.data||emptyStats(),cutoff=dayAgo(today,period-1);
   const countries={},devices={},sources={},daily=[];
   for(let i=period-1;i>=0;i--){
     const day=dayAgo(today,i),b=d.days[day];daily.push({day,clicks:b?.clicks||0});
@@ -138,6 +151,34 @@ async function readStatistics(brand,period){
   }
   const ranked=m=>Object.entries(m).map(([name,count])=>({name,count})).sort((a,b)=>b.count-a.count);
   return {total:d.total,today:d.days[today]?.clicks||0,uniqueToday:d.days[today]?.unique||0,uniqueCapped:d.uniqueDay===today&&d.uniqueKeys.length>=STATS_UNIQUE,period,clicks:daily.reduce((sum,x)=>sum+x.clicks,0),daily,countries:ranked(countries),devices:ranked(devices),sources:ranked(sources),recent:d.recent.filter(x=>limaDay(Date.parse(x.at))>=cutoff),retentionDays:STATS_DAYS,recentLimit:STATS_RECENT};
+}
+// Read the individual histories; never create a second copy of click records.
+async function readGlobalStatistics(state,period){
+  const today=limaDay(Date.now()), brands=state.data.brands.filter(b=>!b.deletedAt&&!b.purgingAt);
+  const reports=[];
+  for(let i=0;i<brands.length;i+=8){
+    reports.push(...await Promise.all(brands.slice(i,i+8).map(async b=>({brand:b,report:await readStatistics(b,period,today)}))));
+  }
+  // A deletion during this request must not leak a removed link's history.
+  const current=await read('registry.json',false);
+  if(!current||current.data.revision!==state.data.revision)throw fail(409,'Los enlaces cambiaron. Actualiza las estadísticas.');
+  const daily=Array.from({length:period},(_,i)=>({day:dayAgo(today,period-1-i),clicks:0}));
+  const groups={countries:new Map(),devices:new Map(),sources:new Map()},links=[],recent=[];
+  let total=0,todayClicks=0,clicks=0;
+  for(const {brand:b,report:r} of reports){
+    const name=b.personal?'El Bello Cubano':b.name;
+    total+=r.total;todayClicks+=r.today;clicks+=r.clicks;
+    for(let i=0;i<period;i++)daily[i].clicks+=r.daily[i].clicks;
+    for(const key of Object.keys(groups))for(const {name,count} of r[key])groups[key].set(name,(groups[key].get(name)||0)+count);
+    links.push({id:b.id,name,clicks:r.clicks,today:r.today,total:r.total,active:!!b.active});
+    for(const event of r.recent)recent.push({...event,brand:name});
+  }
+  const ranked=m=>Array.from(m,([name,count])=>({name,count})).sort((a,b)=>b.count-a.count);
+  links.sort((a,b)=>b.clicks-a.clicks||a.name.localeCompare(b.name,'es'));
+  recent.sort((a,b)=>b.at.localeCompare(a.at));
+  return {total,today:todayClicks,clicks,period,linkCount:links.length,daily,links,
+    countries:ranked(groups.countries),devices:ranked(groups.devices),sources:ranked(groups.sources),
+    recent:recent.slice(0,STATS_RECENT),retentionDays:STATS_DAYS,recentLimit:STATS_RECENT};
 }
 function headers(res) {
   res.setHeader('Cache-Control','private, no-store, max-age=0');
@@ -244,6 +285,10 @@ async function adminHandler(req,res) {
       if(!s)throw fail(401,'Inicia sesión para continuar.');
       if(action==='recovery-settings')return json(res,200,recovery.status(state.data.admin));
       if(action==='brands')return json(res,200,{revision:state.data.revision,brands:state.data.brands.filter(b=>!b.deletedAt).map(publicBrand),trash:state.data.brands.filter(b=>b.deletedAt).map(publicBrand)});
+      if(action==='global-statistics'){
+        const period=Number(req.query.period||1);if(![1,7,30,90].includes(period))throw fail(400,'Período no válido.');
+        return json(res,200,await readGlobalStatistics(state,period));
+      }
       if(action==='statistics'){
         const b=state.data.brands.find(x=>x.id===String(req.query.id||'')&&!x.deletedAt);
         if(!b)throw fail(404,'No se encontró el enlace.');
@@ -364,7 +409,14 @@ async function publicHandler(req,res) {
     if(req.query.asset==='logo')return req.method==='HEAD'?res.end():await serveLogo(res,b);
     if(req.query.asset==='share')return await serveShareImage(req,res,b);
     const recipient=b.contactType==='username'?b.whatsappUsername:b.phone;
-    const target='https://wa.me/'+encodeURIComponent(recipient)+(b.message?'?text='+encodeURIComponent(b.message):'');
+    // Only the personal WhatsApp alias used by the backpack shop accepts a product selection.
+    // Fixed messages prevent changes to the configured text of other links.
+    const backpackProducts={cu:'una mochila cubana',pe:'una mochila de Perú',ve:'una mochila de Venezuela',us:'una mochila de Estados Unidos',co:'una mochila de Colombia',es:'una mochila de España',custom:'una mochila personalizada'};
+    const backpack=typeof req.query?.mochila==='string'?req.query.mochila:'';
+    const message=tenant==='wa'&&b.personal===true&&Object.hasOwn(backpackProducts,backpack)
+      ? 'Estoy interesado en '+backpackProducts[backpack]+'. ¿Cuál es el precio?'
+      : b.message;
+    const target='https://wa.me/'+encodeURIComponent(recipient)+(message?'?text='+encodeURIComponent(message):'');
     // Preview services need metadata; visitors go straight to WhatsApp without rendering HTML.
     res.setHeader('Vary','User-Agent');
     const preview=/facebookexternalhit|Facebot|meta-externalagent|WhatsApp|Twitterbot|LinkedInBot|Slackbot|Discordbot|TelegramBot|SkypeUriPreview/i.test(req.headers['user-agent']||'');
@@ -381,6 +433,8 @@ async function publicHandler(req,res) {
   }catch(e){res.setHeader('Content-Type','text/html; charset=utf-8');res.statusCode=e.status||503;res.end(`<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Enlace no disponible</title><body><h1>${escape(e.status?e.message:'Servicio temporalmente no disponible.')}</h1></body></html>`);}
 }
 module.exports={adminHandler,publicHandler,cleanBrand,decodeLogo};
+
+
 
 
 
