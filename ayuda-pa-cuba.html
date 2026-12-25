@@ -1,27 +1,207 @@
 <!doctype html>
 <html lang="es-PE">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
-<title>Ayuda pa Cuba | El Bello Cubano</title><link rel="icon" href="assets/perfil-el-bello-cubano.webp">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#f7f2e8">
+<title>Ayuda navideña para Cuba | El Bello Cubano</title>
+<meta name="description" content="Ayuda navideña para familias en Cuba. Conoce la meta, dona por Yape y sigue la compra y entrega de alimentos.">
+<link rel="icon" href="assets/perfil-el-bello-cubano.webp">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/service-pages.css">
 <style>
-.help-content{max-width:760px}.service-intro{margin-bottom:12px}
-.help-content section{margin:12px 0}.goal-top{display:flex;justify-content:space-between;align-items:end;gap:12px}.goal-top p{margin:0;color:#666;font-size:14px}.goal-top strong{color:#405d39;font-size:clamp(22px,6vw,30px);white-space:nowrap}
-.bar{height:14px;background:#eceee9;border-radius:999px;margin:13px 0 8px}.status{color:#62635f;font-size:13px;margin:0 0 16px}.donate{width:100%;min-height:48px;border:0;border-radius:12px;background:#405d39;color:white;font:700 16px Inter,system-ui,sans-serif;cursor:pointer}.donate:focus-visible{outline:3px solid #c08c16;outline-offset:3px}.pay-note{color:#62635f;font-size:13px;margin:8px 0 0}.help-content h2{margin-bottom:8px}.help-content p{margin:8px 0}.help-content ol{padding-left:21px;line-height:1.65}.help-foot{text-align:center;color:#6c7069;font-size:13px;margin:24px 0}
-</style></head>
-<body class="service-page">
-<header class="service-header"><a class="back-home" href="./index.html" aria-label="Volver a la página principal" title="Volver"><svg viewBox="0 0 36 36" aria-hidden="true"><path d="M31 18H5M5 18 17 6M5 18 17 30"/></svg></a><img class="service-avatar" src="assets/perfil-el-bello-cubano.webp" alt="El Bello Cubano"></header>
-<div class="service-intro"><h1><span>Ayuda pa</span><span class="bello-flow">Cuba</span></h1></div>
-<main class="service-content help-content">
-<section aria-labelledby="meta"><div class="goal-top"><div><h2 id="meta">Juntos por Cuba</h2><p>Recaudación por confirmar</p></div><strong>Meta: S/ 1,000</strong></div>
-<div class="bar" role="img" aria-label="Avance aún no disponible"></div><p class="status">El avance se actualizará con los aportes confirmados.</p>
-<button class="donate" type="button" aria-describedby="donar-info">Quiero donar</button><p class="pay-note" id="donar-info">Datos de Yape y contacto por WhatsApp pendientes de configurar.</p>
+:root{color-scheme:light;--green:#174f35;--green-2:#286443;--cream:#fbf8f1;--ink:#202821;--muted:#5f685f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--cream);color:var(--ink);font-family:Inter,Arial,sans-serif}
+a{color:inherit}
+.help-wrap{width:min(100%,760px);margin:0 auto;padding:0 16px 30px}
+.help-header{height:54px;display:flex;align-items:center;justify-content:space-between}
+.back-home{display:inline-flex;align-items:center;gap:7px;text-decoration:none;color:var(--green);font-weight:700}
+.back-home svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.brand-mini{font-size:13px;color:#657166;font-weight:700}
+.campaign-banner{display:block;width:100%;height:auto;border-radius:18px;box-shadow:0 5px 20px #3e34201c}
+.campaign-lead{text-align:center;margin:12px 0 0;color:var(--green);font-size:clamp(14px,3.6vw,18px);font-weight:700}
+.end-date{text-align:center;margin:5px 0 0;color:#6a6c62;font-size:13px}
+.progress-card{margin:18px 0 0;padding:17px 18px 16px;border:1px solid #e4dfd2;border-radius:17px;background:#fff;box-shadow:0 5px 18px #4038260d}
+.progress-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;white-space:nowrap}
+.progress-heading h2{margin:0;color:var(--green);font-size:clamp(15px,4vw,20px);line-height:1.2}
+.progress-amount{margin:0;color:#26372b;font-size:clamp(13px,3.2vw,17px);font-weight:800;font-variant-numeric:tabular-nums}
+.progress-amount span{color:var(--green)}
+.progress-track{height:12px;margin:12px 0 7px;border-radius:999px;background:#e7e9e1;overflow:hidden}
+.progress-fill{height:100%;width:0;border-radius:inherit;background:linear-gradient(90deg,#f0b633,#4d925e);transition:width .35s ease}
+.progress-meta{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:12px}
+.progress-meta p{margin:0}
+.progress-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:13px}
+.button{min-height:45px;padding:10px 14px;border:0;border-radius:11px;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-align:center;text-decoration:none;font:700 14px Inter,Arial,sans-serif}
+.button-primary{background:var(--green);color:#fff}
+.button-secondary{background:#edf3ed;color:var(--green);border:1px solid #d5e2d4}
+.button svg{width:19px;height:19px;fill:currentColor;flex:0 0 auto}
+.section{margin:22px 0 0;padding:18px;border-radius:16px;background:#fff;border:1px solid #e8e3d8}
+.section h2{margin:0 0 8px;color:var(--green);font-size:19px;line-height:1.25}
+.section p{margin:8px 0;color:#4c554e;line-height:1.55;font-size:14px}
+.yape-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(190px,.88fr);gap:18px;align-items:center}
+.yape-copy p{font-size:14px}
+.yape-name{margin:12px 0 2px!important;color:#28252a!important;font-weight:800}
+.yape-phone{margin:2px 0 10px!important;color:#4d245d!important;font-size:17px!important;font-weight:800;font-variant-numeric:tabular-nums}
+.yape-qr-link{display:block;border-radius:14px;overflow:hidden;background:#7b0798;line-height:0}
+.yape-qr{display:block;width:100%;height:auto}
+.yape-hint{font-size:12px!important;color:#75756f!important}
+.contact-link{color:var(--green);font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+.step{padding:12px;border-radius:12px;background:#f5f6f0}
+.step strong{display:block;margin-bottom:4px;color:var(--green);font-size:13px}
+.step p{margin:0;font-size:12px;line-height:1.45}
+.agency-link{display:flex;align-items:center;justify-content:center;gap:12px;margin:15px 0 0;padding:11px 14px;border:1px solid #e3e8e0;border-radius:12px;background:#fbfcf8;text-decoration:none}
+.agency-link img{display:block;width:90px;height:42px;object-fit:contain}
+.agency-link span{font-size:12px;line-height:1.35;color:#4d584e}
+.gallery-card{min-height:108px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px;border:1px solid #e2e6dc;border-radius:13px;background:linear-gradient(135deg,#f4f7f0,#fff)}
+.gallery-info{min-width:0}
+.gallery-counter{margin:0 0 5px!important;color:#6d756b!important;font-size:11px!important;font-weight:700}
+.gallery-title{margin:0!important;color:#2c3f31!important;font-size:15px!important;font-weight:800}
+.gallery-open{display:inline-flex;margin-top:9px;color:var(--green);font-size:13px;font-weight:800;text-decoration:underline;text-underline-offset:3px}
+.gallery-nav{display:flex;gap:7px;flex:0 0 auto}
+.gallery-nav button{width:36px;height:36px;border:0;border-radius:50%;background:#e9f0e8;color:var(--green);font-size:22px;line-height:1;cursor:pointer}
+.gallery-nav button:focus-visible,.button:focus-visible,.back-home:focus-visible{outline:3px solid #c19525;outline-offset:3px}
+.privacy-note{font-size:12px!important;color:#6b7068!important}
+.help-footer{margin:22px 0 0;text-align:center;color:#73796f;font-size:12px;line-height:1.5}
+@media(max-width:520px){
+ .help-wrap{padding:0 12px 24px}.campaign-banner{border-radius:13px}
+ .progress-card{padding:14px 12px}.progress-heading{gap:5px}.progress-heading h2{font-size:14px}.progress-amount{font-size:12px}
+ .progress-actions{grid-template-columns:1fr 1fr;gap:7px}.button{padding:9px 8px;font-size:12px}
+ .section{padding:14px;margin-top:16px}.yape-layout{grid-template-columns:1fr;gap:12px}
+ .yape-qr-link{width:min(100%,340px);margin:auto}.yape-copy{text-align:center}
+ .steps{grid-template-columns:1fr}.step{padding:10px}
+}
+@media(prefers-reduced-motion:reduce){.progress-fill{transition:none}}
+</style>
+</head>
+<body>
+<div class="help-wrap">
+<header class="help-header">
+<a class="back-home" href="./index.html" aria-label="Volver al inicio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M5 12l7-7M5 12l7 7"/></svg><span>Inicio</span></a>
+<span class="brand-mini">El Bello Cubano</span>
+</header>
+
+<main>
+<img class="campaign-banner" src="assets/ayuda-navidad-cuba.webp" width="1400" height="735" alt="Ayuda navideña para Cuba: unidos con amor y solidaridad">
+<p class="campaign-lead">Una comida especial para familias en Cuba, hecha entre todos.</p>
+<p class="end-date">Campaña abierta hasta el 31 de diciembre de 2026</p>
+
+<section class="progress-card" aria-labelledby="progress-title">
+<div class="progress-heading">
+<h2 id="progress-title">Juntos por Cuba</h2>
+<p class="progress-amount"><span id="raised">S/ 0</span> de S/ 1,000</p>
+</div>
+<div id="progress-track" class="progress-track" role="progressbar" aria-label="Aportes confirmados para la meta" aria-valuemin="0" aria-valuemax="1000" aria-valuenow="0"><div id="progress-fill" class="progress-fill"></div></div>
+<div class="progress-meta"><p id="progress-status">S/ 0 confirmados</p><p>Meta: S/ 1,000</p></div>
+<div class="progress-actions">
+<a class="button button-primary" href="#yape">Donar con Yape</a>
+<a class="button button-secondary" href="https://ayuda-cuba.elbellocubano.com" target="_blank" rel="noopener noreferrer">Consultar por WhatsApp</a>
+</div>
 </section>
-<section><h2>Una ayuda hecha entre todos</h2><p>Queremos llevar alimentos a familias cubanas para que puedan compartir una comida especial. Cada aporte y cada vez que compartes esta iniciativa nos ayuda a acercarnos a la meta.</p></section>
-<section><h2>Así llegará tu ayuda</h2><p>Compartiremos el camino de la ayuda: desde la recaudación y la compra de alimentos hasta su entrega a las familias.</p><ol><li>Confirmaremos los aportes recibidos.</li><li>Compraremos y prepararemos los alimentos.</li><li>Mostraremos el envío y la entrega.</li><li>Compartiremos los resultados y agradecimientos.</li></ol><p class="status">Las fotos y videos se compartirán cuando estén disponibles, respetando la privacidad de las familias.</p></section>
-<section><h2>Gracias por ser parte</h2><p>Esta ayuda será posible gracias a cada persona que aporte o comparta. De pueblo a pueblo, con amor y solidaridad. ¡Dios te bendiga!</p></section>
-<p class="help-foot">El Bello Cubano · Vista de prueba</p></main>
-<script>document.querySelector('.donate').addEventListener('click',()=>{document.querySelector('#donar-info').textContent='Estamos preparando los datos para donar. Pronto podrás consultar cómo ayudar.';document.querySelector('#donar-info').setAttribute('role','status')});</script>
-</body></html>
+
+<section class="section" id="yape" aria-labelledby="yape-title">
+<div class="yape-layout">
+<div class="yape-copy">
+<h2 id="yape-title">Escanea el QR de Yape</h2>
+<p>Antes de confirmar, verifica que el pago aparezca a nombre de:</p>
+<p class="yape-name">Angel Yasmany Lamothe More</p>
+<p class="yape-phone">Yape: +51 964 912 979</p>
+<p>Si estás usando este mismo celular, abre Yape y busca el número indicado.</p>
+<p><a class="contact-link" href="https://ayuda-cuba.elbellocubano.com" target="_blank" rel="noopener noreferrer">¿Tienes una pregunta? Escríbenos por WhatsApp</a></p>
+</div>
+<a class="yape-qr-link" href="assets/yape-ayuda-pa-cuba.png" target="_blank" rel="noopener noreferrer" aria-label="Abrir el QR de Yape en tamaño completo">
+<img class="yape-qr" src="assets/yape-ayuda-pa-cuba.png" width="1008" height="1204" alt="QR de Yape para donar a nombre de Angel Yasmany Lamothe More">
+</a>
+</div>
+</section>
+
+<section class="section" aria-labelledby="process-title">
+<h2 id="process-title">Cómo llegará la ayuda</h2>
+<p>Con los aportes confirmados compraremos combos de alimentos en Cuba mediante Transfint Cuba. Después compartiremos el proceso, la entrega y el agradecimiento, cuidando la privacidad de las familias.</p>
+<div class="steps">
+<div class="step"><strong>1. Recaudar</strong><p>Registramos los aportes confirmados y mostramos el avance hacia S/ 1,000.</p></div>
+<div class="step"><strong>2. Comprar</strong><p>Coordinamos la compra de alimentos en Cuba con Transfint Cuba.</p></div>
+<div class="step"><strong>3. Compartir</strong><p>Publicamos fotos y videos del resultado con respeto y consentimiento.</p></div>
+</div>
+<a class="agency-link" href="https://transfint-cuba.elbellocubano.com" target="_blank" rel="noopener noreferrer">
+<img src="assets/transfint-logo-limpio.webp" alt="Transfint Cuba">
+<span>Conoce el servicio que ayudará con la compra y coordinación en Cuba.</span>
+</a>
+</section>
+
+<section class="section" aria-labelledby="gallery-title">
+<h2 id="gallery-title">Historias de ayuda</h2>
+<p>También puedes ver videos de ayudas compartidas anteriormente.</p>
+<div class="gallery-card" aria-live="polite">
+<div class="gallery-info">
+<p class="gallery-counter" id="gallery-counter">Video 1 de 4</p>
+<p class="gallery-title" id="gallery-label">Ayuda compartida en TikTok</p>
+<a class="gallery-open" id="gallery-link" href="https://vt.tiktok.com/ZStegQ171/" target="_blank" rel="noopener noreferrer">Ver video en TikTok ↗</a>
+</div>
+<div class="gallery-nav" aria-label="Cambiar video">
+<button type="button" id="gallery-prev" aria-label="Video anterior">‹</button>
+<button type="button" id="gallery-next" aria-label="Video siguiente">›</button>
+</div>
+</div>
+<p class="privacy-note">Las fotos y videos de esta campaña se publicarán cuando estén disponibles y con respeto a la privacidad de las familias.</p>
+</section>
+
+<section class="section">
+<h2>Gracias por ser parte</h2>
+<p>Tu aporte y el compartir esta iniciativa pueden ayudar a que más familias reciban una comida especial. Gracias por sumar con solidaridad. ¡Dios te bendiga!</p>
+</section>
+</main>
+
+<footer class="help-footer">El Bello Cubano · Todos los derechos reservados</footer>
+</div>
+
+<script>
+(()=>{'use strict';
+ const amount=document.getElementById('raised');
+ const status=document.getElementById('progress-status');
+ const fill=document.getElementById('progress-fill');
+ const track=document.getElementById('progress-track');
+ const fmt=new Intl.NumberFormat('es-PE',{maximumFractionDigits:0});
+ fetch('./recaudacion-pa-cuba.json',{cache:'no-store'})
+  .then(r=>{if(!r.ok)throw new Error('No se pudo leer el avance');return r.json()})
+  .then(data=>{
+   const goal=Number(data.meta),raised=Number(data.recaudado);
+   if(!Number.isFinite(goal)||goal<=0||!Number.isFinite(raised)||raised<0)return;
+   const current=Math.min(raised,goal),pct=Math.min(100,current/goal*100);
+   amount.textContent='S/ '+fmt.format(current);
+   status.textContent='S/ '+fmt.format(current)+' confirmados';
+   fill.style.width=pct+'%';
+   track.setAttribute('aria-valuemax',String(goal));
+   track.setAttribute('aria-valuenow',String(current));
+   if(data.actualizado){
+    const date=new Date(data.actualizado+'T12:00:00');
+    if(!Number.isNaN(date.getTime()))status.title='Actualizado el '+date.toLocaleDateString('es-PE');
+   }
+  }).catch(()=>{status.textContent='Avance en actualización';});
+ const videos=[
+  {url:'https://vt.tiktok.com/ZStegQ171/',platform:'TikTok'},
+  {url:'https://vt.tiktok.com/ZStegGUrq/',platform:'TikTok'},
+  {url:'https://vt.tiktok.com/ZStegWCLQ/',platform:'TikTok'},
+  {url:'https://www.facebook.com/share/r/1FqLi44kWH/',platform:'Facebook'}
+ ];
+ let index=0;
+ const label=document.getElementById('gallery-label');
+ const counter=document.getElementById('gallery-counter');
+ const link=document.getElementById('gallery-link');
+ function showVideo(){
+  const item=videos[index];
+  counter.textContent='Video '+(index+1)+' de '+videos.length;
+  label.textContent='Ayuda compartida en '+item.platform;
+  link.href=item.url;
+  link.textContent='Ver video en '+item.platform+' ↗';
+ }
+ document.getElementById('gallery-prev').addEventListener('click',()=>{index=(index+videos.length-1)%videos.length;showVideo()});
+ document.getElementById('gallery-next').addEventListener('click',()=>{index=(index+1)%videos.length;showVideo()});
+})();
+</script>
+</body>
+</html>
