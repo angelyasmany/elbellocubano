@@ -8,14 +8,14 @@
 <link rel="stylesheet" href="assets/service-pages.css">
 <style>
 .help-content{max-width:760px}.service-intro{margin-bottom:12px}
-.help-content section{margin:12px 0}.goal-top{display:flex;justify-content:space-between;align-items:end;gap:12px}.goal-top p{margin:0;color:#666;font-size:14px}.goal-top strong{color:#405d39;font-size:clamp(22px,6vw,30px);white-space:nowrap}
-.bar{height:14px;background:#eceee9;border-radius:999px;margin:13px 0 8px;overflow:hidden}.bar-fill{height:100%;width:0;background:#4b8a56;border-radius:inherit;transition:width .25s ease}
-.status{color:#62635f;font-size:13px;margin:0 0 16px}.donate{width:100%;min-height:48px;border:0;border-radius:12px;background:#405d39;color:white;font:700 16px Inter,system-ui,sans-serif;cursor:pointer}.donate:focus-visible,.payment-contact:focus-visible,.transfint-mini a:focus-visible{outline:3px solid #c08c16;outline-offset:3px}
+.help-content section{margin:12px 0}.goal-top{display:flex;justify-content:space-between;align-items:end;gap:12px}.goal-top p{margin:0;color:#666;font-size:14px}.goal-top strong{color:#04c5b7;font-size:clamp(22px,6vw,30px);white-space:nowrap}
+.bar{height:14px;background:#eceee9;border-radius:999px;margin:13px 0 8px;overflow:hidden}.bar-fill{height:100%;width:0;background:#04c5b7;border-radius:inherit;transition:width .25s ease}
+.status{color:#62635f;font-size:13px;margin:0 0 16px}.donate{width:100%;min-height:48px;border:0;border-radius:12px;background:#04c5b7;color:white;font:700 16px Inter,system-ui,sans-serif;cursor:pointer}.donate:focus-visible,.payment-contact:focus-visible,.transfint-mini a:focus-visible{outline:3px solid #c08c16;outline-offset:3px}
 .pay-note{color:#62635f;font-size:13px;margin:8px 0 0}.help-content h2{margin-bottom:8px}.help-content p{margin:8px 0}.help-content ol{padding-left:21px;line-height:1.65}.help-foot{text-align:center;color:#6c7069;font-size:13px;margin:24px 0}
 .transfint-mini{display:flex;justify-content:flex-end;margin:-5px 0 8px}.transfint-mini a{display:inline-flex;align-items:center;gap:6px;color:#4b5d4f;text-decoration:none;font-size:10px;font-weight:700}.transfint-mini img{display:block;width:108px;height:36px;object-fit:contain}
 .yape-panel{margin-top:14px;padding:14px;border:1px solid #e8e3d8;border-radius:14px;background:#fbfaf7;text-align:center}.yape-panel[hidden]{display:none}.yape-panel img{display:block;width:min(100%,360px);height:auto;margin:0 auto;border-radius:12px}
 .yape-name{margin:10px 0 0!important;font-weight:700;color:#4d3155}.payment-contact{display:inline-flex;align-items:center;justify-content:center;gap:8px;margin:10px auto 0;padding:9px 12px;border:1px solid #d8e3d6;border-radius:11px;background:#fff;color:#244e35;text-decoration:none;font-weight:800}
-.wa-mark{width:22px;height:22px;fill:none;stroke:#18864b;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.yape-mark{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:#781093;color:white;font-size:9px;font-weight:800}.contact-number{font-size:15px;white-space:nowrap}
+.wa-mark{width:22px;height:22px;fill:none;stroke:#18864b;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.yape-mark{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:#781093;color:white;font-size:9px;font-weight:800}.contact-number{font-size:15px;white-space:nowrap;color:#04c5b7}.yape-total{color:#04c5b7;font-weight:800}
 .campaign-deadline{font-size:12px!important;color:#62635f}
 @media(max-width:420px){.goal-top{align-items:center;gap:7px}.goal-top h2{font-size:17px}.goal-top strong{font-size:clamp(19px,5.6vw,25px)}.transfint-mini{margin-top:-4px}}
 @media(prefers-reduced-motion:reduce){.bar-fill{transition:none}}
@@ -25,7 +25,7 @@
 <div class="service-intro"><h1><span>Ayuda para</span><span class="bello-flow">Cuba</span></h1></div>
 <div class="transfint-mini"><a href="https://transfint-cuba.elbellocubano.com" target="_blank" rel="noopener noreferrer" aria-label="Contactar con Transfint Cuba"><img src="assets/transfint-logo-limpio.webp" alt="Transfint Cuba"></a></div>
 <main class="service-content help-content">
-<section aria-labelledby="meta"><div class="goal-top"><div><h2 id="meta">Juntos por Cuba</h2><p id="progress-status">Ya vamos reuniendo: S/ 0</p></div><strong>Meta: S/ 1,000</strong></div>
+<section aria-labelledby="meta"><div class="goal-top"><div><h2 id="meta">Juntos por Cuba</h2><p id="progress-status">Ya vamos reuniendo: <span class="yape-total" id="progress-amount">Y/ 0</span></p></div><strong>Meta: S/ 1,000</strong></div>
 <div class="bar" role="progressbar" aria-label="Avance hacia la meta" aria-valuemin="0" aria-valuemax="1000" aria-valuenow="0"><div class="bar-fill" id="progress-fill"></div></div>
 <button class="donate" id="open-yape" type="button" aria-expanded="false" aria-controls="yape-panel">Quiero donar</button>
 <p class="pay-note" id="donar-info">Pulsa para ver el QR de Yape.</p>
@@ -58,7 +58,7 @@
   const goal=Number(data.meta),raised=Number(data.recaudado);
   if(!Number.isFinite(goal)||goal<=0||!Number.isFinite(raised)||raised<0)return;
   const amount=Math.min(raised,goal),percent=Math.min(100,amount/goal*100);
-  document.getElementById('meta').parentElement.querySelector('p').textContent='Ya vamos reuniendo: S/ '+fmt.format(amount);
+  document.getElementById('progress-amount').textContent='Y/ '+fmt.format(amount);
   document.getElementById('progress-fill').style.width=percent+'%';
   const bar=document.querySelector('.bar');bar.setAttribute('aria-valuemax',String(goal));bar.setAttribute('aria-valuenow',String(amount));
  }).catch(()=>{});
