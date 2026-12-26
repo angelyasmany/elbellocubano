@@ -176,3 +176,8 @@
 @media(prefers-reduced-motion:no-preference){.theme-option{transition:background-color .15s ease,border-color .15s ease,color .15s ease}}
 
 :root[data-theme="dark"] .brand-statistics-button:hover,:root[data-theme="dark"] .brand-statistics-button:focus-visible,:root[data-theme="dark"] .brand-statistics-button:active{background:#252e28;color:#74e29a}
+
+:root[data-theme="dark"] .statistics-accesses{background:#191e1b;color:#f3f5f4;border-color:#303833}
+:root[data-theme="dark"] .statistics-accesses summary{color:#f3f5f4}
+:root[data-theme="dark"] .statistics-accesses .statistics-table-wrap{background:#111513;color:#f3f5f4}
+:root[data-theme="dark"] .statistics-table td{background:#111513;color:#f3f5f4;border-color:#303833}
