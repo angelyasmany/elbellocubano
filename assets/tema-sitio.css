@@ -1,0 +1,15 @@
+html[data-bello-theme="dark"]{color-scheme:dark;background:#111}
+html[data-bello-theme="dark"] body,html[data-bello-theme="dark"] .site{background:#111!important;color:#f3f4f6!important}
+html[data-bello-theme="dark"] .site{box-shadow:none}
+html[data-bello-theme="dark"] :is(.service,.service-body,.business,.card,.care-card,.care-info,.review-panel,.intro-card,.help-content section,.yape-panel,main:not(.site):not(.service-content):not(.remittance-main),.compact-card){background:#24262b!important;color:#f3f4f6!important;border-color:#444!important}
+html[data-bello-theme="dark"] .service-body::before{background:#24262b!important}
+html[data-bello-theme="dark"] :is(.service h2,.service-description,.location,.business figcaption,.businesses h2,.reach,.social .count,.social #ig-followers,.service-intro h1,.care-info h2,.care-info p,.review-title,.review-heading-row,.help-content h2,.help-content p,.copyright,.copyright-keywords,.copyright-blessing,.privacy-link,main:not(.site) h1,main:not(.site) h2,main:not(.site) p,main:not(.site) li){color:#f3f4f6!important}
+html[data-bello-theme="dark"] :is(.service-header .back-home,.promo-header .back-home){color:#fff!important;stroke:#fff}
+html[data-bello-theme="dark"] .privacy-link{color:#fff!important}
+html[data-bello-theme="light"] body:not(.service-page):not(:has(.site)){background:#f6f4ef;color:#18243a}
+html[data-bello-theme="light"] body:not(.service-page) main:not(.site){background:#fff;color:#18243a}
+html[data-bello-theme="light"] .privacy-link{color:#111!important}
+.bello-theme-toggle{position:fixed;z-index:100100;top:8px;left:8px;width:40px;height:40px;border-radius:50%;border:1px solid #aeb7bf;background:#fff;color:#171717;box-shadow:0 2px 8px #0003;font-size:21px;line-height:1;display:grid;place-items:center;cursor:pointer}
+html[data-bello-theme="dark"] .bello-theme-toggle{background:#272a30;color:#fff;border-color:#727985}
+html:has(.service-header) .bello-theme-toggle,html:has(.promo-header) .bello-theme-toggle{top:60px}
+@media(prefers-reduced-motion:reduce){.bello-theme-toggle{transition:none}}
