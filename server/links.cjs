@@ -321,6 +321,14 @@ async function adminHandler(req,res) {
     }
     if(!s)throw fail(401,'Inicia sesión para continuar.');
     if(!safeEqual(s.csrf,req.headers['x-csrf-token']||''))throw fail(403,'Tu sesión cambió. Actualiza el panel.');
+    if(action==='donation-correct'){
+      const cents=input.cents,expected=input.expectedCents;
+      if(!Number.isSafeInteger(cents)||cents<0||cents>100000000||!Number.isSafeInteger(expected)||expected<0)throw fail(400,'Escribe un total válido.');
+      const old=await read('ayuda-cuba-total.json');const previous=old?.data?.cents??0;
+      if(!Number.isSafeInteger(previous)||previous<0)throw fail(503,'El total no está disponible.');
+      if(previous!==expected)throw fail(409,'El total cambió. Actualiza antes de corregirlo.');
+      await write('ayuda-cuba-total.json',{cents,updatedAt:new Date().toISOString()},old?.etag);return json(res,200,{recaudado:cents/100});
+    }
     if(action==='donation-add'){
       const cents=Number(input.cents);if(!Number.isSafeInteger(cents)||cents<=0||cents>100000000)throw fail(400,'Escribe un aporte válido mayor que cero.');
       const old=await read('ayuda-cuba-total.json');const previous=old?.data?.cents??0;if(!Number.isSafeInteger(previous)||previous<0||!Number.isSafeInteger(previous+cents))throw fail(503,'El total no está disponible.');
