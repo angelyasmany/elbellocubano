@@ -87,11 +87,6 @@
       "permanent": true
     },
     {
-      "source": "/tienda-virtual.html",
-      "destination": "/tienda-de-instrumentos.html",
-      "permanent": true
-    },
-    {
       "source": "/enviar-dinero-a-cuba.html",
       "destination": "/enviar-dinero.html",
       "permanent": true
