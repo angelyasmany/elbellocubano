@@ -13,3 +13,9 @@ html[data-bello-theme="light"] .privacy-link{color:#111!important}
 html[data-bello-theme="dark"] .bello-theme-toggle{background:#272a30;color:#fff;border-color:#727985}
 html:has(.service-header) .bello-theme-toggle,html:has(.promo-header) .bello-theme-toggle{top:60px}
 @media(prefers-reduced-motion:reduce){.bello-theme-toggle{transition:none}}
+
+html[data-bello-theme="dark"] :is(.promo,.promo-featured){background:#24262b!important;color:#f3f4f6!important;border-color:#555!important}
+html[data-bello-theme="dark"] :is(.promo,.promo-featured) :is(h3,li,b){color:#f3f4f6!important}
+html[data-bello-theme="dark"] .promo-header + * h1 > span:first-child,html[data-bello-theme="dark"] body:has(.promo-header) h1 > span:first-child{color:#f3f4f6!important}
+html[data-bello-theme="dark"] :is(.goal-top strong,.yape-total){color:#aee1ac!important}
+html[data-bello-theme="dark"] .calculator-card .brand{background:#fff;border-radius:8px;padding:6px}
