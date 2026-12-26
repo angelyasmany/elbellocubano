@@ -281,6 +281,7 @@ async function adminHandler(req,res) {
     if(tenantHost(req)!==null)throw fail(404,'Operación no disponible.');
     secret();const state=await read('registry.json',req.method==='POST');const s=session(req,state);const action=String(req.query?.action||'status');
     if(req.method==='GET') {
+      if(action==='donation-total'){const saved=await read('ayuda-cuba-total.json',false);const cents=saved?.data?.cents??0;if(!Number.isSafeInteger(cents)||cents<0)throw fail(503,'El total no está disponible.');return json(res,200,{meta:1000,recaudado:cents/100});}
       if(action==='status')return json(res,200,{configured:!!state?.data.admin,authenticated:!!s,recoveryChannels:recovery.status().channels,...(s?{username:state.data.admin.username,csrf:s.csrf}:{})});
       if(!s)throw fail(401,'Inicia sesión para continuar.');
       if(action==='recovery-settings')return json(res,200,recovery.status(state.data.admin));
@@ -320,6 +321,11 @@ async function adminHandler(req,res) {
     }
     if(!s)throw fail(401,'Inicia sesión para continuar.');
     if(!safeEqual(s.csrf,req.headers['x-csrf-token']||''))throw fail(403,'Tu sesión cambió. Actualiza el panel.');
+    if(action==='donation-add'){
+      const cents=Number(input.cents);if(!Number.isSafeInteger(cents)||cents<=0||cents>100000000)throw fail(400,'Escribe un aporte válido mayor que cero.');
+      const old=await read('ayuda-cuba-total.json');const previous=old?.data?.cents??0;if(!Number.isSafeInteger(previous)||previous<0||!Number.isSafeInteger(previous+cents))throw fail(503,'El total no está disponible.');
+      const updated={cents:previous+cents,updatedAt:new Date().toISOString()};await write('ayuda-cuba-total.json',updated,old?.etag);return json(res,200,{recaudado:updated.cents/100});
+    }
     if(action==='recovery-enroll-start')return json(res,200,await recovery.start(req,input,state,'enroll'));
     if(action==='recovery-enroll-resend')return json(res,200,await recovery.resend(req,input,state,'enroll'));
     if(action==='recovery-enroll-finish')return json(res,200,await recovery.finish(req,input,state,'enroll'));

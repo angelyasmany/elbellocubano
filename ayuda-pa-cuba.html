@@ -24,7 +24,7 @@
 <header class="service-header"><a class="back-home" href="./index.html" aria-label="Volver a la página principal" title="Volver"><svg viewBox="0 0 36 36" aria-hidden="true"><path d="M31 18H5M5 18 17 6M5 18 17 30"/></svg></a><img class="service-avatar" src="assets/perfil-el-bello-cubano.webp" alt="El Bello Cubano"></header>
 <div class="service-intro"><h1><span>Ayuda para</span><span class="bello-flow">Cuba</span></h1></div>
 <main class="service-content help-content">
-<section aria-labelledby="meta"><div class="goal-top"><div><h2 id="meta">Juntos por Cuba</h2><p id="progress-status">Ya vamos reuniendo: <span class="yape-total" id="progress-amount">S/ 0</span></p></div><strong>Meta: S/ 1,000</strong></div>
+<section aria-labelledby="meta"><div class="goal-top"><div><h2 id="meta">Juntos por Cuba</h2><p id="progress-status">Ya vamos reuniendo: <span class="yape-total" id="progress-amount">Cargando…</span></p></div><strong>Meta: S/ 1,000</strong></div>
 <div class="bar" role="progressbar" aria-label="Avance hacia la meta" aria-valuemin="0" aria-valuemax="1000" aria-valuenow="0"><div class="bar-fill" id="progress-fill"></div></div>
 <p>Antes de que termine el año, queremos ayudar a familias cubanas a compartir una comida digna de fin de año. Con tu apoyo y la meta de S/ 1,000, queremos ayudar a tres familias cubanas.</p>
 <a class="qr-heading" href="https://ayuda-cuba.elbellocubano.com" target="_blank" rel="noopener noreferrer" aria-label="Abrir WhatsApp de Ayuda pa Cuba">QR de Yape</a>
@@ -45,15 +45,15 @@
 </main>
 <script>
 (()=>{'use strict';
- const fmt=new Intl.NumberFormat('es-PE',{maximumFractionDigits:0});
- fetch('./ayuda-pa-cuba.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error();return r.json()}).then(data=>{
+ const fmt=new Intl.NumberFormat('es-PE',{maximumFractionDigits:2});
+ fetch('/api/enlaces?action=donation-total',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error();return r.json()}).then(data=>{
   const goal=Number(data.meta),raised=Number(data.recaudado);
   if(!Number.isFinite(goal)||goal<=0||!Number.isFinite(raised)||raised<0)return;
-  const amount=Math.min(raised,goal),percent=Math.min(100,amount/goal*100);
+  const amount=raised,percent=Math.min(100,amount/goal*100);
   document.getElementById('progress-amount').textContent='S/ '+fmt.format(amount);
   document.getElementById('progress-fill').style.width=percent+'%';
-  const bar=document.querySelector('.bar');bar.setAttribute('aria-valuemax',String(goal));bar.setAttribute('aria-valuenow',String(amount));
- }).catch(()=>{});
+  const bar=document.querySelector('.bar');bar.setAttribute('aria-valuemax',String(goal));bar.setAttribute('aria-valuenow',String(Math.min(amount,goal)));
+ }).catch(()=>{document.getElementById('progress-amount').textContent='No disponible';});
 })();
 </script>
 </body></html>
