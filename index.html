@@ -879,8 +879,8 @@ body{
 <link rel="stylesheet" href="/assets/contacto-whatsapp.css">
 <script defer src="/assets/contacto-whatsapp.js"></script>
 <style>#services .service[data-kind="paquetes"] h2{font-size:2.8cqw;line-height:1.12;overflow-wrap:normal;letter-spacing:-.055em}</style>
-<style id="ebc-backpack-card">.business-grid .backpack-card img{height:auto;max-height:none;aspect-ratio:3/2;object-fit:contain;background:#faf1e6}</style>
-</head>
+
+<style>.business-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.business-grid>.business:only-child{grid-column:2}</style></head>
 <body>
 
 <main class="site">
@@ -903,7 +903,7 @@ body{
 <article aria-label="Abrir servicio de envíos internacionales" class="service" data-kind="paquetes" role="link" tabindex="0"><img loading="eager" decoding="async" alt="Avión con el rótulo Remesas JJ y caja abierta con una tableta y pantalones doblados" class="service-photo" srcset="assets/envio-paquetes-remesas-jj-vertical-360w.webp 360w, assets/envio-paquetes-remesas-jj-vertical-720w.webp 720w" sizes="(max-width: 940px) 24vw, 215px" src="assets/envio-paquetes-remesas-jj-vertical-720w.webp"/><div class="service-body"><h2>Envíos<br/>internacionales</h2><a class="action" data-package-whatsapp="Hola, vengo de parte del Bello Cubano y quiero información para hacer envíos internacionales con la agencia Peruven." href="https://wa.me/51970342941?text=Hola%2C%20vengo%20de%20parte%20del%20Bello%20Cubano%20y%20quiero%20informaci%C3%B3n%20para%20hacer%20env%C3%ADos%20internacionales%20con%20la%20agencia%20Peruven." rel="noopener noreferrer" target="_blank"><svg class="ebc-wa-icon" aria-hidden="true" viewBox="0 0 32 32"><path fill="currentColor" d="M16 2.5A13.4 13.4 0 0 0 4.5 22.8L2.6 29l6.5-1.8A13.5 13.5 0 1 0 16 2.5Zm0 24.3a10.8 10.8 0 0 1-5.5-1.5l-.4-.2-3.8 1.1 1.1-3.7-.3-.4A10.8 10.8 0 1 1 16 26.8Zm6.1-8.1c-.3-.2-1.8-.9-2.1-1-.3-.1-.5-.2-.7.2-.2.3-.8 1-.9 1.1-.2.1-.4.1-.7 0-.3-.2-1.2-.5-2.2-1.4-.8-.7-1.4-1.6-1.6-1.9-.2-.3 0-.5.2-.6l.5-.6c.1-.2.2-.4.1-.6l-.9-2.2c-.2-.5-.4-.4-.7-.4h-.6c-.2 0-.6.1-.9.4-.3.3-1.2 1.1-1.2 2.6s1.2 2.9 1.3 3.1c.2.2 2.4 3.7 5.8 5.1.8.4 1.4.5 1.9.6.8.1 1.5.1 2.1-.1.6-.2 1.8-.8 2.1-1.6.3-.7.3-1.4.2-1.6-.1-.2-.3-.3-.6-.5Z"/></svg><span class="ebc-action-label">Enviar</span><svg aria-hidden="true" viewbox="0 0 24 24"><path d="m8 3 9 9-9 9"></path></svg></a></div></article>
 </div>
 </section>
-<section aria-labelledby="businesses-title" class="businesses"><h2 id="businesses-title">Servicios exclusivos</h2><div class="business-grid"><a class="business business-card-link" href="masajes-profesionales.html"><figure><img src="assets/servicio-massage.webp" alt="Masajes profesionales" decoding="async"><figcaption>Masajes profesionales</figcaption></figure></a><a class="business business-card-link backpack-card" href="tienda-cubana.html" aria-label="Comprar: Diseña tu mochila"><figure><img src="assets/servicio-mochilas.webp" alt="Diseña tu mochila: banderas de Cuba, Perú y Venezuela" decoding="async"><figcaption>Comprar</figcaption></figure></a></div></section>
+<section aria-labelledby="businesses-title" class="businesses"><h2 id="businesses-title">Servicios exclusivos</h2><div class="business-grid"><a class="business business-card-link" href="masajes-profesionales.html"><figure><img src="assets/servicio-massage.webp" alt="Masajes profesionales" decoding="async"><figcaption>Masajes profesionales</figcaption></figure></a></div></section>
 <p class="reach" data-state="waiting" id="reach" title="Total pendiente de las cuatro redes."><strong id="reach-total">—</strong>
   <span id="reach-label">Seguidores en redes</span>
 </p>
@@ -1050,6 +1050,7 @@ for (const slot of document.querySelectorAll('.business-slot')) {
     });
     function openService(card){
       if(card.dataset.kind==='musica'){ window.location.href='clases-de-musica.html'; return; }
+      if(card.dataset.kind==='paquetes'){ window.location.href='envios-internacionales.html'; return; }
       const action=card.querySelector('.action');
       action.click();
     }
@@ -1376,16 +1377,9 @@ for (const slot of document.querySelectorAll('.business-slot')) {
   window.addEventListener('click', function (evento) {
     if (!evento.isTrusted || evento.button !== 0 || evento.ctrlKey || evento.metaKey || evento.altKey || evento.shiftKey) return;
     if (!(evento.target instanceof Element)) return;
-    if (evento.target.closest('.service[data-kind="paquetes"]')) avisarPaquetePrincipal();
+    if (evento.target.closest('.service[data-kind="paquetes"] [data-package-whatsapp]')) avisarPaquetePrincipal();
   }, true);
 
-  // El contenedor también admite abrirse con Enter o Espacio (sin usar un enlace).
-  window.addEventListener('keydown', function (evento) {
-    if (!evento.isTrusted || (evento.key !== 'Enter' && evento.key !== ' ')) return;
-    if (!(evento.target instanceof Element)) return;
-    const tarjeta = evento.target.closest('.service[data-kind="paquetes"]');
-    if (tarjeta && evento.target === tarjeta && !evento.repeat) avisarPaquetePrincipal();
-  }, true);
 
 })();
 </script>
