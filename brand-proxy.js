@@ -30,7 +30,8 @@ export default function brandProxy(request) {
   // Serve the donation page on its own hostname while keeping other subdomains intact.
   if(host==='ayuda-pa-cuba.elbellocubano.com') {
     if(!['GET','HEAD'].includes(request.method))return new Response('No disponible.',{status:405});
-    if(url.pathname==='/'){url.pathname='/ayuda-pa-cuba.html';return rewrite(url);}
+    let campaignPath=url.pathname;try{campaignPath=decodeURIComponent(campaignPath);}catch{}
+    if(/^\/[\u200b-\u200d\u2060\ufeff]*\/?$/.test(campaignPath)){url.pathname='/ayuda-pa-cuba.html';return rewrite(url);}
     if(url.pathname.startsWith('/assets/') || (url.pathname==='/api/enlaces' && url.searchParams.get('action')==='donation-total'))return next();
     const destination=new URL(url.pathname+url.search,'https://elbellocubano.com');
     return new Response(null,{status:307,headers:{Location:destination.toString(),'Cache-Control':'no-store'}});
