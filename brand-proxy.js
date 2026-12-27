@@ -27,6 +27,12 @@ export default function brandProxy(request) {
     }
     if(cleaned)return new Response(null,{status:307,headers:{Location:url.toString(),'Cache-Control':'no-store'}});
   }
+  // Donation campaign shortcut; keep the separate WhatsApp subdomain unchanged.
+  if(host==='ayuda-pa-cuba.elbellocubano.com' && url.pathname==='/') {
+    const destination=new URL('https://elbellocubano.com/ayuda-pa-cuba.html');
+    destination.search=url.search;
+    return new Response(null,{status:307,headers:{Location:destination.toString(),'Cache-Control':'no-store'}});
+  }
   // The canonical site, www, and deployment previews keep their existing routes.
   if(!host.endsWith(suffix)||host==='www'+suffix)return next();
   const slug=host.slice(0,-suffix.length);
