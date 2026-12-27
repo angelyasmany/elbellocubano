@@ -278,7 +278,8 @@ async function serveShareImage(req,res,b) {
 async function adminHandler(req,res) {
   headers(res);
   try {
-    if(tenantHost(req)!==null)throw fail(404,'Operación no disponible.');
+    const donationPublic=req.method==='GET' && requestHost(req)==='ayuda-pa-cuba.elbellocubano.com' && String(req.query?.action||'')==='donation-total';
+    if(tenantHost(req)!==null&&!donationPublic)throw fail(404,'Operación no disponible.');
     secret();const state=await read('registry.json',req.method==='POST');const s=session(req,state);const action=String(req.query?.action||'status');
     if(req.method==='GET') {
       if(action==='donation-total'){const saved=await read('ayuda-cuba-total.json',false);const cents=saved?.data?.cents??0;if(!Number.isSafeInteger(cents)||cents<0)throw fail(503,'El total no está disponible.');return json(res,200,{meta:1000,recaudado:cents/100});}

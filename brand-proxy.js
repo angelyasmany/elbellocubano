@@ -27,10 +27,12 @@ export default function brandProxy(request) {
     }
     if(cleaned)return new Response(null,{status:307,headers:{Location:url.toString(),'Cache-Control':'no-store'}});
   }
-  // Donation campaign shortcut; keep the separate WhatsApp subdomain unchanged.
-  if(host==='ayuda-pa-cuba.elbellocubano.com' && url.pathname==='/') {
-    const destination=new URL('https://elbellocubano.com/ayuda-pa-cuba.html');
-    destination.search=url.search;
+  // Serve the donation page on its own hostname while keeping other subdomains intact.
+  if(host==='ayuda-pa-cuba.elbellocubano.com') {
+    if(!['GET','HEAD'].includes(request.method))return new Response('No disponible.',{status:405});
+    if(url.pathname==='/'){url.pathname='/ayuda-pa-cuba.html';return rewrite(url);}
+    if(url.pathname.startsWith('/assets/') || (url.pathname==='/api/enlaces' && url.searchParams.get('action')==='donation-total'))return next();
+    const destination=new URL(url.pathname+url.search,'https://elbellocubano.com');
     return new Response(null,{status:307,headers:{Location:destination.toString(),'Cache-Control':'no-store'}});
   }
   // The canonical site, www, and deployment previews keep their existing routes.
