@@ -747,3 +747,29 @@ test('detect social app referrals and campaign markers for both personal aliases
   assert.doesNotMatch(JSON.stringify(report),/private-click-id|private-meta-id|android-app:\/\//);
   const global=(await call('global-statistics')).data;assert.equal(global.links[0].name,'El Bello Cubano');
 });
+
+
+test('campaign payment choices preserve its recipient, generic greeting, and other brand links',async()=>{
+  await setup();
+  const donation=await call('save',brand({name:'Ayuda para Cuba',slug:'ayuda-cuba',message:'Hola, quiero apoyar a Cuba.'}));assert.equal(donation.statusCode,200);revision=donation.data.revision;
+  const other=await call('save',brand({slug:'otro-negocio',message:'Hola, otra marca.'}));assert.equal(other.statusCode,200);
+  const headers={host:'ayuda-cuba.elbellocubano.com','user-agent':'Mozilla/5.0'};
+  const initial=await call('',null,{public:true,headers,query:{}});assert.equal(initial.statusCode,302);
+  const original=new URL(initial.headers.location);assert.equal(original.searchParams.get('text'),'Hola, quiero apoyar a Cuba.');
+  for(const [method,label] of [['yape','Yape'],['paypal','PayPal'],['transferencia','transferencia bancaria']]){
+    const r=await call('',null,{public:true,headers,query:{metodo:method,text:'Do not forward this'}});assert.equal(r.statusCode,302);
+    const u=new URL(r.headers.location);assert.equal(u.origin,original.origin);assert.equal(u.pathname,original.pathname);
+    assert.equal(u.searchParams.get('text'),'Hola, quiero apoyar a Ayuda para Cuba por '+label+'. ¿Me indican cómo aportar?');
+    const preview=await call('',null,{public:true,headers:{...headers,'user-agent':'facebookexternalhit/1.1'},query:{metodo:method}});assert.equal(preview.statusCode,200);assert.ok(preview.body.includes(r.headers.location));
+  }
+  for(const metodo of ['__proto__','arbitrary',['yape','paypal']]){
+    const r=await call('',null,{public:true,headers,query:{metodo}});assert.equal(r.headers.location,initial.headers.location);
+  }
+  for(const query of [{slug:'ayuda-cuba',metodo:'paypal'},{slug:'otro-negocio',metodo:'paypal'}]){
+    const r=await call('',null,{public:true,headers:{host:'elbellocubano.com','user-agent':'Mozilla/5.0'},query});assert.equal(new URL(r.headers.location).searchParams.get('text'),query.slug==='ayuda-cuba'?'Hola, quiero apoyar a Cuba.':'Hola, otra marca.');
+  }
+  const otherHost=await call('',null,{public:true,headers:{host:'otro-negocio.elbellocubano.com','user-agent':'Mozilla/5.0'},query:{metodo:'paypal'}});assert.equal(new URL(otherHost.headers.location).searchParams.get('text'),'Hola, otra marca.');
+  const html=require('node:fs').readFileSync(require('node:path').join(__dirname,'../ayuda-pa-cuba.html'),'utf8');
+  const urls=[...html.matchAll(/class="payment-choice" href="([^"]+)"/g)].map(m=>new URL(m[1]));
+  assert.deepEqual(urls.map(u=>[u.host,u.searchParams.get('metodo')]),[['ayuda-cuba.elbellocubano.com','yape'],['ayuda-cuba.elbellocubano.com','paypal'],['ayuda-cuba.elbellocubano.com','transferencia']]);
+});

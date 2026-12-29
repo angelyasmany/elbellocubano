@@ -428,7 +428,12 @@ async function publicHandler(req,res) {
     // Fixed messages prevent changes to the configured text of other links.
     const backpackProducts={cu:'una mochila cubana',pe:'una mochila de Perú',ve:'una mochila de Venezuela',us:'una mochila de Estados Unidos',co:'una mochila de Colombia',es:'una mochila de España',custom:'una mochila personalizada'};
     const backpack=typeof req.query?.mochila==='string'?req.query.mochila:'';
-    const message=tenant==='wa'&&b.personal===true&&Object.hasOwn(backpackProducts,backpack)
+    // Donation choices use a fixed message only on the campaign's WhatsApp subdomain.
+    const donationMethods={yape:'Yape',paypal:'PayPal',transferencia:'transferencia bancaria'};
+    const donationMethod=typeof req.query?.metodo==='string'?req.query.metodo:'';
+    const message=tenant==='ayuda-cuba'&&b.slug==='ayuda-cuba'&&Object.hasOwn(donationMethods,donationMethod)
+      ? 'Hola, quiero apoyar a Ayuda para Cuba por '+donationMethods[donationMethod]+'. ¿Me indican cómo aportar?'
+      : tenant==='wa'&&b.personal===true&&Object.hasOwn(backpackProducts,backpack)
       ? 'Estoy interesado en '+backpackProducts[backpack]+'. ¿Cuál es el precio?'
       : b.message;
     const target='https://wa.me/'+encodeURIComponent(recipient)+(message?'?text='+encodeURIComponent(message):'');
