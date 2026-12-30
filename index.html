@@ -916,7 +916,7 @@ body{
 <!-- Espacio reservado para anuncio manual adaptable de AdSense; activar al obtener el bloque aprobado. -->
 <section id="adsense-footer-slot" aria-label="Simulación de publicidad" style="box-sizing:border-box;width:93.8%;max-width:none;min-height:90px;margin:12px auto;display:grid;place-items:center;border:1px dashed #aaa;border-radius:6px;background:#f5f5f5;color:#555;font-size:13px;text-align:center">Publicidad · Vista previa (simulación)</section>
 <footer class="copyright">
-  <nav aria-label="Información adicional" style="text-align:center;line-height:1.8"><a href="/clases-de-musica.html">Información sobre clases de música</a> · <a href="/envios-internacionales.html">Información sobre envíos</a> · <a href="/privacidad.html">Política de privacidad</a></nav>
+  <nav aria-label="Información adicional" style="text-align:center;line-height:1.8"><a href="/privacidad.html">Política de privacidad</a></nav>
   <span></span>
   <span class="copyright-blessing">Dios te bendiga</span>
   <span class="copyright-keywords">Cubanos en Perú · elBelloCubano · Cubanos · Peruanos</span>
@@ -1050,8 +1050,10 @@ for (const slot of document.querySelectorAll('.business-slot')) {
       link.rel='noopener noreferrer';
     });
     function openService(card){
+      const destinations={musica:'/clases-de-musica.html',paquetes:'/envios-internacionales.html'};
+      if(destinations[card.dataset.kind]){window.location.href=destinations[card.dataset.kind];return;}
       const action=card.querySelector('.action');
-      action.click();
+      if(action) action.click();
     }
     cards.forEach(card=>{card.addEventListener('click',event=>{if(event.target.closest('a,button'))return;openService(card)});card.addEventListener('keydown',event=>{if((event.key==='Enter'||event.key===' ')&&event.target===card){event.preventDefault();openService(card)}})});
   })();
@@ -1376,7 +1378,7 @@ for (const slot of document.querySelectorAll('.business-slot')) {
   window.addEventListener('click', function (evento) {
     if (!evento.isTrusted || evento.button !== 0 || evento.ctrlKey || evento.metaKey || evento.altKey || evento.shiftKey) return;
     if (!(evento.target instanceof Element)) return;
-    if (evento.target.closest('.service[data-kind="paquetes"]')) avisarPaquetePrincipal();
+    if (evento.target.closest('.service[data-kind="paquetes"] .action')) avisarPaquetePrincipal();
   }, true);
 
   // El contenedor también admite abrirse con Enter o Espacio (sin usar un enlace).
@@ -1384,7 +1386,7 @@ for (const slot of document.querySelectorAll('.business-slot')) {
     if (!evento.isTrusted || (evento.key !== 'Enter' && evento.key !== ' ')) return;
     if (!(evento.target instanceof Element)) return;
     const tarjeta = evento.target.closest('.service[data-kind="paquetes"]');
-    if (tarjeta && evento.target === tarjeta && !evento.repeat) avisarPaquetePrincipal();
+    if (tarjeta && evento.target.closest('.action') && !evento.repeat) avisarPaquetePrincipal();
   }, true);
 
 })();
