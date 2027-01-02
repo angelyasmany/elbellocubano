@@ -3,10 +3,31 @@
   "headers": [
     {
       "source": "/(.*)",
-      "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
     }
   ],
   "rewrites": [
+    {
+      "source": "/api/youtube",
+      "destination": "https://elbellocubano.com/api/youtube"
+    },
+    {
+      "source": "/api/tiktok",
+      "destination": "https://elbellocubano.com/api/tiktok"
+    },
+    {
+      "source": "/api/instagram",
+      "destination": "https://elbellocubano.com/api/instagram"
+    },
+    {
+      "source": "/api/facebook",
+      "destination": "https://elbellocubano.com/api/facebook"
+    },
     {
       "source": "/api/social-snapshot",
       "destination": "https://elbellocubano.com/api/social-snapshot"

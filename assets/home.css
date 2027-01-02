@@ -814,7 +814,6 @@ dialog a { display: inline-block; color: #842b18; text-decoration: underline; }
 
 @media (max-width: 700px) {
   .service-content h2 a { align-items: center; }
-  .services .service-card:nth-child(2) .service-content h2 { font-size: clamp(9px, 2.75vw, 12px); }
   .service-whatsapp { gap: 3px; margin-top: 6px; padding: 5px 6px; font-size: clamp(8px, 2.25vw, 10px); }
   .service-whatsapp svg { width: 12px; height: 12px; }
 }
