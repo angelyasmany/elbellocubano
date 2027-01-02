@@ -32,7 +32,7 @@
   function render(items) {
     list.replaceChildren();
     if (!items.length) { showEmpty('Pronto publicaremos nuevas oportunidades de trabajo.'); return; }
-    status.textContent = items.length + ' oportunidad' + (items.length === 1 ? '' : 'es') + ' disponible' + (items.length === 1 ? '' : 's') + '.';
+    status.textContent = '';
     for (const item of items) {
       const card = document.createElement('article'); card.className = 'job-public-card';
       const media = document.createElement('div'); media.className = 'job-public-media';
