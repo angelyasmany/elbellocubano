@@ -303,7 +303,7 @@ async function adminHandler(req,res) {
       }
       if(!s)throw fail(401,'Inicia sesión para continuar.');
       if(action==='recovery-settings')return json(res,200,recovery.status(state.data.admin));
-      if(action==='jobs'){const saved=await read('trabajos.json',false);const items=(saved?.data?.items||[]).map(item=>{const photoPaths=Array.isArray(item.photoPaths)&&item.photoPaths.length?item.photoPaths:(item.photoPath?[item.photoPath]:[]);const photoUrls=photoPaths.map((_,index)=>'/api/enlaces?action=job-photo&id='+encodeURIComponent(item.id)+'&index='+index);return {id:item.id,title:item.title,description:item.description,pay:item.pay||'',city:item.city||'',photoUrl:photoUrls[0]||'',photoUrls,createdAt:item.createdAt};});return json(res,200,{items});}
+      if(action==='jobs'){const saved=await read('trabajos.json',false);const items=(saved?.data?.items||[]).map(item=>{const photoPaths=Array.isArray(item.photoPaths)&&item.photoPaths.length?item.photoPaths:(item.photoPath?[item.photoPath]:[]);const photoUrls=photoPaths.map((_,index)=>'/api/enlaces?action=job-photo&id='+encodeURIComponent(item.id)+'&index='+index);return {id:item.id,title:item.title,description:item.description,pay:item.pay||'',city:item.city||'',phone:item.phone||'',photoUrl:photoUrls[0]||'',photoUrls,createdAt:item.createdAt};});return json(res,200,{items});}
       if(action==='brands')return json(res,200,{revision:state.data.revision,brands:state.data.brands.filter(b=>!b.deletedAt).map(publicBrand),trash:state.data.brands.filter(b=>b.deletedAt).map(publicBrand)});
       if(action==='global-statistics'){
         const period=Number(req.query.period||1);if(![1,7,30,90].includes(period))throw fail(400,'Período no válido.');
@@ -350,6 +350,24 @@ async function adminHandler(req,res) {
         for(let index=0;index<photos.length;index++){const photo=photos[index];await blob.put(photoPaths[index],photo.bytes,{access:'private',contentType:photo.type,addRandomSuffix:false});uploaded.push(photoPaths[index]);}
         const old=await read('trabajos.json');const items=old?.data?.items||[];const next={version:1,items:[{id,title,description,pay,city,phone:phoneDigits,photoPaths,createdAt:new Date().toISOString()},...items]};await write('trabajos.json',next,old?.etag);return json(res,201,{ok:true,id});
       }catch(err){for(const path of uploaded)try{await blob.del(path);}catch{}throw err;}
+    }
+    if(action==='job-update'){
+      const id=String(input.id||'');if(!id)throw fail(400,'No se encontró el trabajo.');
+      const title=String(input.title||'').trim(),description=String(input.description||'').trim(),pay=String(input.pay||'').trim(),city=String(input.city||'').trim(),phoneDigits=String(input.phone||'').replace(/\D/g,'');
+      if(title.length<2||title.length>100||description.length<5||description.length>1200||pay.length<1||pay.length>80||city.length<2||city.length>80||phoneDigits.length<8||phoneDigits.length>15)throw fail(400,'Completa el título, la descripción, el pago y la ciudad, e ingresa un WhatsApp válido.');
+      const old=await read('trabajos.json');const items=old?.data?.items||[];const item=items.find(row=>row.id===id);if(!item)throw fail(404,'El trabajo ya no está disponible.');
+      let photoPaths=Array.isArray(item.photoPaths)&&item.photoPaths.length?item.photoPaths:(item.photoPath?[item.photoPath]:[]),uploaded=[];
+      if(input.photos!==undefined){
+        if(!Array.isArray(input.photos)||input.photos.length<1||input.photos.length>5)throw fail(400,'Selecciona entre 1 y 5 imágenes.');
+        const photos=input.photos.map(decodeLogo),stamp=Date.now();photoPaths=photos.map((photo,index)=>ROOT+'job-photos/'+id+'-edit-'+stamp+'-'+index+'.'+photo.extension);
+        try{for(let index=0;index<photos.length;index++){const photo=photos[index];await blob.put(photoPaths[index],photo.bytes,{access:'private',contentType:photo.type,addRandomSuffix:false});uploaded.push(photoPaths[index]);}}
+        catch(err){for(const path of uploaded)try{await blob.del(path);}catch{}throw err;}
+      }
+      const updated={...item,title,description,pay,city,phone:phoneDigits,photoPaths,updatedAt:new Date().toISOString()};delete updated.photoPath;
+      try{await write('trabajos.json',{version:1,items:items.map(row=>row.id===id?updated:row)},old?.etag);}
+      catch(err){for(const path of uploaded)try{await blob.del(path);}catch{}throw err;}
+      if(uploaded.length){const oldPaths=Array.isArray(item.photoPaths)?item.photoPaths:(item.photoPath?[item.photoPath]:[]);for(const path of oldPaths)if(path?.startsWith(ROOT+'job-photos/')&&!path.includes('..'))try{await blob.del(path);}catch{}}
+      return json(res,200,{ok:true,id});
     }
     if(action==='job-delete'){
       const id=String(input.id||'');if(!id)throw fail(400,'No se encontró el trabajo.');
