@@ -231,25 +231,17 @@ if (servicesMenu) {
   });
 }
 
-/* Servicios del inicio: tres visibles, rotación suave y controles manuales. */
+/* Servicios del inicio: tres visibles, rotación suave y deslizamiento táctil. */
 (() => {
   const carousel = document.querySelector('.home-carousel');
   if (!carousel) return;
   const viewport = carousel.querySelector('.services-viewport');
   const track = carousel.querySelector('.services-track');
-  const prev = carousel.querySelector('.carousel-prev');
-  const next = carousel.querySelector('.carousel-next');
-  const toggle = carousel.querySelector('.carousel-toggle');
   if (!viewport || !track || track.children.length <= 3) return;
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
-  let running = !reduced.matches, animating = false, direction = 0, until = 0, touch = null, suppressClickUntil = 0;
+  let animating = false, direction = 0, until = 0, touch = null, suppressClickUntil = 0;
   function updateCards() {
     Array.from(track.children).forEach((card, index) => { card.inert = index >= 3; });
-  }
-  function refreshToggle() {
-    toggle.textContent = running ? '❚❚' : '▶';
-    toggle.setAttribute('aria-label', running ? 'Pausar rotación' : 'Reanudar rotación');
-    toggle.setAttribute('aria-pressed', String(!running));
   }
   function stepSize() {
     return track.firstElementChild.getBoundingClientRect().width + (parseFloat(getComputedStyle(track).columnGap) || 0);
@@ -284,9 +276,11 @@ if (servicesMenu) {
     if (event.target === track && event.propertyName === 'transform') finish();
   });
   window.addEventListener('resize', finish);
-  prev.addEventListener('click', () => move(-1, true));
-  next.addEventListener('click', () => move(1, true));
-  toggle.addEventListener('click', () => { running = !running; until = Date.now() + 1000; refreshToggle(); });
+  viewport.addEventListener('keydown', event => {
+    if (event.target !== viewport) return;
+    if (event.key === 'ArrowLeft') { event.preventDefault(); move(-1, true); }
+    if (event.key === 'ArrowRight') { event.preventDefault(); move(1, true); }
+  });
   viewport.addEventListener('touchstart', event => {
     if (event.touches.length === 1) touch = { x: event.touches[0].clientX, y: event.touches[0].clientY };
     else touch = null;
@@ -303,9 +297,9 @@ if (servicesMenu) {
   viewport.addEventListener('click', event => {
     if (Date.now() < suppressClickUntil) { event.preventDefault(); event.stopPropagation(); }
   }, true);
-  carousel.classList.add('is-enhanced'); updateCards(); refreshToggle();
+  carousel.classList.add('is-enhanced'); updateCards();
   setInterval(() => {
-    if (!running || document.hidden || Date.now() < until || (window.matchMedia('(hover: hover)').matches && carousel.matches(':hover')) || track.contains(document.activeElement)) return;
+    if (reduced.matches || document.hidden || Date.now() < until || (window.matchMedia('(hover: hover)').matches && carousel.matches(':hover')) || track.contains(document.activeElement)) return;
     move(1);
   }, 5000);
 })();
