@@ -19,14 +19,6 @@
   font-display: swap;
 }
 
-@font-face {
-  font-family: Nunito;
-  src: url(nunito-digits-bold.woff) format("woff");
-  font-weight: 700;
-  font-display: swap;
-  unicode-range: U+002C, U+0030-0039;
-}
-
 :root {
   --paper: #fbf5eb;
   --ink: #102c20;
@@ -274,7 +266,13 @@ img { display: block; max-width: 100%; }
 .service-card:focus-within, .story-card:focus-within { outline: 2px solid var(--rust); outline-offset: 2px; }
 .service-card:hover h2, .story-card:hover h3 { color: var(--rust); }
 
-.followers { text-align: center; padding: calc(13 * var(--unit)) 12px 0; }
+.followers {
+  --main-counter-unit: calc(min(100vw, 940px) / 100);
+  position: relative;
+  z-index: 1;
+  text-align: center;
+  padding: calc(13 * var(--unit)) 12px 0;
+}
 .follower-links {
   --follower-icon-size: clamp(20px, calc(26 * var(--unit)), 35px);
   width: min(100%, calc(570 * var(--unit)));
@@ -303,27 +301,30 @@ img { display: block; max-width: 100%; }
 }
 
 .follower-links .icon { width: var(--follower-icon-size); height: var(--follower-icon-size); }
-.follower-links strong, .followers data {
-  font-family: Nunito, system-ui, sans-serif;
+.follower-links strong {
+  font: 800 clamp(11px, calc(2.3 * var(--main-counter-unit)), 22px)/1 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   font-variant-numeric: lining-nums tabular-nums;
-  font-weight: 700;
 }
 
-.follower-links strong { font-size: clamp(14px, calc(21 * var(--unit)), 29px); line-height: 1.1; }
 .follower-links a:hover, .site-footer a:hover { color: var(--rust); }
 
 .followers h2 {
-  font-size: clamp(20px, calc(25 * var(--unit)), 33px);
-  line-height: 1.12;
-  margin: .24em 0 0;
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  margin: 0 0 clamp(9px, 1.4vw, 17px);
+  font: 700 clamp(12px, calc(1.8 * var(--main-counter-unit)), 18px)/1.3 Arial, Helvetica, sans-serif;
+  letter-spacing: normal;
+  color: #354831;
 }
 
 .followers data {
-  display: block;
-  margin-bottom: 2px;
-  font-size: clamp(42px, calc(61 * var(--unit)), 80px);
+  color: #405d39;
+  font-size: clamp(24px, calc(5 * var(--main-counter-unit)), 49px);
+  font-weight: 900;
+  font-variant-numeric: lining-nums tabular-nums;
   line-height: 1;
-  letter-spacing: 0;
+  letter-spacing: -.035em;
 }
 
 .stories {
@@ -335,26 +336,34 @@ img { display: block; max-width: 100%; }
 .stories::before, .stories::after {
   position: absolute;
   content: "";
-  top: calc(-29 * var(--unit));
+  top: calc(-57 * var(--unit));
   width: 22%;
-  height: calc(130 * var(--unit));
+  height: calc(158 * var(--unit));
   z-index: -1;
+  pointer-events: none;
   background-size: contain;
   background-repeat: no-repeat;
-  mix-blend-mode: darken;
+  opacity: .57;
+  mix-blend-mode: multiply;
+  filter: saturate(.7);
   mask-composite: intersect;
 }
 
 .stories::before {
   left: 0;
-  background-image: url(morro.webp);
-  mask-image: linear-gradient(90deg, #000 40%, transparent), linear-gradient(#000 62%, transparent);
+  background-image: url(capitolio-historias.webp);
+  background-position: 80% center;
+  background-size: auto 100%;
+  mask-image: radial-gradient(ellipse at 38% 46%, #000 25%, #000b 49%, transparent 74%),
+    linear-gradient(transparent, #000 16%, #000 75%, transparent);
 }
 
 .stories::after {
   right: 0;
-  background: url(machu-picchu.webp) right top / contain no-repeat;
-  mask-image: linear-gradient(270deg, #000 40%, transparent), linear-gradient(#000 62%, transparent);
+  background-image: url(machu-picchu.webp);
+  background-position: right center;
+  mask-image: radial-gradient(ellipse at 67% 46%, #000 27%, #000b 51%, transparent 75%),
+    linear-gradient(transparent, #000 16%, #000 75%, transparent);
 }
 
 .stories > h2 {
@@ -474,7 +483,7 @@ img { display: block; max-width: 100%; }
   justify-content: space-between;
   gap: 12px;
   border-top: 1px solid #e7dbcc;
-  padding: 9px 2.5% 16px;
+  padding: 9px 2.5% calc(76px + env(safe-area-inset-bottom, 0px));
   font: 400 clamp(13px, calc(15 * var(--unit)), 20px)/1.2 var(--serif);
 }
 
@@ -482,6 +491,24 @@ img { display: block; max-width: 100%; }
 .footer-brand { font-weight: 700; }
 .site-footer nav a { min-width: 32px; min-height: 32px; display: grid; place-items: center; }
 .site-footer .icon { width: 20px; height: 20px; }
+
+.floating-whatsapp:not([hidden]) {
+  position: fixed;
+  right: calc(14px + env(safe-area-inset-right, 0px));
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  z-index: 6;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: #087d47;
+  color: #fff;
+  box-shadow: 0 3px 12px #0e251941;
+}
+
+.floating-whatsapp:hover { background: #07633a; }
+.floating-whatsapp .icon { width: 30px; height: 30px; }
 
 dialog {
   width: min(520px, calc(100% - 32px));
@@ -577,11 +604,11 @@ dialog a { display: inline-block; color: #842b18; text-decoration: underline; }
   .service-content .arrow { right: 5px; bottom: 0; font-size: 17px; }
   .followers { padding-top: 9px; }
   .follower-links { width: min(100%, 430px); }
-  .followers data { font-size: clamp(35px, 9.3vw, 56px); }
   .stories { padding: 22px 14px 0; }
   .stories-grid { grid-template-columns: 1fr; gap: 13px; }
   .stories > h2 { margin-bottom: 17px; }
-  .stories::before, .stories::after { height: 85px; top: 2px; opacity: .65; }
+  .stories::before, .stories::after { height: 95px; top: -27px; opacity: .49; }
+  .stories::before { background-position: 73% center; background-size: auto 78%; }
   .story-content { padding: 8px 11px 26px; }
   .story-content h3 { font-size: 21px; }
   .story-content > p:not(.category) { font-size: 15px; }
