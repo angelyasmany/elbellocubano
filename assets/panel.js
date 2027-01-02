@@ -6,14 +6,14 @@ const panelUrl=new URL(location.href);
 const chatAttribution=panelUrl.searchParams.getAll('utm_source').filter(value=>value.toLowerCase()==='chatgpt.com');
 for(const value of chatAttribution)panelUrl.searchParams.delete('utm_source',value);
 if(location.hash||chatAttribution.length)history.replaceState(history.state,'',panelUrl.pathname+panelUrl.search);
-let csrf='',revision=0,brands=[],trash=[],currentView='brands',deleting=null,purgeTarget=null,purgeBusy=false,editing=null,personalMode=false,logoData,logoBusy=false,slugChanged=false,setupMode=false,toastTimer;
+let csrf='',revision=0,brands=[],trash=[],currentView='brands',deleting=null,purgeTarget=null,purgeBusy=false,editing=null,personalMode=false,logoData,logoBusy=false,slugChanged=false,setupMode=false,toastTimer,jobPhotoData=null,jobItems=[];
 const show=(id,visible=true)=>{const node=$(id);node.hidden=!visible;if(node.parentElement?.classList.contains('password-field'))node.parentElement.hidden=!visible;};
 function toast(message){$('toast').textContent=message;show('toast');clearTimeout(toastTimer);toastTimer=setTimeout(()=>show('toast',false),5000);}
 function error(id,message){$(id).textContent=message;show(id,!!message);}
 async function api(action,data){const res=await fetch('/api/enlaces?action='+action,{method:data?'POST':'GET',credentials:'same-origin',headers:data?{'Content-Type':'application/json','X-CSRF-Token':csrf}:{Accept:'application/json'},...(data?{body:JSON.stringify(data)}:{})});let payload;try{payload=await res.json();}catch{throw new Error('No se pudo leer la respuesta del servidor.');}if(!res.ok){const e=new Error(payload.error||'No se pudo completar la operación.');e.status=res.status;e.code=payload.code;if(res.status===401&&action!=='login'&&!action.startsWith('recovery-'))showAuth(false);throw e;}return payload;}
 function showAuth(setup){closeAccountMenu();statisticsBrand=null;statisticsRequest++;if($('brand-statistics').open)$('brand-statistics').close();setupMode=setup;show('app',false);show('auth-screen');show('auth-loading',false);show('auth-form');$('auth-title').textContent=setup?'Crea tu acceso privado':'Bienvenido';$('auth-description').textContent=setup?'Elige el usuario y la contraseña del administrador principal.':'';show('auth-description',setup);$('auth-submit').textContent=setup?'Crear mi cuenta':'Entrar';$('password').minLength=setup?12:1;$('password').autocomplete=setup?'new-password':'current-password';show('confirm-label',setup);show('confirm-password',setup);$('confirm-password').required=setup;show('forgot-password',!setup);hidePasswords();}
 async function load(){const result=await api('brands');brands=result.brands;trash=result.trash||[];revision=result.revision;render();}
-async function enter(result){csrf=result.csrf;$('admin-name').textContent=result.username;show('auth-screen',false);show('app');await load();await loadSecurity();await loadDonationTotal();}
+async function enter(result){csrf=result.csrf;$('admin-name').textContent=result.username;show('auth-screen',false);show('app');show('admin-navigation',result.role==='owner');await load();await loadSecurity();await loadDonationTotal();await loadJobs();}
 function initials(name){return name.trim().split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase()||'BC';}
 function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;}
 function linkFor(b){const slug=b.personal?(b.personalAlias||b.slug):b.slug;return location.hostname==='elbellocubano.com'&&b.subdomainAvailable!==false?'https://'+slug+'.elbellocubano.com':location.origin+'/'+slug;}
@@ -187,7 +187,13 @@ $('account-settings').addEventListener('keydown',e=>{if(e.key==='Escape'){closeA
 $('back-to-links').onclick=()=>{setView('brands');$('new-brand').focus({preventScroll:true});};
 $('view-trash').onclick=()=>{setView('trash');closeAccountMenu();};
 $('close-brand-statistics').onclick=$('done-brand-statistics').onclick=()=>$('brand-statistics').close();
-$('global-statistics').onclick=()=>openStatistics({global:true});
+$('admin-menu-info').onclick=()=>{closeAdminMenu();openStatistics({global:true});};
+$('admin-menu-toggle').onclick=()=>{const open=$('admin-menu').hidden;show('admin-menu',open);$('admin-menu-toggle').setAttribute('aria-expanded',String(open));};
+function closeAdminMenu(){show('admin-menu',false);$('admin-menu-toggle').setAttribute('aria-expanded','false');}
+function setAdminView(view){closeAdminMenu();show('brands-panel',view==='brands');show('jobs-panel',view==='jobs');show('donation-panel',view==='donations');document.querySelectorAll('[data-admin-view]').forEach(button=>button.setAttribute('aria-current',String(button.dataset.adminView===view)));if(view==='jobs')loadJobs();if(view==='donations')loadDonationTotal();}
+document.querySelectorAll('[data-admin-view]').forEach(button=>button.onclick=()=>setAdminView(button.dataset.adminView));
+document.addEventListener('click',event=>{if(!event.target.closest('#admin-navigation'))closeAdminMenu();});
+$('admin-navigation').addEventListener('keydown',event=>{if(event.key==='Escape'){closeAdminMenu();$('admin-menu-toggle').focus();}});
 $('statistics-copy-source').onclick=async()=>{
   const b=statisticsBrand;if(!b||b.global)return;
   const url=new URL(linkFor(b));url.searchParams.set('utm_source',$('statistics-source-select').value);
@@ -247,6 +253,48 @@ $('brand-logo').onchange=async()=>{error('editor-error','');logoBusy=true;$('sav
 $('remove-logo').onclick=()=>{logoData=null;$('brand-logo').value='';$('preview-logo').removeAttribute('src');show('remove-logo',false);updatePreview();};
 $('try-whatsapp').onclick=()=>{try{const contact=contactPayload(),recipient=contact.contactType==='username'?contact.whatsappUsername:contact.phone.slice(1);const target='https://wa.me/'+encodeURIComponent(recipient)+'?text='+encodeURIComponent($('brand-message').value);window.open(target,'_blank','noopener,noreferrer');}catch(e){error('editor-error',e.message);}};
 $('brand-form').addEventListener('submit',async e=>{e.preventDefault();if(logoBusy)return;error('editor-error','');$('save-brand').disabled=true;try{const data={revision,...(personalMode?{personal:true,personalAlias:$('personal-alias').value}:{}),id:$('brand-id').value||undefined,name:$('brand-name').value,slug:$('brand-slug').value.trim(),...contactPayload(),message:$('brand-message').value,active:$('brand-active').checked,...(logoData!==undefined?{logoData}:{})};await api('save',data);closeEditor();currentView='brands';await load();toast(personalMode?'Tu WhatsApp personal está guardado.':editing?'Cambios guardados. Tu enlace sigue siendo el mismo.':'Marca creada. Ya puedes copiar y compartir su enlace.');}catch(err){error('editor-error',err.message);if(err.status===409&&!['SLUG_IN_TRASH','SLUG_EXISTS'].includes(err.code)){await load();closeEditor();toast(err.message+' Abre la marca de nuevo para editarla.');}}finally{$('save-brand').disabled=false;}});
+async function prepareJobPhoto(file){
+ if(!file)return;
+ if(!['image/jpeg','image/png','image/webp'].includes(file.type))throw new Error('Elige una imagen PNG, JPG o WebP.');
+ if(file.size>8*1024*1024)throw new Error('La imagen debe ocupar menos de 8 MB.');
+ const bitmap=await createImageBitmap(file);
+ try{
+  const scale=Math.min(1,1400/Math.max(bitmap.width,bitmap.height));
+  const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+  canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);
+  let data=canvas.toDataURL('image/webp',.8);if(data.length>300000)data=canvas.toDataURL('image/webp',.5);
+  if(data.length>330000)throw new Error('La imagen sigue siendo muy grande. Elige una imagen más sencilla.');
+  jobPhotoData=data;$('job-photo-preview').src=data;show('job-photo-preview');
+ }finally{bitmap.close();}
+}
+function renderJobs(){
+ const list=$('jobs-list');list.replaceChildren();
+ $('jobs-status').textContent=jobItems.length?jobItems.length+' trabajo'+(jobItems.length===1?'':'s')+' publicado'+(jobItems.length===1?'':'s')+'.':'Todavía no hay trabajos publicados.';
+ for(const job of jobItems){
+  const card=el('article','job-admin-card'),photo=el('img','job-admin-photo');photo.src=job.photoUrl;photo.alt='Imagen de '+job.title;
+  const body=el('div','job-admin-copy'),title=el('h3','',job.title),description=el('p','',job.description);
+  const remove=el('button','button danger','Quitar publicación');remove.type='button';remove.dataset.removeJob=job.id;body.append(title,description,remove);card.append(photo,body);list.append(card);
+ }
+}
+async function loadJobs(){
+ $('jobs-status').textContent='Cargando…';
+ try{const data=await api('jobs');jobItems=data.items||[];renderJobs();}
+ catch(err){$('jobs-status').textContent=err.message;}
+}
+$('job-photo').addEventListener('change',async event=>{error('job-error','');try{await prepareJobPhoto(event.target.files[0]);}catch(err){jobPhotoData=null;show('job-photo-preview',false);error('job-error',err.message);}});
+$('job-form').addEventListener('submit',async event=>{
+ event.preventDefault();error('job-error','');
+ if(!jobPhotoData)return error('job-error','Selecciona una imagen para el trabajo.');
+ const button=$('job-submit');button.disabled=true;$('job-message').textContent='Publicando…';
+ try{await api('job-create',{title:$('job-title').value.trim(),description:$('job-description').value.trim(),photo:jobPhotoData});$('job-form').reset();jobPhotoData=null;show('job-photo-preview',false);$('job-message').textContent='Trabajo publicado.';await loadJobs();}
+ catch(err){error('job-error',err.message);$('job-message').textContent='';}
+ finally{button.disabled=false;}
+});
+$('jobs-list').addEventListener('click',async event=>{
+ const button=event.target.closest('[data-remove-job]');if(!button)return;
+ const job=jobItems.find(item=>item.id===button.dataset.removeJob);if(!job||!confirm('¿Quitar la publicación “'+job.title+'”?'))return;
+ button.disabled=true;try{await api('job-delete',{id:job.id});jobItems=jobItems.filter(item=>item.id!==job.id);renderJobs();toast('Publicación quitada.');}catch(err){button.disabled=false;toast(err.message);}
+});
 let donationCurrentCents=null;
 const donationFormat=new Intl.NumberFormat('es-PE',{minimumFractionDigits:2,maximumFractionDigits:2});
 async function loadDonationTotal(){try{const data=await api('donation-total');donationCurrentCents=Math.round(data.recaudado*100);$('donation-total').textContent='S/ '+donationFormat.format(data.recaudado);}catch(e){donationCurrentCents=null;$('donation-total').textContent='No disponible';$('donation-message').textContent=e.message;}}
