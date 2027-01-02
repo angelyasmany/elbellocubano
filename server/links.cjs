@@ -343,7 +343,7 @@ async function adminHandler(req,res) {
     if(action==='job-create'){
       const title=String(input.title||'').trim(),description=String(input.description||'').trim();
       if(title.length<2||title.length>100||description.length<5||description.length>1200)throw fail(400,'Escribe un título y una descripción válidos.');
-      if(!Array.isArray(input.photos)||input.photos.length<1||input.photos.length>4)throw fail(400,'Selecciona entre 1 y 4 imágenes.');
+      if(!Array.isArray(input.photos)||input.photos.length<1||input.photos.length>5)throw fail(400,'Selecciona entre 1 y 5 imágenes.');
       const photos=input.photos.map(decodeLogo);const id=crypto.randomUUID(),photoPaths=photos.map((photo,index)=>ROOT+'job-photos/'+id+'-'+index+'.'+photo.extension);
       const uploaded=[];
       try{
