@@ -231,7 +231,7 @@ if (servicesMenu) {
   });
 }
 
-/* Servicios del inicio: tres visibles, rotación suave y deslizamiento táctil. */
+/* Servicios del inicio: desplazamiento continuo y control táctil. */
 (() => {
   const carousel = document.querySelector('.home-carousel');
   if (!carousel) return;
@@ -239,70 +239,77 @@ if (servicesMenu) {
   const track = carousel.querySelector('.services-track');
   if (!viewport || !track || track.children.length <= 3) return;
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
-  let animating = false, direction = 0, until = 0, touch = null, suppressClickUntil = 0;
+  let offset = 0, previousTime = null, step = 0, touch = null, suppressClickUntil = 0;
+  let partialVisible = false;
   function updateCards() {
-    Array.from(track.children).forEach((card, index) => { card.inert = index >= 3; });
+    const visible = offset > 0.25 ? 4 : 3;
+    partialVisible = visible === 4;
+    Array.from(track.children).forEach((card, index) => { card.inert = index >= visible; });
   }
-  function stepSize() {
-    return track.firstElementChild.getBoundingClientRect().width + (parseFloat(getComputedStyle(track).columnGap) || 0);
+  function measure() {
+    const oldStep = step;
+    step = track.firstElementChild.getBoundingClientRect().width + (parseFloat(getComputedStyle(track).columnGap) || 0);
+    if (oldStep > 0 && step > 0) offset = offset / oldStep * step;
+    track.style.transform = 'translateX(-' + offset + 'px)';
   }
-  function finish() {
-    if (!animating) return;
-    track.style.transition = 'none';
-    if (direction === 1) track.append(track.firstElementChild);
-    track.style.transform = 'translateX(0)';
-    animating = false; direction = 0; updateCards();
-  }
-  function move(dir, manual = false) {
-    if (manual) until = Date.now() + 8000;
-    if (animating) return;
-    if (reduced.matches) {
-      if (dir > 0) track.append(track.firstElementChild);
-      else track.prepend(track.lastElementChild);
-      updateCards(); return;
+  function shiftBy(distance) {
+    if (!(step > 0)) return;
+    offset += distance;
+    let reordered = false;
+    while (offset >= step) {
+      offset -= step;
+      track.append(track.firstElementChild);
+      reordered = true;
     }
-    animating = true; direction = dir;
-    const distance = stepSize();
-    if (dir < 0) {
-      track.style.transition = 'none';
+    while (offset < 0) {
       track.prepend(track.lastElementChild);
-      track.style.transform = 'translateX(-' + distance + 'px)';
-      void track.offsetWidth;
+      offset += step;
+      reordered = true;
     }
-    track.style.transition = 'transform .65s ease-in-out';
-    track.style.transform = dir > 0 ? 'translateX(-' + distance + 'px)' : 'translateX(0)';
+    track.style.transform = 'translateX(-' + offset + 'px)';
+    if (reordered || partialVisible !== (offset > 0.25)) updateCards();
   }
-  track.addEventListener('transitionend', event => {
-    if (event.target === track && event.propertyName === 'transform') finish();
-  });
-  window.addEventListener('resize', finish);
+  function animate(time) {
+    if (previousTime === null) previousTime = time;
+    const elapsed = Math.min(Math.max((time - previousTime) / 1000, 0), 0.05);
+    previousTime = time;
+    if (!reduced.matches && !document.hidden && !touch && !track.contains(document.activeElement)) {
+      shiftBy(step * elapsed / 7.5);
+    }
+    requestAnimationFrame(animate);
+  }
   viewport.addEventListener('keydown', event => {
     if (event.target !== viewport) return;
-    if (event.key === 'ArrowLeft') { event.preventDefault(); move(-1, true); }
-    if (event.key === 'ArrowRight') { event.preventDefault(); move(1, true); }
+    if (event.key === 'ArrowLeft') { event.preventDefault(); shiftBy(-step); }
+    if (event.key === 'ArrowRight') { event.preventDefault(); shiftBy(step); }
   });
   viewport.addEventListener('touchstart', event => {
-    if (event.touches.length === 1) touch = { x: event.touches[0].clientX, y: event.touches[0].clientY };
-    else touch = null;
-    until = Date.now() + 8000;
+    if (event.touches.length !== 1) { touch = null; return; }
+    const point = event.touches[0];
+    touch = { startX: point.clientX, startY: point.clientY, lastX: point.clientX, horizontal: false };
   }, { passive: true });
-  viewport.addEventListener('touchmove', event => { if (event.touches.length !== 1) touch = null; }, { passive: true });
+  viewport.addEventListener('touchmove', event => {
+    if (!touch || event.touches.length !== 1) { touch = null; return; }
+    const point = event.touches[0], dx = point.clientX - touch.startX, dy = point.clientY - touch.startY;
+    if (!touch.horizontal) {
+      if (Math.abs(dy) > 8 && Math.abs(dy) >= Math.abs(dx)) { touch = null; return; }
+      if (Math.abs(dx) < 8 || Math.abs(dx) <= Math.abs(dy)) return;
+      touch.horizontal = true;
+    }
+    shiftBy(touch.lastX - point.clientX);
+    touch.lastX = point.clientX;
+  }, { passive: true });
   viewport.addEventListener('touchcancel', () => { touch = null; }, { passive: true });
-  viewport.addEventListener('touchend', event => {
-    if (!touch || event.touches.length || event.changedTouches.length !== 1) { touch = null; return; }
-    const dx = event.changedTouches[0].clientX - touch.x, dy = event.changedTouches[0].clientY - touch.y;
+  viewport.addEventListener('touchend', () => {
+    if (touch && touch.horizontal) suppressClickUntil = Date.now() + 500;
     touch = null;
-    if (Math.abs(dx) >= 35 && Math.abs(dx) > Math.abs(dy) * 1.3) { suppressClickUntil = Date.now() + 500; move(dx < 0 ? 1 : -1, true); }
   }, { passive: true });
   viewport.addEventListener('click', event => {
     if (Date.now() < suppressClickUntil) { event.preventDefault(); event.stopPropagation(); }
   }, true);
-  carousel.classList.add('is-enhanced'); updateCards();
-  requestAnimationFrame(() => requestAnimationFrame(() => {
-    if (!reduced.matches && !document.hidden) move(1);
-  }));
-  setInterval(() => {
-    if (reduced.matches || document.hidden || Date.now() < until || (window.matchMedia('(hover: hover)').matches && carousel.matches(':hover')) || track.contains(document.activeElement)) return;
-    move(1);
-  }, 5000);
+  window.addEventListener('resize', measure);
+  carousel.classList.add('is-enhanced');
+  track.style.transition = 'none';
+  measure(); updateCards();
+  requestAnimationFrame(animate);
 })();
