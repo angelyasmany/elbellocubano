@@ -283,9 +283,12 @@ async function adminHandler(req,res) {
     secret();const state=await read('registry.json',req.method==='POST');const s=session(req,state);const action=String(req.query?.action||'status');
     if(req.method==='GET') {
       if(action==='donation-total'){const saved=await read('ayuda-cuba-total.json',false);const cents=saved?.data?.cents??0;if(!Number.isSafeInteger(cents)||cents<0)throw fail(503,'El total no está disponible.');return json(res,200,{meta:1000,recaudado:cents/100});}
-      if(action==='status')return json(res,200,{configured:!!state?.data.admin,authenticated:!!s,recoveryChannels:recovery.status().channels,...(s?{username:state.data.admin.username,csrf:s.csrf}:{})});
+      if(action==='status')return json(res,200,{configured:!!state?.data.admin,authenticated:!!s,recoveryChannels:recovery.status().channels,...(s?{username:state.data.admin.username,csrf:s.csrf,role:'owner'}:{})});
+      if(action==='jobs-public'){const saved=await read('trabajos.json',false);const items=(saved?.data?.items||[]).filter(item=>item?.id&&item?.title&&item?.description&&item?.photoPath).map(item=>({id:item.id,title:item.title,description:item.description,photoUrl:'https://elbellocubano.com/api/enlaces?action=job-photo&id='+encodeURIComponent(item.id)}));res.setHeader('Access-Control-Allow-Origin','*');res.setHeader('Access-Control-Allow-Methods','GET, HEAD');return json(res,200,{items});}
+      if(action==='job-photo'){const saved=await read('trabajos.json',false);const item=(saved?.data?.items||[]).find(row=>row.id===String(req.query.id||''));if(!item?.photoPath)throw fail(404,'Imagen no disponible.');const photo=await blob.get(item.photoPath,{access:'private',useCache:false});if(!photo||photo.statusCode!==200)throw fail(404,'Imagen no disponible.');res.setHeader('Content-Type',photo.blob.contentType);res.setHeader('Content-Security-Policy',"default-src 'none'; sandbox");res.statusCode=200;return res.end(Buffer.from(await new Response(photo.stream).arrayBuffer()));}
       if(!s)throw fail(401,'Inicia sesión para continuar.');
       if(action==='recovery-settings')return json(res,200,recovery.status(state.data.admin));
+      if(action==='jobs'){const saved=await read('trabajos.json',false);const items=(saved?.data?.items||[]).map(item=>({id:item.id,title:item.title,description:item.description,photoUrl:'/api/enlaces?action=job-photo&id='+encodeURIComponent(item.id),createdAt:item.createdAt}));return json(res,200,{items});}
       if(action==='brands')return json(res,200,{revision:state.data.revision,brands:state.data.brands.filter(b=>!b.deletedAt).map(publicBrand),trash:state.data.brands.filter(b=>b.deletedAt).map(publicBrand)});
       if(action==='global-statistics'){
         const period=Number(req.query.period||1);if(![1,7,30,90].includes(period))throw fail(400,'Período no válido.');
@@ -312,16 +315,31 @@ async function adminHandler(req,res) {
       const username=String(input.username||'').trim();const password=String(input.password||'');
       if(!/^[a-zA-Z0-9_.-]{3,40}$/.test(username)||password.length<12||password.length>128)throw fail(400,'Usa un usuario de 3 a 40 caracteres y una contraseña de 12 a 128 caracteres.');
       const salt=crypto.randomBytes(24).toString('hex');const hash=(await scrypt(password,salt,64)).toString('hex');
-      const admin={username,salt,hash,version:crypto.randomUUID()};await write('registry.json',{version:1,revision:1,admin,brands:[]});const created=setSession(res,admin);return json(res,201,{username,csrf:created.csrf});
+      const admin={username,salt,hash,version:crypto.randomUUID()};await write('registry.json',{version:1,revision:1,admin,brands:[]});const created=setSession(res,admin);return json(res,201,{username,csrf:created.csrf,role:'owner'});
     }
     if(action==='login') {
       if(!state?.data.admin)throw fail(409,'Primero configura tu cuenta con el enlace privado.');
       await throttle(req);const a=state.data.admin;const pass=String(input.password||'');if(pass.length>128)throw fail(401,'Usuario o contraseña incorrectos.');
       const hash=(await scrypt(pass,a.salt,64)).toString('hex');if(!safeEqual(a.username,String(input.username||''))||!safeEqual(hash,a.hash))throw fail(401,'Usuario o contraseña incorrectos.');
-      const logged=setSession(res,a);return json(res,200,{username:a.username,csrf:logged.csrf});
+      const logged=setSession(res,a);return json(res,200,{username:a.username,csrf:logged.csrf,role:'owner'});
     }
     if(!s)throw fail(401,'Inicia sesión para continuar.');
     if(!safeEqual(s.csrf,req.headers['x-csrf-token']||''))throw fail(403,'Tu sesión cambió. Actualiza el panel.');
+    if(action==='job-create'){
+      const title=String(input.title||'').trim(),description=String(input.description||'').trim();
+      if(title.length<2||title.length>100||description.length<5||description.length>1200)throw fail(400,'Escribe un título y una descripción válidos.');
+      const photo=decodeLogo(input.photo),id=crypto.randomUUID(),photoPath=ROOT+'job-photos/'+id+'.'+photo.extension;
+      await blob.put(photoPath,photo.bytes,{access:'private',contentType:photo.type,addRandomSuffix:false});
+      try{const old=await read('trabajos.json');const items=old?.data?.items||[];const next={version:1,items:[{id,title,description,photoPath,createdAt:new Date().toISOString()},...items]};await write('trabajos.json',next,old?.etag);return json(res,201,{ok:true,id});}
+      catch(err){try{await blob.del(photoPath);}catch{}throw err;}
+    }
+    if(action==='job-delete'){
+      const id=String(input.id||'');if(!id)throw fail(400,'No se encontró el trabajo.');
+      const old=await read('trabajos.json');const items=old?.data?.items||[];const item=items.find(row=>row.id===id);if(!item)throw fail(404,'El trabajo ya no está disponible.');
+      const next=items.filter(row=>row.id!==id);await write('trabajos.json',{version:1,items:next},old?.etag);
+      if(item.photoPath?.startsWith(ROOT+'job-photos/')&&!item.photoPath.includes('..'))try{await blob.del(item.photoPath);}catch{}
+      return json(res,200,{ok:true});
+    }
     if(action==='donation-correct'){
       const cents=input.cents,expected=input.expectedCents;
       if(!Number.isSafeInteger(cents)||cents<0||cents>100000000||!Number.isSafeInteger(expected)||expected<0)throw fail(400,'Escribe un total válido.');
