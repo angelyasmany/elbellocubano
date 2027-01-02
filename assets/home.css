@@ -895,3 +895,12 @@ dialog a { display: inline-block; color: #842b18; text-decoration: underline; }
   background: linear-gradient(145deg, #202622, var(--paper));
   box-shadow: 0 8px 26px #0003;
 }
+
+.jobs-public-list{display:grid;gap:18px;width:min(100%,900px);margin:8px auto 28px}
+.job-public-card{overflow:hidden;border:1px solid #e9ddcd;border-radius:16px;background:var(--paper);box-shadow:0 4px 14px #39231014;text-align:left}
+.job-public-card img{display:block;width:100%;max-height:420px;aspect-ratio:16/9;object-fit:cover;background:#eae4d8}
+.job-public-copy{padding:18px 20px 22px}
+.job-public-copy h2{font-size:clamp(21px,3vw,30px);color:var(--ink)}
+.job-public-copy p{margin-top:8px;line-height:1.55;color:var(--ink);white-space:pre-wrap}
+#jobs-status{max-width:900px;margin:0 auto 12px;text-align:center}
+[data-theme="dark"] .job-public-card{background:#1b1e1c;border-color:#343a35}
