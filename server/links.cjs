@@ -289,7 +289,7 @@ async function adminHandler(req,res) {
         const items=(saved?.data?.items||[]).filter(item=>item?.id&&item?.title&&item?.description&&(item?.photoPaths?.length||item?.photoPath)).map(item=>{
           const photoPaths=Array.isArray(item.photoPaths)&&item.photoPaths.length?item.photoPaths:[item.photoPath];
           const photoUrls=photoPaths.map((_,index)=>'https://elbellocubano.com/api/enlaces?action=job-photo&id='+encodeURIComponent(item.id)+'&index='+index);
-          return {id:item.id,title:item.title,description:item.description,photoUrl:photoUrls[0],photoUrls};
+          return {id:item.id,title:item.title,description:item.description,pay:item.pay||'',city:item.city||'',photoUrl:photoUrls[0],photoUrls};
         });
         res.setHeader('Access-Control-Allow-Origin','*');res.setHeader('Access-Control-Allow-Methods','GET, HEAD');return json(res,200,{items});
       }
@@ -303,7 +303,7 @@ async function adminHandler(req,res) {
       }
       if(!s)throw fail(401,'Inicia sesión para continuar.');
       if(action==='recovery-settings')return json(res,200,recovery.status(state.data.admin));
-      if(action==='jobs'){const saved=await read('trabajos.json',false);const items=(saved?.data?.items||[]).map(item=>{const photoPaths=Array.isArray(item.photoPaths)&&item.photoPaths.length?item.photoPaths:(item.photoPath?[item.photoPath]:[]);const photoUrls=photoPaths.map((_,index)=>'/api/enlaces?action=job-photo&id='+encodeURIComponent(item.id)+'&index='+index);return {id:item.id,title:item.title,description:item.description,photoUrl:photoUrls[0]||'',photoUrls,createdAt:item.createdAt};});return json(res,200,{items});}
+      if(action==='jobs'){const saved=await read('trabajos.json',false);const items=(saved?.data?.items||[]).map(item=>{const photoPaths=Array.isArray(item.photoPaths)&&item.photoPaths.length?item.photoPaths:(item.photoPath?[item.photoPath]:[]);const photoUrls=photoPaths.map((_,index)=>'/api/enlaces?action=job-photo&id='+encodeURIComponent(item.id)+'&index='+index);return {id:item.id,title:item.title,description:item.description,pay:item.pay||'',city:item.city||'',photoUrl:photoUrls[0]||'',photoUrls,createdAt:item.createdAt};});return json(res,200,{items});}
       if(action==='brands')return json(res,200,{revision:state.data.revision,brands:state.data.brands.filter(b=>!b.deletedAt).map(publicBrand),trash:state.data.brands.filter(b=>b.deletedAt).map(publicBrand)});
       if(action==='global-statistics'){
         const period=Number(req.query.period||1);if(![1,7,30,90].includes(period))throw fail(400,'Período no válido.');
@@ -341,14 +341,14 @@ async function adminHandler(req,res) {
     if(!s)throw fail(401,'Inicia sesión para continuar.');
     if(!safeEqual(s.csrf,req.headers['x-csrf-token']||''))throw fail(403,'Tu sesión cambió. Actualiza el panel.');
     if(action==='job-create'){
-      const title=String(input.title||'').trim(),description=String(input.description||'').trim();
-      if(title.length<2||title.length>100||description.length<5||description.length>1200)throw fail(400,'Escribe un título y una descripción válidos.');
+      const title=String(input.title||'').trim(),description=String(input.description||'').trim(),pay=String(input.pay||'').trim(),city=String(input.city||'').trim();
+      if(title.length<2||title.length>100||description.length<5||description.length>1200||pay.length<1||pay.length>80||city.length<2||city.length>80)throw fail(400,'Completa el título, la descripción, el pago y la ciudad.');
       if(!Array.isArray(input.photos)||input.photos.length<1||input.photos.length>5)throw fail(400,'Selecciona entre 1 y 5 imágenes.');
       const photos=input.photos.map(decodeLogo);const id=crypto.randomUUID(),photoPaths=photos.map((photo,index)=>ROOT+'job-photos/'+id+'-'+index+'.'+photo.extension);
       const uploaded=[];
       try{
         for(let index=0;index<photos.length;index++){const photo=photos[index];await blob.put(photoPaths[index],photo.bytes,{access:'private',contentType:photo.type,addRandomSuffix:false});uploaded.push(photoPaths[index]);}
-        const old=await read('trabajos.json');const items=old?.data?.items||[];const next={version:1,items:[{id,title,description,photoPaths,createdAt:new Date().toISOString()},...items]};await write('trabajos.json',next,old?.etag);return json(res,201,{ok:true,id});
+        const old=await read('trabajos.json');const items=old?.data?.items||[];const next={version:1,items:[{id,title,description,pay,city,photoPaths,createdAt:new Date().toISOString()},...items]};await write('trabajos.json',next,old?.etag);return json(res,201,{ok:true,id});
       }catch(err){for(const path of uploaded)try{await blob.del(path);}catch{}throw err;}
     }
     if(action==='job-delete'){
