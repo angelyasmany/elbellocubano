@@ -66,6 +66,9 @@ img { display: block; max-width: 100%; }
 }
 
 .site-header {
+  --brand-sweep-duration: .48s;
+  --brand-sweep-easing: cubic-bezier(.42, 0, .3, 1);
+  --brand-end: calc(var(--brand-sweep-duration) + .12s);
   position: sticky;
   top: 0;
   z-index: 5;
@@ -79,11 +82,31 @@ img { display: block; max-width: 100%; }
 .brand {
   position: absolute;
   left: 4.4%;
+  font-family: var(--serif);
+  white-space: nowrap;
+  transition: visibility 0s;
+}
+
+.brand-lockup {
   display: grid;
   justify-items: start;
   gap: 2px;
-  font-family: var(--serif);
-  white-space: nowrap;
+  clip-path: inset(-2px 0 -2px 0);
+  transition: clip-path var(--brand-sweep-duration) var(--brand-sweep-easing);
+}
+
+.brand::after {
+  content: "";
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  left: 100%;
+  width: 3px;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background: var(--rust);
+  opacity: 0;
+  pointer-events: none;
 }
 
 .brand-name {
@@ -134,8 +157,26 @@ img { display: block; max-width: 100%; }
 
 .main-nav a:hover { color: var(--rust); }
 .main-nav a[aria-current] { background: var(--green); color: #fffaf1; }
-.is-scrolled .brand { visibility: hidden; }
-.is-scrolled .main-nav { left: 50%; }
+.is-scrolled .brand {
+  visibility: hidden;
+  pointer-events: none;
+  transition-delay: var(--brand-end);
+}
+
+.is-scrolled .brand-lockup { clip-path: inset(-2px 100% -2px 0); }
+
+.is-scrolled .brand::after {
+  left: 0;
+  transition: left var(--brand-sweep-duration) var(--brand-sweep-easing);
+  animation: brand-line-fade var(--brand-end) linear both;
+}
+
+@keyframes brand-line-fade {
+  0%, 100% { opacity: 0; }
+  14%, 80% { opacity: 1; }
+}
+
+.is-scrolled .main-nav { left: 50%; transition-delay: var(--brand-sweep-duration); }
 .is-scrolled .main-nav::before { opacity: 0; }
 
 .hero {
@@ -553,16 +594,19 @@ dialog a { display: inline-block; color: #842b18; text-decoration: underline; }
 
 @media (max-width: 700px) {
   :root { --header-height: 74px; }
-  .site-header { align-items: start; }
-  .site-header.is-scrolled { top: -26px; }
+  .site-header { align-items: start; transition: top .24s ease; }
+  .site-header.is-scrolled { top: -26px; transition-delay: var(--brand-end); }
   .site-header:not(.is-scrolled) ~ .floating-whatsapp { display: none; }
   .brand {
     left: 50%;
     top: 8px;
+    transform: translateX(-50%);
+  }
+
+  .brand-lockup {
     display: flex;
     align-items: baseline;
     gap: 6px;
-    transform: translateX(-50%);
   }
 
   .main-nav, .is-scrolled .main-nav {
@@ -652,6 +696,8 @@ dialog a { display: inline-block; color: #842b18; text-decoration: underline; }
 
 @media (prefers-reduced-motion: reduce) {
   :root { scroll-behavior: auto; }
+  .site-header { --brand-sweep-duration: 0s; --brand-end: 0s; transition: none; }
+  .is-scrolled .brand::after { animation: none; }
   .main-nav, .main-nav::before { transition: none; }
   .floating-whatsapp { animation: none; }
 }
