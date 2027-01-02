@@ -3,12 +3,9 @@ const servicesLink = document.querySelector('.main-nav a[href="#servicios"]');
 const services = document.querySelector('#servicios');
 const stories = document.querySelector('#historias');
 const header = document.querySelector('.site-header');
-const floatingWhatsApp = document.querySelector('.floating-whatsapp');
 
 function updateHeader() {
-  const scrolled = window.scrollY > 8;
-  header.classList.toggle('is-scrolled', scrolled);
-  floatingWhatsApp.hidden = !scrolled;
+  header.classList.toggle('is-scrolled', window.scrollY > 8);
 
   const readingLine = header.offsetHeight + 40;
   const current = services.getBoundingClientRect().top > readingLine

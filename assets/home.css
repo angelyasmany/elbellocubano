@@ -165,6 +165,7 @@ img { display: block; max-width: 100%; }
   color: #201e18;
   font: 400 clamp(17px, calc(23 * var(--unit)), 31px)/1.17 var(--serif);
   letter-spacing: -.04em;
+  max-width: 55vw;
 }
 
 .explore, .videos-copy a, .community button {
@@ -319,7 +320,7 @@ img { display: block; max-width: 100%; }
 }
 
 .followers data {
-  color: #405d39;
+  color: #000;
   font-size: clamp(24px, calc(5 * var(--main-counter-unit)), 49px);
   font-weight: 900;
   font-variant-numeric: lining-nums tabular-nums;
@@ -352,10 +353,8 @@ img { display: block; max-width: 100%; }
 .stories::before {
   left: 0;
   background-image: url(capitolio-historias.webp);
-  background-position: 80% center;
-  background-size: auto 100%;
-  mask-image: radial-gradient(ellipse at 38% 46%, #000 25%, #000b 49%, transparent 74%),
-    linear-gradient(transparent, #000 16%, #000 75%, transparent);
+  background-position: 11% center;
+  background-size: auto 84%;
 }
 
 .stories::after {
@@ -492,7 +491,7 @@ img { display: block; max-width: 100%; }
 .site-footer nav a { min-width: 32px; min-height: 32px; display: grid; place-items: center; }
 .site-footer .icon { width: 20px; height: 20px; }
 
-.floating-whatsapp:not([hidden]) {
+.floating-whatsapp {
   position: fixed;
   right: calc(14px + env(safe-area-inset-right, 0px));
   bottom: calc(14px + env(safe-area-inset-bottom, 0px));
@@ -505,10 +504,16 @@ img { display: block; max-width: 100%; }
   background: #087d47;
   color: #fff;
   box-shadow: 0 3px 12px #0e251941;
+  animation: whatsapp-enter .38s cubic-bezier(.22, .66, .3, 1) both;
 }
 
 .floating-whatsapp:hover { background: #07633a; }
 .floating-whatsapp .icon { width: 30px; height: 30px; }
+
+@keyframes whatsapp-enter {
+  from { opacity: 0; transform: translateX(22px); }
+  to { opacity: 1; transform: translateX(0); }
+}
 
 dialog {
   width: min(520px, calc(100% - 32px));
@@ -546,6 +551,7 @@ dialog a { display: inline-block; color: #842b18; text-decoration: underline; }
   :root { --header-height: 80px; }
   .site-header { align-items: start; }
   .site-header.is-scrolled { top: -32px; }
+  .site-header:not(.is-scrolled) ~ .floating-whatsapp { display: none; }
   .brand {
     left: 50%;
     top: 8px;
@@ -565,22 +571,32 @@ dialog a { display: inline-block; color: #842b18; text-decoration: underline; }
   .main-nav::before { display: none; }
   .main-nav a { min-height: 42px; padding-inline: clamp(4px, 1.5vw, 11px); }
   .hero {
+    isolation: isolate;
     min-height: clamp(200px, 59vw, 315px);
-    background-position: 73% center;
+    background: var(--paper);
   }
 
-  .hero::before {
+  .hero::before, .hero::after {
     content: "";
     position: absolute;
     inset: 0;
-    background: linear-gradient(90deg, #fbf2e3fa 0%, #fbf2e3e8 29%, #fbf2e3a8 53%, transparent 81%);
+    z-index: -1;
+  }
+
+  .hero::before {
+    background: url(hero-banner.webp) 70% center / auto 90% no-repeat;
+    mask-image: linear-gradient(transparent 5%, #000 15%, #000 84%, transparent 95%);
+  }
+
+  .hero::after {
+    background: linear-gradient(90deg, #fbf5ebf5 0%, #fbf5ebe6 30%, #fbf5ebad 51%, transparent 82%);
   }
 
   .hero-copy { margin: 0; padding: 12px 15px; }
   .hero h1 { font-size: clamp(29px, 7.9vw, 46px); }
   .hero-line { width: clamp(122px, 36vw, 190px); margin: 5px 0 6px; }
   .hero p { font-size: clamp(15px, 4vw, 21px); max-width: min(78vw, 340px); }
-  .desktop-break { display: none; }
+  .hero p span { display: block; }
   .explore { margin-top: 11px; }
   .services { margin: 9px 9px 0; gap: clamp(6px, 1.8vw, 12px); }
   .service-card { border-radius: 9px; }
@@ -608,7 +624,7 @@ dialog a { display: inline-block; color: #842b18; text-decoration: underline; }
   .stories-grid { grid-template-columns: 1fr; gap: 13px; }
   .stories > h2 { margin-bottom: 17px; }
   .stories::before, .stories::after { height: 95px; top: -27px; opacity: .49; }
-  .stories::before { background-position: 73% center; background-size: auto 78%; }
+  .stories::before { background-position: 8% center; background-size: auto 72%; }
   .story-content { padding: 8px 11px 26px; }
   .story-content h3 { font-size: 21px; }
   .story-content > p:not(.category) { font-size: 15px; }
@@ -628,4 +644,5 @@ dialog a { display: inline-block; color: #842b18; text-decoration: underline; }
 @media (prefers-reduced-motion: reduce) {
   :root { scroll-behavior: auto; }
   .main-nav, .main-nav::before { transition: none; }
+  .floating-whatsapp { animation: none; }
 }
