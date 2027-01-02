@@ -282,7 +282,7 @@ async function adminHandler(req,res) {
     if(tenantHost(req)!==null&&!donationPublic)throw fail(404,'Operación no disponible.');
     secret();const state=await read('registry.json',req.method==='POST');const s=session(req,state);const action=String(req.query?.action||'status');
     if(req.method==='GET') {
-      if(action==='donation-total'){const saved=await read('ayuda-cuba-total.json',false);const cents=saved?.data?.cents??0;if(!Number.isSafeInteger(cents)||cents<0)throw fail(503,'El total no está disponible.');return json(res,200,{meta:1000,recaudado:cents/100});}
+      if(action==='donation-total'){const saved=await read('ayuda-cuba-total.json',false);const cents=saved?.data?.cents??0;if(!Number.isSafeInteger(cents)||cents<0)throw fail(503,'El total no está disponible.');return json(res,200,{meta:500,recaudado:cents/100});}
       if(action==='status')return json(res,200,{configured:!!state?.data.admin,authenticated:!!s,recoveryChannels:recovery.status().channels,...(s?{username:state.data.admin.username,csrf:s.csrf,role:'owner'}:{})});
       if(action==='jobs-public'){
         const saved=await read('trabajos.json',false);
