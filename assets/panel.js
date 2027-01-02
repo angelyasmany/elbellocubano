@@ -6,7 +6,7 @@ const panelUrl=new URL(location.href);
 const chatAttribution=panelUrl.searchParams.getAll('utm_source').filter(value=>value.toLowerCase()==='chatgpt.com');
 for(const value of chatAttribution)panelUrl.searchParams.delete('utm_source',value);
 if(location.hash||chatAttribution.length)history.replaceState(history.state,'',panelUrl.pathname+panelUrl.search);
-let csrf='',revision=0,brands=[],trash=[],currentView='brands',deleting=null,purgeTarget=null,purgeBusy=false,editing=null,personalMode=false,logoData,logoBusy=false,slugChanged=false,setupMode=false,toastTimer,jobPhotos=[],jobCoverIndex=0,jobItems=[];
+let csrf='',revision=0,brands=[],trash=[],currentView='brands',deleting=null,purgeTarget=null,purgeBusy=false,editing=null,personalMode=false,logoData,logoBusy=false,slugChanged=false,setupMode=false,toastTimer,jobPhotos=[],jobCoverIndex=0,jobItems=[],editingJobId=null;
 const show=(id,visible=true)=>{const node=$(id);node.hidden=!visible;if(node.parentElement?.classList.contains('password-field'))node.parentElement.hidden=!visible;};
 function toast(message){$('toast').textContent=message;show('toast');clearTimeout(toastTimer);toastTimer=setTimeout(()=>show('toast',false),5000);}
 function error(id,message){$(id).textContent=message;show(id,!!message);}
@@ -290,13 +290,33 @@ function renderJobs(){
   const urls=Array.isArray(job.photoUrls)&&job.photoUrls.length?job.photoUrls:[job.photoUrl];
   urls.filter(Boolean).forEach((url,index)=>{const photo=el('img',index===0?'job-admin-photo is-cover':'job-admin-photo');photo.src=url;photo.alt=(index===0?'Portada del trabajo: ':'Imagen adicional de ')+job.title;gallery.append(photo);});
   const body=el('div','job-admin-copy'),title=el('h3','',job.title),description=el('p','',job.description);
-  const remove=el('button','button danger','Quitar publicación');remove.type='button';remove.dataset.removeJob=job.id;body.append(title,description);if(job.pay||job.city){const details=el('p','job-admin-meta',[job.pay,job.city].filter(Boolean).join(' · '));body.append(details);}body.append(remove);card.append(gallery,body);list.append(card);
+  const actions=el('div','job-admin-actions'),edit=el('button','button secondary','Editar'),remove=el('button','button danger','Quitar publicación');
+  edit.type='button';edit.dataset.editJob=job.id;remove.type='button';remove.dataset.removeJob=job.id;
+  body.append(title,description);if(job.pay||job.city){const details=el('p','job-admin-meta',[job.pay,job.city].filter(Boolean).join(' · '));body.append(details);}
+  actions.append(edit,remove);body.append(actions);card.append(gallery,body);list.append(card);
  }
 }
 async function loadJobs(){
  $('jobs-status').textContent='Cargando…';
  try{const data=await api('jobs');jobItems=data.items||[];renderJobs();}
  catch(err){$('jobs-status').textContent=err.message;}
+}
+function clearJobEditor(){
+ $('job-form').reset();jobPhotos=[];jobCoverIndex=0;editingJobId=null;renderJobPreviews();
+ $('job-current-photo-list').replaceChildren();show('job-current-photos',false);
+ $('job-photos').required=true;$('job-form-heading').textContent='Publicar una oportunidad';$('job-submit').textContent='Publicar trabajo';show('job-cancel-edit',false);
+ $('job-message').textContent='';error('job-error','');
+}
+function editJob(job){
+ editingJobId=job.id;$('job-title').value=job.title||'';$('job-description').value=job.description||'';
+ $('job-pay').value=job.pay||'';$('job-city').value=job.city||'';$('job-phone').value=job.phone||'';
+ jobPhotos=[];jobCoverIndex=0;renderJobPreviews();
+ const urls=Array.isArray(job.photoUrls)&&job.photoUrls.length?job.photoUrls:[job.photoUrl];
+ const list=$('job-current-photo-list');list.replaceChildren();
+ urls.filter(Boolean).forEach((url,index)=>{const image=el('img','job-current-photo');image.src=url;image.alt=(index===0?'Portada actual: ':'Imagen actual: ')+job.title;list.append(image);});
+ show('job-current-photos',list.childElementCount>0);$('job-photos').required=false;
+ $('job-form-heading').textContent='Editar publicación';$('job-submit').textContent='Guardar cambios';show('job-cancel-edit');
+ $('job-message').textContent='Puedes editar los datos o elegir nuevas imágenes. Si no las reemplazas, se conservarán.';$('job-form').scrollIntoView({behavior:'smooth',block:'start'});
 }
 $('job-photos').addEventListener('change',async event=>{
  error('job-error','');const files=Array.from(event.target.files||[]);
@@ -308,16 +328,21 @@ $('job-photo-previews').addEventListener('change',event=>{
  const radio=event.target.closest('input[name="job-cover"]');if(!radio)return;
  jobCoverIndex=Number(radio.value);renderJobPreviews();
 });
+$('job-cancel-edit').addEventListener('click',clearJobEditor);
 $('job-form').addEventListener('submit',async event=>{
  event.preventDefault();error('job-error','');
- if(!jobPhotos.length)return error('job-error','Selecciona al menos una imagen para el trabajo.');
- const photos=[jobPhotos[jobCoverIndex],...jobPhotos.filter((_,index)=>index!==jobCoverIndex)];
- const button=$('job-submit');button.disabled=true;$('job-message').textContent='Publicando…';
- try{await api('job-create',{title:$('job-title').value.trim(),description:$('job-description').value.trim(),pay:$('job-pay').value.trim(),city:$('job-city').value.trim(),phone:$('job-phone').value.trim(),photos});$('job-form').reset();jobPhotos=[];jobCoverIndex=0;renderJobPreviews();$('job-message').textContent='Trabajo publicado.';await loadJobs();}
+ if(!editingJobId&&!jobPhotos.length)return error('job-error','Selecciona al menos una imagen para el trabajo.');
+ const payload={title:$('job-title').value.trim(),description:$('job-description').value.trim(),pay:$('job-pay').value.trim(),city:$('job-city').value.trim(),phone:$('job-phone').value.trim()};
+ if(jobPhotos.length)payload.photos=[jobPhotos[jobCoverIndex],...jobPhotos.filter((_,index)=>index!==jobCoverIndex)];
+ if(editingJobId)payload.id=editingJobId;
+ const button=$('job-submit');button.disabled=true;$('job-message').textContent=editingJobId?'Guardando cambios…':'Publicando…';
+ try{const wasEditing=!!editingJobId;await api(wasEditing?'job-update':'job-create',payload);clearJobEditor();if(!wasEditing)$('job-message').textContent='Trabajo publicado.';toast(wasEditing?'Publicación actualizada.':'Trabajo publicado.');await loadJobs();}
  catch(err){error('job-error',err.message);$('job-message').textContent='';}
  finally{button.disabled=false;}
 });
 $('jobs-list').addEventListener('click',async event=>{
+ const editButton=event.target.closest('[data-edit-job]');
+ if(editButton){const job=jobItems.find(item=>item.id===editButton.dataset.editJob);if(job)editJob(job);return;}
  const button=event.target.closest('[data-remove-job]');if(!button)return;
  const job=jobItems.find(item=>item.id===button.dataset.removeJob);if(!job||!confirm('¿Quitar la publicación “'+job.title+'”?'))return;
  button.disabled=true;try{await api('job-delete',{id:job.id});jobItems=jobItems.filter(item=>item.id!==job.id);renderJobs();toast('Publicación quitada.');}catch(err){button.disabled=false;toast(err.message);}
