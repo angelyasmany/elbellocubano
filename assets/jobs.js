@@ -29,6 +29,24 @@
     if (event.key === 'ArrowLeft') { event.preventDefault(); viewerPrevious.click(); }
     if (event.key === 'ArrowRight') { event.preventDefault(); viewerNext.click(); }
   });
+  // Deslizar sobre la imagen ampliada para avanzar o retroceder.
+  let touchStart = null;
+  viewerImage.addEventListener('touchstart', event => {
+    if (event.touches.length !== 1) { touchStart = null; return; }
+    touchStart = { x: event.touches[0].clientX, y: event.touches[0].clientY };
+  }, { passive: true });
+  viewerImage.addEventListener('touchmove', event => {
+    if (event.touches.length !== 1) touchStart = null;
+  }, { passive: true });
+  viewerImage.addEventListener('touchcancel', () => { touchStart = null; }, { passive: true });
+  viewerImage.addEventListener('touchend', event => {
+    if (!touchStart || event.touches.length || event.changedTouches.length !== 1 || viewerPhotos.length < 2) { touchStart = null; return; }
+    const dx = event.changedTouches[0].clientX - touchStart.x;
+    const dy = event.changedTouches[0].clientY - touchStart.y;
+    touchStart = null;
+    if (Math.abs(dx) < 45 || Math.abs(dx) < Math.abs(dy) * 1.3) return;
+    if (dx < 0) viewerNext.click(); else viewerPrevious.click();
+  }, { passive: true });
   function render(items) {
     list.replaceChildren();
     if (!items.length) { showEmpty('Pronto publicaremos nuevas oportunidades de trabajo.'); return; }
