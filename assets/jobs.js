@@ -3,6 +3,32 @@
   const status = document.querySelector('#jobs-status');
   const endpoint = 'https://elbellocubano.com/api/enlaces?action=jobs-public';
   function showEmpty(message) { status.textContent = message; list.replaceChildren(); }
+  const viewer = document.createElement('dialog'); viewer.className = 'job-photo-viewer'; viewer.setAttribute('aria-label', 'Imagen ampliada del trabajo');
+  const viewerClose = document.createElement('button'); viewerClose.type = 'button'; viewerClose.className = 'job-viewer-close'; viewerClose.textContent = '×'; viewerClose.setAttribute('aria-label', 'Cerrar imagen');
+  const viewerImage = document.createElement('img'); viewerImage.className = 'job-viewer-image'; viewerImage.alt = '';
+  const viewerControls = document.createElement('div'); viewerControls.className = 'job-viewer-controls';
+  const viewerPrevious = document.createElement('button'); viewerPrevious.type = 'button'; viewerPrevious.className = 'job-gallery-arrow'; viewerPrevious.textContent = '‹'; viewerPrevious.setAttribute('aria-label', 'Imagen anterior');
+  const viewerCount = document.createElement('span'); viewerCount.className = 'job-gallery-count';
+  const viewerNext = document.createElement('button'); viewerNext.type = 'button'; viewerNext.className = 'job-gallery-arrow'; viewerNext.textContent = '›'; viewerNext.setAttribute('aria-label', 'Imagen siguiente');
+  viewerControls.append(viewerPrevious, viewerCount, viewerNext); viewer.append(viewerClose, viewerImage, viewerControls); document.body.append(viewer);
+  let viewerPhotos = [], viewerIndex = 0, viewerTitle = '', viewerOnChange = () => {};
+  function updateViewer() {
+    if (!viewerPhotos.length) return;
+    viewerImage.src = viewerPhotos[viewerIndex]; viewerImage.alt = 'Imagen ' + (viewerIndex + 1) + ' del trabajo: ' + viewerTitle;
+    viewerCount.textContent = (viewerIndex + 1) + ' / ' + viewerPhotos.length; viewerOnChange(viewerIndex);
+  }
+  function openViewer(photos, index, title, onChange) {
+    viewerPhotos = photos; viewerIndex = index; viewerTitle = title; viewerOnChange = onChange;
+    updateViewer(); viewer.showModal();
+  }
+  viewerClose.addEventListener('click', () => viewer.close());
+  viewer.addEventListener('click', event => { if (event.target === viewer) viewer.close(); });
+  viewerPrevious.addEventListener('click', () => { viewerIndex = (viewerIndex + viewerPhotos.length - 1) % viewerPhotos.length; updateViewer(); });
+  viewerNext.addEventListener('click', () => { viewerIndex = (viewerIndex + 1) % viewerPhotos.length; updateViewer(); });
+  viewer.addEventListener('keydown', event => {
+    if (event.key === 'ArrowLeft') { event.preventDefault(); viewerPrevious.click(); }
+    if (event.key === 'ArrowRight') { event.preventDefault(); viewerNext.click(); }
+  });
   function render(items) {
     list.replaceChildren();
     if (!items.length) { showEmpty('Pronto publicaremos nuevas oportunidades de trabajo.'); return; }
@@ -18,7 +44,9 @@
         const photo = document.createElement('img'); photo.src = url;
         photo.alt = (index === 0 ? 'Portada del trabajo: ' : 'Imagen del trabajo: ') + item.title;
         photo.loading = 'lazy'; photo.decoding = 'async';
-        slide.append(photo); gallery.append(slide);
+        const opener = document.createElement('button'); opener.type = 'button'; opener.className = 'job-public-image-button'; opener.setAttribute('aria-label', 'Ampliar imagen ' + (index + 1) + ' de ' + validPhotos.length + ' de ' + item.title);
+        opener.append(photo); opener.addEventListener('click', () => openViewer(validPhotos, index, item.title, current => gallery.scrollTo({left:current*gallery.clientWidth,behavior:'smooth'})));
+        slide.append(opener); gallery.append(slide);
       });
       media.append(gallery);
       if (validPhotos.length > 1) {
@@ -26,11 +54,20 @@
         const previous = document.createElement('button'); previous.type = 'button'; previous.className = 'job-gallery-arrow'; previous.textContent = '‹'; previous.setAttribute('aria-label', 'Imagen anterior');
         const count = document.createElement('span'); count.className = 'job-gallery-count'; count.setAttribute('aria-live', 'polite'); count.textContent = '1 / ' + validPhotos.length;
         const next = document.createElement('button'); next.type = 'button'; next.className = 'job-gallery-arrow'; next.textContent = '›'; next.setAttribute('aria-label', 'Imagen siguiente');
-        const move = direction => gallery.scrollBy({left: direction * gallery.clientWidth, behavior: 'smooth'});
+        const move = direction => { const current=Math.round(gallery.scrollLeft/Math.max(1,gallery.clientWidth));const target=(current+direction+validPhotos.length)%validPhotos.length;gallery.scrollTo({left:target*gallery.clientWidth,behavior:'smooth'}); };
         previous.addEventListener('click', () => move(-1)); next.addEventListener('click', () => move(1));
         let scheduled = false;
         gallery.addEventListener('scroll', () => { if (scheduled) return; scheduled = true; requestAnimationFrame(() => { const index = Math.min(validPhotos.length - 1, Math.round(gallery.scrollLeft / gallery.clientWidth)); count.textContent = (index + 1) + ' / ' + validPhotos.length; scheduled = false; }); }, {passive:true});
         controls.append(previous, count, next); media.append(controls);
+        if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          let paused=false,resumeTimer=0;
+          gallery.addEventListener('pointerenter',()=>{paused=true;});
+          gallery.addEventListener('pointerleave',()=>{paused=false;});
+          gallery.addEventListener('focusin',()=>{paused=true;});
+          gallery.addEventListener('focusout',event=>{if(!gallery.contains(event.relatedTarget))paused=false;});
+          gallery.addEventListener('touchstart',()=>{paused=true;clearTimeout(resumeTimer);resumeTimer=setTimeout(()=>{paused=false;},7000);},{passive:true});
+          setInterval(()=>{if(paused||document.hidden||viewer.open)return;const current=Math.round(gallery.scrollLeft/Math.max(1,gallery.clientWidth));const target=(current+1)%validPhotos.length;gallery.scrollTo({left:target*gallery.clientWidth,behavior:'smooth'});},5000);
+        }
       }
       const copy = document.createElement('div'); copy.className = 'job-public-copy';
       const title = document.createElement('h2'); title.textContent = item.title;
@@ -43,10 +80,10 @@
       if (item.whatsappUrl) {
         const contact = document.createElement('a'); contact.className = 'job-whatsapp-link';
         contact.href = item.whatsappUrl; contact.target = '_blank'; contact.rel = 'noopener noreferrer';
-        contact.setAttribute('aria-label', 'Contactar por WhatsApp para ' + item.title);
-        contact.title = 'Contactar por WhatsApp';
+        contact.setAttribute('aria-label', 'Me interesa: contactar por WhatsApp para ' + item.title);
+        contact.title = 'Me interesa';
         contact.innerHTML = '<svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path d="M16 3.2A12.6 12.6 0 0 0 5.1 22.1L3.4 28.6l6.7-1.7A12.6 12.6 0 1 0 16 3.2Zm0 22.9a10.3 10.3 0 0 1-5.3-1.5l-.4-.2-3.9 1 1-3.8-.3-.4A10.3 10.3 0 1 1 16 26.1Zm5.7-7.7c-.3-.1-1.8-.9-2.1-1s-.5-.1-.7.2-.8 1-1 1.2-.4.2-.7.1a8.5 8.5 0 0 1-2.5-1.5 9.3 9.3 0 0 1-1.7-2.1c-.2-.3 0-.5.1-.7l.5-.6c.1-.2.2-.4.3-.5s0-.4 0-.6-.7-1.7-.9-2.3c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4s-1 1-1 2.4 1 2.8 1.2 3 .2.4 2.4 3.7a11.8 11.8 0 0 0 4.6 2.8c.6.2 1.2.3 1.6.2.5-.1 1.7-.7 1.9-1.4.2-.7.2-1.3.2-1.4s-.2-.2-.5-.4Z"/></svg>';
-        copy.append(contact);
+        const label=document.createElement('span');label.textContent='Me interesa';contact.append(label);copy.append(contact);
       }
       card.append(media, copy); list.append(card);
     }  }
