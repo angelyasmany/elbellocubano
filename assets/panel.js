@@ -290,7 +290,7 @@ function renderJobs(){
   const urls=Array.isArray(job.photoUrls)&&job.photoUrls.length?job.photoUrls:[job.photoUrl];
   urls.filter(Boolean).forEach((url,index)=>{const photo=el('img',index===0?'job-admin-photo is-cover':'job-admin-photo');photo.src=url;photo.alt=(index===0?'Portada del trabajo: ':'Imagen adicional de ')+job.title;gallery.append(photo);});
   const body=el('div','job-admin-copy'),title=el('h3','',job.title),description=el('p','',job.description);
-  const remove=el('button','button danger','Quitar publicación');remove.type='button';remove.dataset.removeJob=job.id;body.append(title,description,remove);card.append(gallery,body);list.append(card);
+  const remove=el('button','button danger','Quitar publicación');remove.type='button';remove.dataset.removeJob=job.id;body.append(title,description);if(job.pay||job.city){const details=el('p','job-admin-meta',[job.pay,job.city].filter(Boolean).join(' · '));body.append(details);}body.append(remove);card.append(gallery,body);list.append(card);
  }
 }
 async function loadJobs(){
@@ -313,7 +313,7 @@ $('job-form').addEventListener('submit',async event=>{
  if(!jobPhotos.length)return error('job-error','Selecciona al menos una imagen para el trabajo.');
  const photos=[jobPhotos[jobCoverIndex],...jobPhotos.filter((_,index)=>index!==jobCoverIndex)];
  const button=$('job-submit');button.disabled=true;$('job-message').textContent='Publicando…';
- try{await api('job-create',{title:$('job-title').value.trim(),description:$('job-description').value.trim(),photos});$('job-form').reset();jobPhotos=[];jobCoverIndex=0;renderJobPreviews();$('job-message').textContent='Trabajo publicado.';await loadJobs();}
+ try{await api('job-create',{title:$('job-title').value.trim(),description:$('job-description').value.trim(),pay:$('job-pay').value.trim(),city:$('job-city').value.trim(),photos});$('job-form').reset();jobPhotos=[];jobCoverIndex=0;renderJobPreviews();$('job-message').textContent='Trabajo publicado.';await loadJobs();}
  catch(err){error('job-error',err.message);$('job-message').textContent='';}
  finally{button.disabled=false;}
 });
