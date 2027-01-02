@@ -4,31 +4,41 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
-  <meta name="theme-color" content="#f9f3e9">
-  <meta name="description" content="El Bello Cubano: servicios, historias y oportunidades para nuestra comunidad.">
-  <title>El Bello Cubano</title>
+  <meta name="theme-color" content="#fbf5e9">
+  <meta name="description" content="Servicios, historias y oportunidades para la comunidad cubana en Perú.">
+  <title>El Bello Cubano en Perú</title>
   <link rel="stylesheet" href="assets/home.css">
-  <link rel="preload" href="assets/hero.webp" as="image">
+  <link rel="preload" href="assets/hero-banner.webp" as="image">
   <link rel="icon" href="assets/logo.webp" type="image/webp">
+  <script src="assets/home.js" defer></script>
 </head>
-<body>
-  <header class="site-header" id="inicio">
-    <a class="brand" href="#inicio" aria-label="El Bello Cubano, inicio">
-      <img class="logo" src="assets/logo.webp" width="117" height="72" alt="">
-      <span class="brand-name">EL BELLO CUBANO<img class="brand-line" src="assets/brand-underline.webp" width="164" height="15" alt=""></span>
+<body id="inicio">
+  <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="icon-whatsapp" viewBox="0 0 24 24"><path d="M12 2a9.8 9.8 0 0 0-8.5 14.7L2 22l5.5-1.4A9.8 9.8 0 1 0 12 2Zm0 17.8c-1.5 0-3-.4-4.2-1.1l-3.2.8.9-3.1A8 8 0 1 1 12 19.8Zm4.5-5.9c-.2-.1-1.4-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.7.9c-.2.2-.4.2-.6.1-1.4-.7-2.4-1.3-3.3-2.9-.2-.3.2-.5.6-1.1.1-.2 0-.3 0-.5l-.8-1.8c-.2-.4-.4-.4-.6-.4h-.5c-.2 0-.5.1-.7.3-.3.3-.9.9-.9 2.1s.9 2.4 1 2.6c.1.2 1.8 2.8 4.4 3.9 1.6.7 2.2.7 3 .6.5-.1 1.6-.7 1.8-1.3.2-.7.2-1.2.1-1.3-.1-.2-.3-.3-.5-.5Z"/></symbol>
+    <symbol id="icon-facebook" viewBox="0 0 24 24"><path d="M14.1 22v-9.1h3.1l.5-3.6h-3.6V7c0-1 .3-1.7 1.8-1.7h1.9V2.1c-.3 0-1.5-.1-2.8-.1-2.8 0-4.7 1.7-4.7 4.8v2.5H7.2v3.6h3.1V22z"/></symbol>
+    <symbol id="icon-instagram" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/></g><circle cx="17.5" cy="6.5" r="1.1"/></symbol>
+    <symbol id="icon-tiktok" viewBox="0 0 24 24"><path d="M15 2h-3v13.6a2.9 2.9 0 1 1-2.7-2.9c.4 0 .7 0 1 .2V9.7a6 6 0 1 0 4.7 5.9V8.3a8.3 8.3 0 0 0 5 1.6V7a5.1 5.1 0 0 1-5-5Z"/></symbol>
+    <symbol id="icon-youtube" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M3 5.5C4 4.5 7 4.5 12 4.5s8 0 9 1 1 3 1 6.5 0 5.5-1 6.5-4 1-9 1-8 0-9-1-1-3-1-6.5 0-5.5 1-6.5ZM10 8.6v6.8l6-3.4-6-3.4Z"/></symbol>
+    <symbol id="icon-play" viewBox="0 0 24 24"><path d="M6 3.5v17l15-8.5z"/></symbol>
+    <symbol id="icon-mail" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="m3 6 9 7 9-7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  </svg>
+  <header class="site-header">
+    <a class="brand" href="#inicio" aria-label="El Bello Cubano en Perú, inicio">
+      <span class="brand-name">EL BELLO CUBANO</span>
+      <span class="brand-location">en Perú</span>
     </a>
     <nav class="main-nav" aria-label="Navegación principal">
-      <a class="active" href="#inicio">Inicio</a>
+      <a href="#inicio" aria-current="location">Inicio</a>
       <a href="#servicios">Servicios</a>
-      <a href="#historias">Historias</a>
-      <a href="https://elbellocubano.com/">Sobre mí</a>
-      <a href="https://wa.me/51964912979">Contacto</a>
+      <a href="#tienda" data-dialog="tienda" aria-haspopup="dialog">Tienda</a>
+      <a href="#sobre-mi" data-dialog="sobre-mi" aria-haspopup="dialog">Sobre mí</a>
+      <a class="contact" href="https://wa.me/51964912979"><span>Contacto</span><svg class="icon" aria-hidden="true"><use href="#icon-whatsapp"/></svg></a>
     </nav>
   </header>
   <main>
     <section class="hero" aria-labelledby="hero-title">
       <div class="hero-copy">
-        <h1 id="hero-title">Conectando a los<br class="desktop-break"> cubanos con el mundo</h1>
+        <h1 id="hero-title">Ayudando a<br>Cubanos en Perú</h1>
         <img class="hero-line" src="assets/hero-underline.webp" width="237" height="18" alt="">
         <p>Servicios, historias y oportunidades<br class="desktop-break"> para nuestra comunidad.</p>
         <a class="explore" href="#servicios">Explorar servicios <span aria-hidden="true">→</span></a>
@@ -36,30 +46,118 @@
     </section>
     <section class="services" id="servicios" aria-label="Servicios">
       <article class="service-card">
-        <a class="service-photo" href="https://elbellocubano.com/envios-internacionales.html"><img src="assets/parcel.webp" width="372" height="163" alt="Caja de envío con la bandera de Cuba"></a>
-        <div class="service-content"><img class="service-icon" src="assets/box-icon.webp" width="49" height="49" alt=""><div class="service-text"><h2><a href="https://elbellocubano.com/envios-internacionales.html">Envíos a Cuba</a></h2><p>Haz llegar a tu familia lo que<br class="desktop-break"> necesita, de forma segura y confiable.</p></div><a class="arrow" href="https://elbellocubano.com/envios-internacionales.html" aria-label="Envíos a Cuba">→</a></div>
+        <div class="service-photo"><img src="assets/parcel.webp" width="372" height="163" alt="Dos personas pasan una caja marcada con la bandera de Cuba"></div>
+        <div class="service-content">
+          <img class="service-icon" src="assets/box-icon.webp" width="49" height="49" alt="">
+          <div><h2><a href="https://elbellocubano.com/envios-internacionales.html">Envíos a Cuba</a></h2><p>Haz llegar a la familia lo que necesita, de forma segura y confiable.</p></div>
+          <span class="arrow" aria-hidden="true">→</span>
+        </div>
       </article>
       <article class="service-card">
-        <a class="service-photo" href="https://elbellocubano.com/clases-de-musica.html"><img src="assets/music.webp" width="361" height="163" alt="Manos tocando una guitarra acústica"></a>
-        <div class="service-content"><img class="service-icon" src="assets/music-icon.webp" width="49" height="49" alt=""><div class="service-text"><h2><a href="https://elbellocubano.com/clases-de-musica.html">Clases de música</a></h2><p>Aprende y disfruta la música<br class="desktop-break"> cubana con un enfoque práctico<br class="desktop-break"> y cercano.</p></div><a class="arrow" href="https://elbellocubano.com/clases-de-musica.html" aria-label="Clases de música">→</a></div>
+        <div class="service-photo"><img src="assets/music.webp" width="361" height="163" alt="Manos tocando una guitarra acústica"></div>
+        <div class="service-content">
+          <img class="service-icon" src="assets/music-icon.webp" width="49" height="49" alt="">
+          <div><h2><a href="https://elbellocubano.com/clases-de-musica.html">Clases de música</a></h2><p>Clases de piano, guitarra, batería y canto con El Bello Cubano.</p></div>
+          <span class="arrow" aria-hidden="true">→</span>
+        </div>
       </article>
       <article class="service-card">
         <div class="service-photo"><img src="assets/legal.webp" width="368" height="163" alt="Computadora, café y libreta sobre una mesa"></div>
-        <div class="service-content"><img class="service-icon handshake" src="assets/handshake-icon.webp" width="58" height="49" alt=""><div class="service-text"><h2>Negocios y servicios</h2><p>Orientación, trámites y soluciones<br class="desktop-break"> útiles para cubanos en Perú<br class="desktop-break"> y más allá.</p></div><span class="arrow" aria-hidden="true">→</span></div>
+        <div class="service-content">
+          <img class="service-icon handshake" src="assets/handshake-icon.webp" width="58" height="49" alt="">
+          <div><h2><a href="https://wa.me/51964912979?text=Hola%2C%20quisiera%20informaci%C3%B3n%20sobre%20abogados%20migratorios.">Abogados migratorios</a></h2><p>Orientación y trámites para cubanos en Perú.</p></div>
+          <span class="arrow" aria-hidden="true">→</span>
+        </div>
       </article>
     </section>
+    <section class="followers" aria-labelledby="followers-title">
+      <nav class="follower-links" aria-label="Seguidores por red">
+        <a href="https://www.facebook.com/elbellocubano"><svg class="icon" aria-hidden="true"><use href="#icon-facebook"/></svg><span class="visually-hidden">Facebook </span><strong data-network="Facebook">21,252</strong></a>
+        <a href="https://www.instagram.com/elbellocubano/"><svg class="icon" aria-hidden="true"><use href="#icon-instagram"/></svg><span class="visually-hidden">Instagram </span><strong data-network="Instagram">5,540</strong></a>
+        <a href="https://www.tiktok.com/@elbellocubano7"><svg class="icon" aria-hidden="true"><use href="#icon-tiktok"/></svg><span class="visually-hidden">TikTok </span><strong data-network="TikTok">54,068</strong></a>
+        <a href="https://www.youtube.com/@elbellocubano"><svg class="icon" aria-hidden="true"><use href="#icon-youtube"/></svg><span class="visually-hidden">YouTube </span><strong data-network="YouTube">270</strong></a>
+      </nav>
+      <h2 id="followers-title"><data id="followers-total" value="81130">81,130</data>Seguidores en redes</h2>
+    </section>
     <section class="stories" id="historias" aria-labelledby="stories-title">
-      <div class="stories-heading">
-        <h2 id="stories-title">Historias y experiencias</h2>
-        <img class="stories-line" src="assets/stories-underline.webp" width="135" height="17" alt="">
-        <p>Relatos, aprendizajes y vivencias de la comunidad cubana dentro y fuera de la isla.</p>
-      </div>
+      <h2 id="stories-title">Historias Reales</h2>
       <div class="stories-grid">
-        <article class="story-card"><img class="story-photo" src="assets/havana.webp" width="361" height="163" alt="Malecón de La Habana"><div class="story-content"><p class="category">VIDA CUBANA</p><h3>La Habana que siempre nos<br class="desktop-break"> acompaña</h3><p class="description">Lugares, costumbres y momentos que<br class="desktop-break"> siguen vivos en la memoria, estemos donde<br class="desktop-break"> estemos.</p><span class="arrow" aria-hidden="true">→</span></div></article>
-        <article class="story-card"><img class="story-photo" src="assets/lima.webp" width="360" height="163" alt="Costa de Lima"><div class="story-content"><p class="category">CUBANOS EN PERÚ</p><h3>Adaptarse en Perú: retos,<br class="desktop-break"> aprendizajes y nuevas oportunidades</h3><p class="description">Una mirada honesta a la experiencia de<br class="desktop-break"> empezar desde cero, integrarse y construir<br class="desktop-break"> un nuevo camino.</p><span class="arrow" aria-hidden="true">→</span></div></article>
-        <article class="story-card"><img class="story-photo" src="assets/culture.webp" width="360" height="163" alt="Congas con la bandera de Cuba al fondo"><div class="story-content"><p class="category">CULTURA Y MÚSICA</p><h3>La música cubana: un puente<br class="desktop-break"> que siempre nos une</h3><p class="description">Ritmos, historias y la fuerza de una cultura<br class="desktop-break"> que cruza fronteras y nos mantiene conectados.</p><span class="arrow" aria-hidden="true">→</span></div></article>
+        <article class="story-card">
+          <a href="#vivir-en-peru" data-dialog="vivir-en-peru" aria-haspopup="dialog">
+            <img class="story-photo" src="assets/havana.webp" width="361" height="163" alt="Malecón de La Habana" loading="lazy">
+            <div class="story-content"><p class="category">Vida cubana</p><h3>Cómo es Perú para los cubanos</h3><p>Una mirada honesta a la experiencia de empezar de cero, integrarse y construir un nuevo camino.</p><span class="arrow" aria-hidden="true">→</span></div>
+          </a>
+        </article>
+        <article class="story-card">
+          <a href="#viajar-a-peru" data-dialog="viajar-a-peru" aria-haspopup="dialog">
+            <img class="story-photo" src="assets/lima.webp" width="360" height="163" alt="Acantilados de la Costa Verde en Lima" loading="lazy">
+            <div class="story-content"><p class="category">Cubanos en Perú</p><h3>Cómo viajar a Perú desde Cuba</h3><p>¿Qué necesita un cubano para viajar a Perú?</p><span class="arrow" aria-hidden="true">→</span></div>
+          </a>
+        </article>
+        <article class="story-card">
+          <a href="#musica-cubana" data-dialog="musica-cubana" aria-haspopup="dialog">
+            <img class="story-photo" src="assets/culture.webp" width="360" height="163" alt="Congas con la bandera cubana al fondo" loading="lazy">
+            <div class="story-content"><p class="category">Cultura y música</p><h3>Los peruanos aman la música cubana</h3><p>Ritmos, historias y la fuerza de una cultura que cruza fronteras y nos mantiene conectados.</p><span class="arrow" aria-hidden="true">→</span></div>
+          </a>
+        </article>
       </div>
     </section>
+    <section class="videos" aria-labelledby="videos-title">
+      <img src="assets/videos-machu-picchu.webp" width="1400" height="788" alt="" loading="lazy">
+      <div class="videos-copy">
+        <h2 id="videos-title">Mis videos</h2>
+        <p>Historias y experiencias que nos conectan.</p>
+        <a href="https://www.youtube.com/@elbellocubano/videos"><svg class="icon" aria-hidden="true"><use href="#icon-play"/></svg>Ver videos</a>
+      </div>
+    </section>
+    <section class="community" aria-labelledby="community-title">
+      <svg class="icon community-icon" aria-hidden="true"><use href="#icon-mail"/></svg>
+      <div class="community-copy"><h2 id="community-title">Únete a la comunidad</h2><p id="community-note">Solicita novedades e historias por WhatsApp.</p></div>
+      <form class="community-form" id="community-form">
+        <label class="visually-hidden" for="community-email">Tu correo electrónico</label>
+        <input id="community-email" type="email" autocomplete="email" maxlength="254" aria-describedby="community-note" placeholder="Tu correo electrónico" required>
+        <button type="submit">Suscribirme <span aria-hidden="true">→</span></button>
+      </form>
+    </section>
   </main>
+  <footer class="site-footer">
+    <nav aria-label="Redes sociales">
+      <a aria-label="Facebook" href="https://www.facebook.com/elbellocubano"><svg class="icon" aria-hidden="true"><use href="#icon-facebook"/></svg></a>
+      <a aria-label="Instagram" href="https://www.instagram.com/elbellocubano/"><svg class="icon" aria-hidden="true"><use href="#icon-instagram"/></svg></a>
+      <a aria-label="TikTok" href="https://www.tiktok.com/@elbellocubano7"><svg class="icon" aria-hidden="true"><use href="#icon-tiktok"/></svg></a>
+      <a aria-label="YouTube" href="https://www.youtube.com/@elbellocubano"><svg class="icon" aria-hidden="true"><use href="#icon-youtube"/></svg></a>
+    </nav>
+    <a href="https://elbellocubano.com/privacidad.html">Política de privacidad</a>
+  </footer>
+  <dialog id="tienda" aria-labelledby="tienda-title">
+    <form method="dialog"><button class="close-dialog" aria-label="Cerrar tienda">×</button></form>
+    <h2 id="tienda-title">Tienda cubana</h2>
+    <p>Diseña tu mochila con la bandera de Cuba, Perú, Venezuela o Estados Unidos.</p>
+    <a href="https://wa.me/51964912979?text=Hola%2C%20quiero%20ver%20las%20mochilas%20personalizadas.">Consultar por WhatsApp →</a>
+  </dialog>
+  <dialog id="sobre-mi" aria-labelledby="about-title">
+    <form method="dialog"><button class="close-dialog" aria-label="Cerrar Sobre mí">×</button></form>
+    <h2 id="about-title">Sobre mí</h2>
+    <p>¡Dios te bendiga! Soy El Bello Cubano, creador de contenido y profesor de música en Ica. Comparto historias de la comunidad cubana en Perú y acerco servicios que le hacen la vida más fácil.</p>
+    <a href="https://www.youtube.com/@elbellocubano/videos">Conoce mis videos →</a>
+  </dialog>
+  <dialog id="vivir-en-peru" aria-labelledby="vivir-title">
+    <form method="dialog"><button class="close-dialog" aria-label="Cerrar historia">×</button></form>
+    <h2 id="vivir-title">Cómo es Perú para los cubanos</h2>
+    <p>Empezar de cero también pasa por cosas pequeñas: conocer el barrio, encontrar dónde hacer las compras y aprender las expresiones de la gente que te rodea. Una conversación, una comida compartida o una canción conocida pueden hacer que un lugar nuevo empiece a sentirse cercano.</p>
+    <a href="https://www.youtube.com/@elbellocubano/videos">Ver experiencias de la comunidad →</a>
+  </dialog>
+  <dialog id="viajar-a-peru" aria-labelledby="viajar-title">
+    <form method="dialog"><button class="close-dialog" aria-label="Cerrar historia">×</button></form>
+    <h2 id="viajar-title">Cómo viajar a Perú desde Cuba</h2>
+    <p>Antes de reservar, confirma con el consulado qué documentos se aplican a tu caso y al motivo de tu viaje.</p>
+    <a href="https://wa.me/51964912979?text=Hola%2C%20quisiera%20informaci%C3%B3n%20sobre%20abogados%20migratorios.">Consultar sobre abogados migratorios →</a>
+  </dialog>
+  <dialog id="musica-cubana" aria-labelledby="musica-title">
+    <form method="dialog"><button class="close-dialog" aria-label="Cerrar historia">×</button></form>
+    <h2 id="musica-title">Los peruanos aman la música cubana</h2>
+    <p>Una clave, dos congas y una voz bastan para empezar a hacer música juntos. En el son y la salsa, escuchar el ritmo de los demás es tan importante como tocar el propio. Esa conversación musical se puede compartir desde la primera clase.</p>
+    <a href="https://elbellocubano.com/clases-de-musica.html">Conoce las clases de música →</a>
+  </dialog>
 </body>
 </html>
