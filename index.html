@@ -16,6 +16,40 @@
   <script src="assets/home.js" defer></script>
   <style>@media (max-width:700px){.service-content h2.music-service-title{font-size:clamp(9px,2.65vw,18px)}.music-service-title span{white-space:nowrap}}</style>
   <style>@media(max-width:700px){#servicio-envios .service-content h2{font-size:clamp(9px,2.65vw,18px)}#servicio-envios h2 a span{white-space:nowrap}}</style>
+<style>
+.home-carousel{display:block;--carousel-gap:clamp(6px,1.8vw,12px)}
+.home-carousel .services-viewport{overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}
+.home-carousel .services-viewport::-webkit-scrollbar{display:none}
+.home-carousel.is-enhanced .services-viewport{overflow:hidden;touch-action:pan-y}
+.home-carousel .services-track{display:flex;gap:var(--carousel-gap);align-items:stretch}
+.home-carousel .service-card{flex:0 0 calc((100% - 2 * var(--carousel-gap))/3);min-width:0}
+.home-carousel .service-photo{aspect-ratio:16/9;overflow:hidden;border-radius:9px}
+.home-carousel .service-photo img{width:100%;height:100%;aspect-ratio:auto;object-fit:cover}
+.home-carousel #servicio-promociones .service-photo img{object-position:center 30%}
+.home-carousel .service-content{display:flex;flex:1;flex-direction:column}
+.home-carousel .service-content>div{display:flex;flex:1;flex-direction:column;min-width:0}
+.home-carousel .service-content h2,.home-carousel .service-content h2.music-service-title{font-size:clamp(14px,1.8vw,22px);line-height:1.15;letter-spacing:-.04em}
+.home-carousel .service-content h2 a{align-items:center;gap:.18em}
+.home-carousel .service-content h2 a span{white-space:nowrap}
+.home-carousel .service-heading-icon{width:.95em;height:.95em}
+.home-carousel .service-content p{height:2.5em;line-height:1.25;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.home-carousel .service-content p.service-description-mobile{display:none}
+.home-carousel .service-whatsapp{margin-top:auto;align-self:flex-start}
+.carousel-controls{display:none;justify-content:center;align-items:center;gap:14px;padding:6px 0 0}
+.is-enhanced .carousel-controls{display:flex}
+.carousel-controls button{min-width:36px;min-height:32px;border:0;border-radius:999px;background:transparent;color:var(--ink);font:700 19px/1 var(--sans)}
+.carousel-controls button:hover{background:#9992}
+.carousel-controls .carousel-toggle{font-size:12px}
+@media(max-width:700px){
+ .home-carousel .service-content{padding:7px 4px 10px}
+ .home-carousel .service-content h2,.home-carousel .service-content h2.music-service-title,.home-carousel #servicio-envios .service-content h2{font-size:clamp(7.8px,2.5vw,18px);letter-spacing:-.055em}
+ .home-carousel .service-content h2 a{justify-content:center}
+ .home-carousel .service-content p.service-description{display:none}
+ .home-carousel .service-content p.service-description-mobile{display:-webkit-box;font-size:clamp(10px,2.75vw,14px)}
+ .home-carousel .service-whatsapp{align-self:center}
+}
+@media(prefers-reduced-motion:reduce){.home-carousel .services-track{transition:none!important}}
+</style>
 </head>
 <body id="inicio">
   <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -75,25 +109,58 @@
         <a class="explore" href="servicios.html">Descubrir servicios <span aria-hidden="true">→</span></a>
       </div>
     </section>
-    <section class="services" id="servicios" aria-label="Servicios">
-      <article class="service-card" id="servicio-envios">
+    <section class="services home-carousel" id="servicios" aria-label="Servicios destacados">
+      <div class="services-viewport" tabindex="0" aria-label="Carrusel de servicios">
+        <div class="services-track">
+          <article class="service-card" id="servicio-envios">
         <div class="service-photo"><img src="assets/parcel.webp" width="372" height="163" alt="Dos personas pasan una caja marcada con la bandera de Cuba"></div>
         <div class="service-content">
           <div><h2><a href="https://elbellocubano.com/envios-internacionales.html"><svg class="service-heading-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-box"/></svg><span>Enviar paquetes</span></a></h2><p class="service-description">Envío de paquetes internacionales.</p><p class="service-description-mobile">Envío de paquetes internacionales.</p><a class="service-whatsapp" href="https://wa.me/51970342941?text=Hola%2C%20vengo%20de%20parte%20del%20Bello%20Cubano%20y%20quiero%20informaci%C3%B3n%20sobre%20env%C3%ADos%20a%20Cuba." target="_blank" rel="noopener noreferrer" aria-label="Consultar por WhatsApp sobre envíos a Cuba"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2.5A13.4 13.4 0 0 0 4.5 22.8L2.6 29l6.5-1.8A13.5 13.5 0 1 0 16 2.5Zm0 24.3a10.8 10.8 0 0 1-5.5-1.5l-.4-.2-3.8 1.1 1.1-3.7-.3-.4A10.8 10.8 0 1 1 16 26.8Zm6.1-8.1c-.3-.2-1.8-.9-2.1-1-.3-.1-.5-.2-.7.2-.2.3-.8 1-.9 1.1-.2.2-.3.2-.7 0-.3-.2-1.2-.5-2.2-1.4-.8-.7-1.4-1.6-1.6-1.9-.2-.3 0-.5.2-.6l.5-.6c.1-.2.2-.4.1-.6l-.9-2.2c-.2-.5-.4-.4-.7-.4h-.6c-.2 0-.6.1-.9.4-.3.3-1.2 1.2-1.2 2.6s1.2 2.9 1.3 3.1c.2.2 2.4 3.7 5.8 5.1.8.4 1.4.5 1.9.6.8.2 2.1-.1 2.5-.5.6-.4 1-1.1 1.1-1.6.1-.5.1-.8 0-1-.1-.1-.3-.2-.5-.3Z"/></svg><span>WhatsApp</span></a></div>
         </div>
       </article>
-      <article class="service-card" id="servicio-musica">
+          <article class="service-card" id="servicio-musica">
         <div class="service-photo"><img src="assets/music.webp" width="361" height="163" alt="Manos tocando una guitarra acústica"></div>
         <div class="service-content">
           <div><h2 class="music-service-title"><a href="https://elbellocubano.com/clases-de-musica.html"><svg class="service-heading-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-music"/></svg><span>Clases de música</span></a></h2><p class="service-description">Clases de piano, guitarra, batería y canto con El Bello Cubano.</p><p class="service-description-mobile">Piano, guitarra, batería y canto.</p><a class="service-whatsapp" href="https://wa.me/51964912979?text=Hola%2C%20quiero%20informaci%C3%B3n%20sobre%20clases%20de%20m%C3%BAsica." target="_blank" rel="noopener noreferrer" aria-label="Consultar por WhatsApp sobre clases de música"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2.5A13.4 13.4 0 0 0 4.5 22.8L2.6 29l6.5-1.8A13.5 13.5 0 1 0 16 2.5Zm0 24.3a10.8 10.8 0 0 1-5.5-1.5l-.4-.2-3.8 1.1 1.1-3.7-.3-.4A10.8 10.8 0 1 1 16 26.8Zm6.1-8.1c-.3-.2-1.8-.9-2.1-1-.3-.1-.5-.2-.7.2-.2.3-.8 1-.9 1.1-.2.2-.3.2-.7 0-.3-.2-1.2-.5-2.2-1.4-.8-.7-1.4-1.6-1.6-1.9-.2-.3 0-.5.2-.6l.5-.6c.1-.2.2-.4.1-.6l-.9-2.2c-.2-.5-.4-.4-.7-.4h-.6c-.2 0-.6.1-.9.4-.3.3-1.2 1.2-1.2 2.6s1.2 2.9 1.3 3.1c.2.2 2.4 3.7 5.8 5.1.8.4 1.4.5 1.9.6.8.2 2.1-.1 2.5-.5.6-.4 1-1.1 1.1-1.6.1-.5.1-.8 0-1-.1-.1-.3-.2-.5-.3Z"/></svg><span>WhatsApp</span></a></div>
         </div>
       </article>
-      <article class="service-card" id="servicio-abogados">
+          <article class="service-card" id="servicio-abogados">
         <div class="service-photo"><img src="assets/legal.webp" width="368" height="163" alt="Computadora, café y libreta sobre una mesa"></div>
         <div class="service-content">
           <div><h2><a href="#abogados" data-dialog="abogados" aria-haspopup="dialog"><svg class="service-heading-icon" viewBox="0 0 30 24" aria-hidden="true"><use href="#icon-handshake"/></svg><span>Abogados</span></a></h2><p class="service-description">Asesoría y trámites para cubanos en Perú.</p><p class="service-description-mobile">Asesoría para cubanos en Perú.</p><a class="service-whatsapp" href="https://wa.me/51964912979?text=Hola%2C%20quisiera%20informaci%C3%B3n%20sobre%20abogados." target="_blank" rel="noopener noreferrer" aria-label="Consultar por WhatsApp sobre abogados"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2.5A13.4 13.4 0 0 0 4.5 22.8L2.6 29l6.5-1.8A13.5 13.5 0 1 0 16 2.5Zm0 24.3a10.8 10.8 0 0 1-5.5-1.5l-.4-.2-3.8 1.1 1.1-3.7-.3-.4A10.8 10.8 0 1 1 16 26.8Zm6.1-8.1c-.3-.2-1.8-.9-2.1-1-.3-.1-.5-.2-.7.2-.2.3-.8 1-.9 1.1-.2.2-.3.2-.7 0-.3-.2-1.2-.5-2.2-1.4-.8-.7-1.4-1.6-1.6-1.9-.2-.3 0-.5.2-.6l.5-.6c.1-.2.2-.4.1-.6l-.9-2.2c-.2-.5-.4-.4-.7-.4h-.6c-.2 0-.6.1-.9.4-.3.3-1.2 1.2-1.2 2.6s1.2 2.9 1.3 3.1c.2.2 2.4 3.7 5.8 5.1.8.4 1.4.5 1.9.6.8.2 2.1-.1 2.5-.5.6-.4 1-1.1 1.1-1.6.1-.5.1-.8 0-1-.1-.1-.3-.2-.5-.3Z"/></svg><span>WhatsApp</span></a></div>
         </div>
       </article>
+          <article class="service-card" id="servicio-masajes">
+        <div class="service-photo"><img src="assets/servicio-massage.webp" alt="Masajes profesionales en Ica" loading="lazy"></div>
+        <div class="service-content">
+          <div><h2><a href="https://elbellocubano.com/masajes-profesionales.html"><svg class="service-heading-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-8-4.6-8-10a4.3 4.3 0 0 1 8-2.2 4.3 4.3 0 0 1 8 2.2c0 5.4-8 10-8 10Z"/><path d="M8 12h2l1-2 2 4 1-2h2"/></svg><span>Masajes en Ica</span></a></h2>
+          <p class="service-description">Masajistas con gran experiencia.</p><p class="service-description-mobile">Masajistas con gran experiencia.</p>
+          <a class="service-whatsapp" href="https://elbellocubano.com/masajes-profesionales.html">Ver masajes</a></div>
+        </div>
+      </article>
+          <article class="service-card" id="servicio-dinero">
+        <div class="service-photo"><img src="assets/envio-dinero-yape-acercado.webp" width="1200" height="675" alt="Celular con ícono de Yape y dinero en soles sobre una mesa" loading="lazy"></div>
+        <div class="service-content">
+          <div><h2><a href="https://elbellocubano.com/enviar-dinero.html"><svg class="service-heading-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M5 8h.01M19 16h.01"/></svg><span>Enviar dinero</span></a></h2>
+          <p class="service-description">A Cuba y más países, seguro.</p><p class="service-description-mobile">A Cuba y más países, seguro.</p>
+          <a class="service-whatsapp" href="https://elbellocubano.com/enviar-dinero.html">Ver opciones</a></div>
+        </div>
+      </article>
+          <article class="service-card" id="servicio-promociones">
+        <div class="service-photo"><img src="assets/promocion-final.webp" alt="El Bello Cubano promocionando un negocio" loading="lazy"></div>
+        <div class="service-content">
+          <div><h2><a href="https://elbellocubano.com/promociones.html"><svg class="service-heading-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11v2a2 2 0 0 0 2 2h2l2 5h3l-1.5-5H13l7 4V5l-7 4H5a2 2 0 0 0-2 2Zm17-2c1.3.3 2 1.3 2 3s-.7 2.7-2 3"/></svg><span>Promociona tu negocio</span></a></h2>
+          <p class="service-description">Promociónate con El Bello Cubano.</p><p class="service-description-mobile">Promociónate con El Bello Cubano.</p>
+          <a class="service-whatsapp" href="https://elbellocubano.com/promociones.html">Ver promociones</a></div>
+        </div>
+      </article>
+        </div>
+      </div>
+      <div class="carousel-controls" aria-label="Controles de servicios">
+        <button type="button" class="carousel-prev" aria-label="Servicios anteriores">‹</button>
+        <button type="button" class="carousel-toggle" aria-label="Pausar rotación" aria-pressed="false">❚❚</button>
+        <button type="button" class="carousel-next" aria-label="Servicios siguientes">›</button>
+      </div>
     </section>
     <section class="followers" aria-labelledby="followers-title">
       <h2 id="followers-title">

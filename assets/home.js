@@ -230,3 +230,82 @@ if (servicesMenu) {
     }
   });
 }
+
+/* Servicios del inicio: tres visibles, rotación suave y controles manuales. */
+(() => {
+  const carousel = document.querySelector('.home-carousel');
+  if (!carousel) return;
+  const viewport = carousel.querySelector('.services-viewport');
+  const track = carousel.querySelector('.services-track');
+  const prev = carousel.querySelector('.carousel-prev');
+  const next = carousel.querySelector('.carousel-next');
+  const toggle = carousel.querySelector('.carousel-toggle');
+  if (!viewport || !track || track.children.length <= 3) return;
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let running = !reduced.matches, animating = false, direction = 0, until = 0, touch = null, suppressClickUntil = 0;
+  function updateCards() {
+    Array.from(track.children).forEach((card, index) => { card.inert = index >= 3; });
+  }
+  function refreshToggle() {
+    toggle.textContent = running ? '❚❚' : '▶';
+    toggle.setAttribute('aria-label', running ? 'Pausar rotación' : 'Reanudar rotación');
+    toggle.setAttribute('aria-pressed', String(!running));
+  }
+  function stepSize() {
+    return track.firstElementChild.getBoundingClientRect().width + (parseFloat(getComputedStyle(track).columnGap) || 0);
+  }
+  function finish() {
+    if (!animating) return;
+    track.style.transition = 'none';
+    if (direction === 1) track.append(track.firstElementChild);
+    track.style.transform = 'translateX(0)';
+    animating = false; direction = 0; updateCards();
+  }
+  function move(dir, manual = false) {
+    if (manual) until = Date.now() + 8000;
+    if (animating) return;
+    if (reduced.matches) {
+      if (dir > 0) track.append(track.firstElementChild);
+      else track.prepend(track.lastElementChild);
+      updateCards(); return;
+    }
+    animating = true; direction = dir;
+    const distance = stepSize();
+    if (dir < 0) {
+      track.style.transition = 'none';
+      track.prepend(track.lastElementChild);
+      track.style.transform = 'translateX(-' + distance + 'px)';
+      void track.offsetWidth;
+    }
+    track.style.transition = 'transform .65s ease-in-out';
+    track.style.transform = dir > 0 ? 'translateX(-' + distance + 'px)' : 'translateX(0)';
+  }
+  track.addEventListener('transitionend', event => {
+    if (event.target === track && event.propertyName === 'transform') finish();
+  });
+  window.addEventListener('resize', finish);
+  prev.addEventListener('click', () => move(-1, true));
+  next.addEventListener('click', () => move(1, true));
+  toggle.addEventListener('click', () => { running = !running; until = Date.now() + 1000; refreshToggle(); });
+  viewport.addEventListener('touchstart', event => {
+    if (event.touches.length === 1) touch = { x: event.touches[0].clientX, y: event.touches[0].clientY };
+    else touch = null;
+    until = Date.now() + 8000;
+  }, { passive: true });
+  viewport.addEventListener('touchmove', event => { if (event.touches.length !== 1) touch = null; }, { passive: true });
+  viewport.addEventListener('touchcancel', () => { touch = null; }, { passive: true });
+  viewport.addEventListener('touchend', event => {
+    if (!touch || event.touches.length || event.changedTouches.length !== 1) { touch = null; return; }
+    const dx = event.changedTouches[0].clientX - touch.x, dy = event.changedTouches[0].clientY - touch.y;
+    touch = null;
+    if (Math.abs(dx) >= 35 && Math.abs(dx) > Math.abs(dy) * 1.3) { suppressClickUntil = Date.now() + 500; move(dx < 0 ? 1 : -1, true); }
+  }, { passive: true });
+  viewport.addEventListener('click', event => {
+    if (Date.now() < suppressClickUntil) { event.preventDefault(); event.stopPropagation(); }
+  }, true);
+  carousel.classList.add('is-enhanced'); updateCards(); refreshToggle();
+  setInterval(() => {
+    if (!running || document.hidden || Date.now() < until || (window.matchMedia('(hover: hover)').matches && carousel.matches(':hover')) || track.contains(document.activeElement)) return;
+    move(1);
+  }, 5000);
+})();
