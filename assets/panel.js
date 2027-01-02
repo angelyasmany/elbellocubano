@@ -350,7 +350,7 @@ $('job-form').addEventListener('submit',async event=>{
  catch(err){error('job-error',err.message);$('job-message').textContent='';}
  finally{button.disabled=false;}
 });
-$('jobs-list').addEventListener('click',async event=>{
+$('jobs-panel').addEventListener('click',async event=>{
  const editButton=event.target.closest('[data-edit-job]');
  if(editButton){const job=jobItems.find(item=>item.id===editButton.dataset.editJob);if(job)editJob(job);return;}
  const button=event.target.closest('[data-remove-job]');if(!button)return;
