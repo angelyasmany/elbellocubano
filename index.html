@@ -14,7 +14,18 @@
 </head>
 <body id="inicio">
   <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-    <symbol id="icon-whatsapp" viewBox="0 0 24 24"><path d="M12 2a9.8 9.8 0 0 0-8.5 14.7L2 22l5.5-1.4A9.8 9.8 0 1 0 12 2Zm0 17.8c-1.5 0-3-.4-4.2-1.1l-3.2.8.9-3.1A8 8 0 1 1 12 19.8Zm4.5-5.9c-.2-.1-1.4-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.7.9c-.2.2-.4.2-.6.1-1.4-.7-2.4-1.3-3.3-2.9-.2-.3.2-.5.6-1.1.1-.2 0-.3 0-.5l-.8-1.8c-.2-.4-.4-.4-.6-.4h-.5c-.2 0-.5.1-.7.3-.3.3-.9.9-.9 2.1s.9 2.4 1 2.6c.1.2 1.8 2.8 4.4 3.9 1.6.7 2.2.7 3 .6.5-.1 1.6-.7 1.8-1.3.2-.7.2-1.2.1-1.3-.1-.2-.3-.3-.5-.5Z"/></symbol>
+    <symbol id="icon-box" viewBox="0 0 24 24">
+      <path d="m12 2 9 5v10l-9 5-9-5V7l9-5ZM3 7l9 5 9-5m-9 5v10"/>
+    </symbol>
+    <symbol id="icon-music" viewBox="0 0 24 24">
+      <path d="M8 18V5l13-3v13M8 9l13-3"/>
+      <ellipse cx="5" cy="18.5" rx="3" ry="2.5"/>
+      <ellipse cx="18" cy="15.5" rx="3" ry="2.5"/>
+    </symbol>
+    <symbol id="icon-handshake" viewBox="0 0 30 24">
+      <path d="m1 12 5-8 4 2-5 8-4-2Zm19-6 4-2 5 8-4 2-5-8ZM10 6l3-.6m7 .6-3-.8a3 3 0 0 0-2.8.7l-4 3.7a1.5 1.5 0 0 0 2 2.2l3-2.4 7.9 6a1.4 1.4 0 0 1-1.7 2.2l-3.5-2.7m2.4 1.8a1.4 1.4 0 0 1-1.7 2.2l-2.4-1.8m1.1.9a1.4 1.4 0 0 1-1.7 2.2l-1.3-.9m10.2-5.4-1.5 1.6M5.8 13l1.7 2"/>
+      <path d="m7.2 15.2 1.2-1.3a1.3 1.3 0 0 1 2 1.7l-1.2 1.3a1.3 1.3 0 0 1-2-1.7Zm2 1.7 1.5-1.7a1.3 1.3 0 1 1 2 1.7l-1.5 1.7a1.3 1.3 0 0 1-2-1.7Zm2 1.7 1.1-1.3a1.3 1.3 0 0 1 2 1.7l-1.1 1.3a1.3 1.3 0 0 1-2-1.7Z"/>
+    </symbol>
     <symbol id="icon-facebook" viewBox="0 0 24 24"><path d="M14.1 22v-9.1h3.1l.5-3.6h-3.6V7c0-1 .3-1.7 1.8-1.7h1.9V2.1c-.3 0-1.5-.1-2.8-.1-2.8 0-4.7 1.7-4.7 4.8v2.5H7.2v3.6h3.1V22z"/></symbol>
     <symbol id="icon-instagram" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/></g><circle cx="17.5" cy="6.5" r="1.1"/></symbol>
     <symbol id="icon-tiktok" viewBox="0 0 24 24"><path d="M15 2h-3v13.6a2.9 2.9 0 1 1-2.7-2.9c.4 0 .7 0 1 .2V9.7a6 6 0 1 0 4.7 5.9V8.3a8.3 8.3 0 0 0 5 1.6V7a5.1 5.1 0 0 1-5-5Z"/></symbol>
@@ -32,14 +43,16 @@
       <a href="#servicios">Servicios</a>
       <a href="#tienda" data-dialog="tienda" aria-haspopup="dialog">Tienda</a>
       <a href="#sobre-mi" data-dialog="sobre-mi" aria-haspopup="dialog">Sobre mí</a>
-      <a class="contact" href="https://wa.me/51964912979"><span>Contacto</span><svg class="icon" aria-hidden="true"><use href="#icon-whatsapp"/></svg></a>
+      <a class="contact" href="https://wa.me/51964912979">Contacto</a>
     </nav>
   </header>
   <main>
     <section class="hero" aria-labelledby="hero-title">
       <div class="hero-copy">
         <h1 id="hero-title">Ayudando a<br>Cubanos en Perú</h1>
-        <img class="hero-line" src="assets/hero-underline.webp" width="237" height="18" alt="">
+        <svg class="hero-line" viewBox="0 0 237 18" aria-hidden="true">
+          <path d="M2 16C40-3 143 6 235 3 191 16 71 5 2 17Z"/>
+        </svg>
         <p>Servicios, historias y oportunidades<br class="desktop-break"> para nuestra comunidad.</p>
         <a class="explore" href="#servicios">Explorar servicios <span aria-hidden="true">→</span></a>
       </div>
@@ -48,7 +61,7 @@
       <article class="service-card">
         <div class="service-photo"><img src="assets/parcel.webp" width="372" height="163" alt="Dos personas pasan una caja marcada con la bandera de Cuba"></div>
         <div class="service-content">
-          <img class="service-icon" src="assets/box-icon.webp" width="49" height="49" alt="">
+          <svg class="service-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-box"/></svg>
           <div><h2><a href="https://elbellocubano.com/envios-internacionales.html">Envíos a Cuba</a></h2><p>Haz llegar a la familia lo que necesita, de forma segura y confiable.</p></div>
           <span class="arrow" aria-hidden="true">→</span>
         </div>
@@ -56,7 +69,7 @@
       <article class="service-card">
         <div class="service-photo"><img src="assets/music.webp" width="361" height="163" alt="Manos tocando una guitarra acústica"></div>
         <div class="service-content">
-          <img class="service-icon" src="assets/music-icon.webp" width="49" height="49" alt="">
+          <svg class="service-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-music"/></svg>
           <div><h2><a href="https://elbellocubano.com/clases-de-musica.html">Clases de música</a></h2><p>Clases de piano, guitarra, batería y canto con El Bello Cubano.</p></div>
           <span class="arrow" aria-hidden="true">→</span>
         </div>
@@ -64,7 +77,7 @@
       <article class="service-card">
         <div class="service-photo"><img src="assets/legal.webp" width="368" height="163" alt="Computadora, café y libreta sobre una mesa"></div>
         <div class="service-content">
-          <img class="service-icon handshake" src="assets/handshake-icon.webp" width="58" height="49" alt="">
+          <svg class="service-icon handshake" viewBox="0 0 30 24" aria-hidden="true"><use href="#icon-handshake"/></svg>
           <div><h2><a href="https://wa.me/51964912979?text=Hola%2C%20quisiera%20informaci%C3%B3n%20sobre%20abogados%20migratorios.">Abogados migratorios</a></h2><p>Orientación y trámites para cubanos en Perú.</p></div>
           <span class="arrow" aria-hidden="true">→</span>
         </div>
@@ -121,11 +134,14 @@
     </section>
   </main>
   <footer class="site-footer">
-    <nav aria-label="Redes sociales">
-      <a aria-label="Facebook" href="https://www.facebook.com/elbellocubano"><svg class="icon" aria-hidden="true"><use href="#icon-facebook"/></svg></a>
-      <a aria-label="Instagram" href="https://www.instagram.com/elbellocubano/"><svg class="icon" aria-hidden="true"><use href="#icon-instagram"/></svg></a>
-      <a aria-label="TikTok" href="https://www.tiktok.com/@elbellocubano7"><svg class="icon" aria-hidden="true"><use href="#icon-tiktok"/></svg></a>
-      <a aria-label="YouTube" href="https://www.youtube.com/@elbellocubano"><svg class="icon" aria-hidden="true"><use href="#icon-youtube"/></svg></a>
+    <nav aria-label="Redes sociales de El Bello Cubano">
+      <span class="footer-brand">El Bello Cubano</span>
+      <div class="footer-social-links">
+        <a aria-label="Facebook" href="https://www.facebook.com/elbellocubano"><svg class="icon" aria-hidden="true"><use href="#icon-facebook"/></svg></a>
+        <a aria-label="Instagram" href="https://www.instagram.com/elbellocubano/"><svg class="icon" aria-hidden="true"><use href="#icon-instagram"/></svg></a>
+        <a aria-label="TikTok" href="https://www.tiktok.com/@elbellocubano7"><svg class="icon" aria-hidden="true"><use href="#icon-tiktok"/></svg></a>
+        <a aria-label="YouTube" href="https://www.youtube.com/@elbellocubano"><svg class="icon" aria-hidden="true"><use href="#icon-youtube"/></svg></a>
+      </div>
     </nav>
     <a href="https://elbellocubano.com/privacidad.html">Política de privacidad</a>
   </footer>

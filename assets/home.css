@@ -84,8 +84,6 @@ img { display: block; max-width: 100%; }
   gap: 2px;
   font-family: var(--serif);
   white-space: nowrap;
-  transform-origin: left center;
-  transition: left .28s ease, transform .28s ease;
 }
 
 .brand-name {
@@ -96,7 +94,9 @@ img { display: block; max-width: 100%; }
 }
 
 .brand-location {
-  font-size: clamp(10px, calc(12 * var(--unit)), 16px);
+  font-weight: 700;
+  font-size: clamp(14px, calc(17 * var(--unit)), 23px);
+  letter-spacing: .045em;
   color: var(--ink);
   line-height: 1.1;
 }
@@ -134,9 +134,7 @@ img { display: block; max-width: 100%; }
 
 .main-nav a:hover { color: var(--rust); }
 .main-nav a[aria-current] { background: var(--green); color: #fffaf1; }
-.contact .icon { width: 1.05em; height: 1.05em; color: #177547; }
-
-.is-scrolled .brand { left: 2.2%; transform: scale(.70); }
+.is-scrolled .brand { visibility: hidden; }
 .is-scrolled .main-nav { left: 50%; }
 .is-scrolled .main-nav::before { opacity: 0; }
 
@@ -156,10 +154,11 @@ img { display: block; max-width: 100%; }
 }
 
 .hero-line {
+  display: block;
   width: calc(200 * var(--unit));
   height: auto;
   margin: 7px 0 9px;
-  mix-blend-mode: multiply;
+  fill: var(--rust);
 }
 
 .hero p {
@@ -227,9 +226,14 @@ img { display: block; max-width: 100%; }
 }
 
 .service-icon {
+  display: block;
   width: clamp(30px, calc(44 * var(--unit)), 61px);
   height: auto;
-  mix-blend-mode: multiply;
+  fill: none;
+  stroke: var(--green);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .service-icon.handshake { width: clamp(34px, calc(48 * var(--unit)), 66px); }
@@ -262,6 +266,7 @@ img { display: block; max-width: 100%; }
 
 .followers { text-align: center; padding: calc(13 * var(--unit)) 12px 0; }
 .follower-links {
+  --follower-icon-size: clamp(20px, calc(26 * var(--unit)), 35px);
   width: min(100%, calc(570 * var(--unit)));
   margin: auto;
   display: grid;
@@ -272,28 +277,32 @@ img { display: block; max-width: 100%; }
   position: relative;
   display: grid;
   justify-items: center;
-  gap: 3px;
-  padding: 2px 0 5px;
+  gap: 2px;
+  padding: 2px 0;
 }
 
 .follower-links a + a::before {
   content: "";
   position: absolute;
-  top: 24%;
-  bottom: 24%;
+  top: 50%;
   left: 0;
   width: 1px;
+  height: clamp(17px, calc(22 * var(--unit)), 30px);
   background: #ae5748;
+  transform: translateY(-50%);
 }
 
-.follower-links .icon { width: clamp(20px, calc(26 * var(--unit)), 35px); height: auto; }
-.follower-links strong { font: 700 clamp(14px, calc(21 * var(--unit)), 29px)/1.1 var(--serif); }
+.follower-links .icon { width: var(--follower-icon-size); height: var(--follower-icon-size); }
+.follower-links strong {
+  font: 700 clamp(14px, calc(21 * var(--unit)), 29px)/1.1 var(--serif);
+  font-variant-numeric: lining-nums tabular-nums;
+}
 .follower-links a:hover, .site-footer a:hover { color: var(--rust); }
 
 .followers h2 {
   font-size: clamp(20px, calc(25 * var(--unit)), 33px);
   line-height: 1.12;
-  margin: .48em 0 0;
+  margin: .24em 0 0;
 }
 
 .followers data {
@@ -457,7 +466,8 @@ img { display: block; max-width: 100%; }
   font: 400 clamp(13px, calc(15 * var(--unit)), 20px)/1.2 var(--serif);
 }
 
-.site-footer nav { display: flex; align-items: center; gap: 10px; }
+.site-footer nav, .footer-social-links { display: flex; align-items: center; gap: 10px; }
+.footer-brand { font-weight: 700; }
 .site-footer nav a { min-width: 32px; min-height: 32px; display: grid; place-items: center; }
 .site-footer .icon { width: 20px; height: 20px; }
 
@@ -496,8 +506,8 @@ dialog a { display: inline-block; color: #842b18; text-decoration: underline; }
 @media (max-width: 700px) {
   :root { --header-height: 91px; }
   .site-header { align-items: start; }
-  .brand { left: 50%; top: 7px; transform: translateX(-50%); justify-items: center; transform-origin: center; }
-  .is-scrolled .brand { left: 12px; transform: scale(.8); justify-items: start; transform-origin: left center; }
+  .site-header.is-scrolled { top: -41px; }
+  .brand { left: 50%; top: 7px; transform: translateX(-50%); justify-items: center; }
   .main-nav, .is-scrolled .main-nav {
     left: 50%;
     bottom: 3px;
@@ -535,7 +545,6 @@ dialog a { display: inline-block; color: #842b18; text-decoration: underline; }
   .service-content p, .story-content > p:not(.category) { font-size: 15px; }
   .followers { padding-top: 19px; }
   .follower-links { width: min(100%, 430px); }
-  .followers h2 { margin-top: 16px; }
   .stories { padding: 22px 14px 0; }
   .stories > h2 { margin-bottom: 17px; }
   .stories::before, .stories::after { height: 85px; top: 2px; opacity: .65; }
@@ -549,10 +558,11 @@ dialog a { display: inline-block; color: #842b18; text-decoration: underline; }
   .community input { padding-inline: 12px; font-size: 16px; }
   .community button { padding-inline: .7em; }
   .site-footer { margin-top: 14px; }
-  .site-footer nav { gap: 3px; }
+  .site-footer nav { align-items: flex-start; flex-direction: column; gap: 3px; }
+  .footer-social-links { gap: 3px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   :root { scroll-behavior: auto; }
-  .brand, .main-nav, .main-nav::before { transition: none; }
+  .main-nav, .main-nav::before { transition: none; }
 }
