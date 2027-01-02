@@ -313,7 +313,7 @@ $('job-form').addEventListener('submit',async event=>{
  if(!jobPhotos.length)return error('job-error','Selecciona al menos una imagen para el trabajo.');
  const photos=[jobPhotos[jobCoverIndex],...jobPhotos.filter((_,index)=>index!==jobCoverIndex)];
  const button=$('job-submit');button.disabled=true;$('job-message').textContent='Publicando…';
- try{await api('job-create',{title:$('job-title').value.trim(),description:$('job-description').value.trim(),pay:$('job-pay').value.trim(),city:$('job-city').value.trim(),photos});$('job-form').reset();jobPhotos=[];jobCoverIndex=0;renderJobPreviews();$('job-message').textContent='Trabajo publicado.';await loadJobs();}
+ try{await api('job-create',{title:$('job-title').value.trim(),description:$('job-description').value.trim(),pay:$('job-pay').value.trim(),city:$('job-city').value.trim(),phone:$('job-phone').value.trim(),photos});$('job-form').reset();jobPhotos=[];jobCoverIndex=0;renderJobPreviews();$('job-message').textContent='Trabajo publicado.';await loadJobs();}
  catch(err){error('job-error',err.message);$('job-message').textContent='';}
  finally{button.disabled=false;}
 });
