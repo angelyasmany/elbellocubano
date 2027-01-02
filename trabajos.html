@@ -12,7 +12,15 @@
   <link rel="stylesheet" href="assets/home.css">
   <link rel="icon" href="assets/logo.webp" type="image/webp">
   <script src="assets/jobs.js" defer></script>
-  <style>.jobs-page-title{text-align:center;color:var(--ink);font-size:clamp(32px,5vw,56px);line-height:1.1;margin:0 0 8px} #jobs-status{color:var(--ink);font-size:clamp(16px,2.1vw,20px);line-height:1.5;margin:0 auto 18px}.job-public-title{padding:18px 20px 0;color:var(--ink);font-size:clamp(21px,3vw,30px);line-height:1.2}</style>
+  <style>
+.jobs-sticky-heading{position:sticky;top:var(--header-height);z-index:4;background:var(--paper);text-align:center;padding:9px 8px 10px;margin:0 auto 18px}
+.jobs-page-title{text-align:center;color:var(--green);font-size:clamp(28px,5vw,48px);line-height:1.1;margin:0 0 4px}
+#jobs-status{color:var(--rust);font-size:clamp(16px,2.1vw,20px);line-height:1.4;margin:0 auto}
+[data-theme="dark"] .jobs-page-title{color:#a8d3b2}
+.job-public-title{padding:18px 20px 0;color:var(--ink);font-size:clamp(21px,3vw,30px);line-height:1.2}
+@media(max-width:700px){.jobs-sticky-heading{transition:top .24s ease}.site-header.is-scrolled ~ .jobs-main .jobs-sticky-heading{top:calc(var(--header-height) - 26px);transition-delay:var(--brand-end)}}
+@media(prefers-reduced-motion:reduce){.jobs-sticky-heading{transition:none}}
+</style>
 </head>
 <body id="inicio">
   <header class="site-header">
@@ -30,8 +38,10 @@
     </nav>
   </header>
   <main class="jobs-main">
-    <h1 id="jobs-title" class="jobs-page-title">Ofertas de trabajo</h1>
-    <p id="jobs-status" role="status" aria-live="polite">Pronto publicaremos nuevas oportunidades de trabajo.</p>
+    <div class="jobs-sticky-heading">
+      <h1 id="jobs-title" class="jobs-page-title">Ofertas de trabajo</h1>
+      <p id="jobs-status" role="status" aria-live="polite">Pronto publicaremos nuevas oportunidades de trabajo.</p>
+    </div>
     <section class="jobs-panel" aria-labelledby="jobs-title">
       <div id="jobs-list" class="jobs-public-list"></div>
       <a class="jobs-back" href="index.html">Volver al inicio</a>
