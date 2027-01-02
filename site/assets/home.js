@@ -1,13 +1,3 @@
-const header = document.querySelector('.site-header');
-
-function updateHeader() {
-  header.classList.toggle('is-scrolled', window.scrollY > 8);
-}
-
-window.addEventListener('scroll', updateHeader, { passive: true });
-window.addEventListener('resize', updateHeader);
-updateHeader();
-
 for (const link of document.querySelectorAll('[data-dialog]')) {
   link.addEventListener('click', (event) => {
     const dialog = document.getElementById(link.dataset.dialog);
