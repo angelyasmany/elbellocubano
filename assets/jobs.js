@@ -40,6 +40,14 @@
       if (item.pay) { const pay = document.createElement('p'); pay.textContent = 'Pago: ' + item.pay; meta.append(pay); }
       if (item.city) { const city = document.createElement('p'); city.textContent = 'Ciudad: ' + item.city; meta.append(city); }
       if (meta.childElementCount) copy.append(meta);
+      if (item.whatsappUrl) {
+        const contact = document.createElement('a'); contact.className = 'job-whatsapp-link';
+        contact.href = item.whatsappUrl; contact.target = '_blank'; contact.rel = 'noopener noreferrer';
+        contact.setAttribute('aria-label', 'Contactar por WhatsApp para ' + item.title);
+        contact.title = 'Contactar por WhatsApp';
+        contact.innerHTML = '<svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path d="M16 3.2A12.6 12.6 0 0 0 5.1 22.1L3.4 28.6l6.7-1.7A12.6 12.6 0 1 0 16 3.2Zm0 22.9a10.3 10.3 0 0 1-5.3-1.5l-.4-.2-3.9 1 1-3.8-.3-.4A10.3 10.3 0 1 1 16 26.1Zm5.7-7.7c-.3-.1-1.8-.9-2.1-1s-.5-.1-.7.2-.8 1-1 1.2-.4.2-.7.1a8.5 8.5 0 0 1-2.5-1.5 9.3 9.3 0 0 1-1.7-2.1c-.2-.3 0-.5.1-.7l.5-.6c.1-.2.2-.4.3-.5s0-.4 0-.6-.7-1.7-.9-2.3c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4s-1 1-1 2.4 1 2.8 1.2 3 .2.4 2.4 3.7a11.8 11.8 0 0 0 4.6 2.8c.6.2 1.2.3 1.6.2.5-.1 1.7-.7 1.9-1.4.2-.7.2-1.3.2-1.4s-.2-.2-.5-.4Z"/></svg>';
+        copy.append(contact);
+      }
       card.append(media, copy); list.append(card);
     }  }
   status.textContent = 'Cargando oportunidades…';

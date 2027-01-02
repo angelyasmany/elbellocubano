@@ -933,3 +933,6 @@ dialog a { display: inline-block; color: #842b18; text-decoration: underline; }
 .job-public-meta p,.job-admin-meta{margin:0!important;color:var(--green);font:700 15px/1.4 var(--sans)}
 [data-theme="dark"] .job-public-meta p,[data-theme="dark"] .job-admin-meta{color:#c1d3bd}
 @media(max-width:600px){.job-public-media{padding:8px 8px 0}.job-public-slide img{aspect-ratio:4/3}.job-gallery-controls{right:16px;bottom:10px}}
+
+/* Compact WhatsApp contact action for each job listing. */
+.job-whatsapp-link{display:inline-flex;align-items:center;justify-content:center;width:48px;height:48px;margin-top:16px;border-radius:50%;background:var(--green);color:#fff;text-decoration:none;box-shadow:0 4px 12px #0002;transition:transform .18s ease,filter .18s ease}.job-whatsapp-link:hover{transform:translateY(-2px);filter:brightness(1.08)}.job-whatsapp-link:focus-visible{outline:3px solid var(--rust);outline-offset:3px}.job-whatsapp-link svg{width:28px;height:28px;fill:currentColor}
