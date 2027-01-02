@@ -10,7 +10,7 @@
   <script src="assets/header.js" defer></script>
 <link rel="stylesheet" href="assets/home.css">
 <link rel="icon" href="assets/logo.webp" type="image/webp">
-<style>.services-heading{text-align:center;margin:28px 12px 0;font-size:clamp(25px,4vw,40px)}.services-intro{text-align:center;margin:8px 16px 0}.services{padding-bottom:32px}@media(max-width:700px){.services{grid-template-columns:repeat(2,minmax(0,1fr))}.service-content h2,.service-content h2.music-service-title{font-size:clamp(9px,3vw,18px)}.service-content h2 a span{white-space:nowrap}} #servicio-promociones .service-photo img{object-position:center 30%} #servicio-dinero .service-photo img,#servicio-masajes .service-photo img{object-position:center}
+<style>.services-sticky-heading{position:sticky;top:var(--header-height);z-index:4;background:var(--paper);text-align:center;padding:9px 8px 10px;margin:0 auto 18px}.services-heading{text-align:center;margin:0;font-size:clamp(25px,4vw,40px)}@media(max-width:700px){.services-sticky-heading{transition:top .24s ease}.site-header.is-scrolled ~ .services-main .services-sticky-heading{top:calc(var(--header-height) - 26px);transition-delay:.5s}}@media(prefers-reduced-motion:reduce){.services-sticky-heading{transition:none}}.services-intro{text-align:center;margin:8px 16px 0}.services{padding-bottom:32px}@media(max-width:700px){.services{grid-template-columns:repeat(2,minmax(0,1fr))}.service-content h2,.service-content h2.music-service-title{font-size:clamp(9px,3vw,18px)}.service-content h2 a span{white-space:nowrap}} #servicio-promociones .service-photo img{object-position:center 30%} #servicio-dinero .service-photo img,#servicio-masajes .service-photo img{object-position:center}
 .service-mission{max-width:760px;margin:4px auto 28px;padding:0 18px;text-align:justify;font:400 clamp(13px,2vw,16px)/1.5 var(--sans);color:var(--ink)}
 .services .service-photo{aspect-ratio:16/9;overflow:hidden;border-radius:11px}
 .services .service-photo img{width:100%;height:100%;aspect-ratio:auto;object-fit:cover}
@@ -54,11 +54,11 @@
       <a href="trabajos.html">Trabajos</a>
       <a href="servicios.html" aria-current="page">Servicios</a>
       
-          <a class="donation-nav-link" href="https://elbellocubano.com/ayuda-pa-cuba.html" aria-label="Apoyo para Cuba, donaciones"><svg class="donation-nav-heart" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 21s-8.4-5.2-8.4-11.1A4.7 4.7 0 0 1 12 6.5a4.7 4.7 0 0 1 8.4 3.4C20.4 15.8 12 21 12 21Z"/></svg><span>Apoyo para Cuba</span></a>
+          <a class="donation-nav-link" href="ayuda-pa-cuba.html" aria-label="Apoyo para Cuba, donaciones"><svg class="donation-nav-heart" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 21s-8.4-5.2-8.4-11.1A4.7 4.7 0 0 1 12 6.5a4.7 4.7 0 0 1 8.4 3.4C20.4 15.8 12 21 12 21Z"/></svg><span>Apoyo para Cuba</span></a>
     </nav>
   </header>
-<main>
-<h1 class="services-heading">Más servicios</h1>
+<main class="services-main">
+<div class="services-sticky-heading"><h1 class="services-heading">Todos los servicios</h1></div>
 <section class="services" id="servicios" aria-label="Todos los servicios">
 
       <article class="service-card" id="servicio-envios">
@@ -92,17 +92,17 @@
       <article class="service-card" id="servicio-dinero">
         <div class="service-photo"><img src="assets/envio-dinero-yape-acercado.webp" width="1200" height="675" alt="Celular con ícono de Yape y dinero en soles sobre una mesa" loading="lazy"></div>
         <div class="service-content">
-          <div><h2><a href="https://elbellocubano.com/enviar-dinero.html"><svg class="service-heading-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M5 8h.01M19 16h.01"/></svg><span>Enviar dinero</span></a></h2>
+          <div><h2><a href="enviar-dinero.html"><svg class="service-heading-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M5 8h.01M19 16h.01"/></svg><span>Enviar dinero</span></a></h2>
           <p class="service-description">Envía dinero a Cuba desde Perú</p><p class="service-description-mobile">Envía dinero a Cuba desde Perú</p>
-          <a class="service-whatsapp" href="https://elbellocubano.com/enviar-dinero.html">Enviar</a></div>
+          <a class="service-whatsapp" href="enviar-dinero.html">Enviar</a></div>
         </div>
       </article>
       <article class="service-card" id="servicio-promociones">
         <div class="service-photo"><img src="assets/promocion-final.webp" alt="El Bello Cubano promocionando un negocio" loading="lazy"></div>
         <div class="service-content">
-          <div><h2><a href="https://elbellocubano.com/promociones.html"><svg class="service-heading-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11v2a2 2 0 0 0 2 2h2l2 5h3l-1.5-5H13l7 4V5l-7 4H5a2 2 0 0 0-2 2Zm17-2c1.3.3 2 1.3 2 3s-.7 2.7-2 3"/></svg><span>Promociona tu negocio</span></a></h2>
+          <div><h2><a href="promociones.html"><svg class="service-heading-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11v2a2 2 0 0 0 2 2h2l2 5h3l-1.5-5H13l7 4V5l-7 4H5a2 2 0 0 0-2 2Zm17-2c1.3.3 2 1.3 2 3s-.7 2.7-2 3"/></svg><span>Promociona tu negocio</span></a></h2>
           <p class="service-description">Promociónate con El Bello Cubano.</p><p class="service-description-mobile">Promociónate con El Bello Cubano.</p>
-          <a class="service-whatsapp" href="https://elbellocubano.com/promociones.html">Ver promociones</a></div>
+          <a class="service-whatsapp" href="promociones.html">Ver promociones</a></div>
         </div>
       </article>
     </section>
