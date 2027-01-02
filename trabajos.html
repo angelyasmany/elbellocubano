@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="assets/home.css">
   <link rel="icon" href="assets/logo.webp" type="image/webp">
   <script src="assets/jobs.js" defer></script>
+  <style>.jobs-page-title{text-align:center;color:var(--ink);font-size:clamp(32px,5vw,56px);line-height:1.1;margin:0 0 8px} #jobs-status{color:var(--ink);font-size:clamp(16px,2.1vw,20px);line-height:1.5;margin:0 auto 18px}.job-public-title{padding:18px 20px 0;color:var(--ink);font-size:clamp(21px,3vw,30px);line-height:1.2}</style>
 </head>
 <body id="inicio">
   <header class="site-header">
@@ -29,10 +30,10 @@
     </nav>
   </header>
   <main class="jobs-main">
+    <h1 id="jobs-title" class="jobs-page-title">Ofertas de trabajo</h1>
+    <p id="jobs-status" role="status" aria-live="polite">Pronto publicaremos nuevas oportunidades de trabajo.</p>
     <section class="jobs-panel" aria-labelledby="jobs-title">
-      <span class="jobs-kicker">El Bello Cubano en Perú</span>
-      <h1 id="jobs-title">Ofertas de trabajo</h1>
-      <p id="jobs-status" role="status" aria-live="polite">Pronto publicaremos nuevas oportunidades de trabajo.</p><div id="jobs-list" class="jobs-public-list"></div>
+      <div id="jobs-list" class="jobs-public-list"></div>
       <a class="jobs-back" href="index.html">Volver al inicio</a>
     </section>
   </main>
