@@ -615,8 +615,8 @@ dialog a { display: inline-block; color: #842b18; text-decoration: underline; }
 
 @media (max-width: 700px) {
   :root { --header-height: 74px; }
-  .site-header { align-items: start; transition: top .24s ease; }
-  .site-header.is-scrolled { top: -26px; transition-delay: var(--brand-end); }
+  .site-header { align-items: start; transition: top .2s ease; }
+  .site-header.is-scrolled { top: -26px; transition-delay: calc(var(--brand-sweep-duration) * .5); }
   .floating-whatsapp {
     animation: none;
     transition: opacity .46s ease, transform .46s ease, visibility 0s;
