@@ -569,14 +569,14 @@ img { display: block; max-width: 100%; }
   background: #087d47;
   color: #fff;
   box-shadow: 0 3px 12px #0e251941;
-  animation: whatsapp-enter .38s cubic-bezier(.22, .66, .3, 1) both;
+  animation: whatsapp-enter .55s ease-out both;
 }
 
 .floating-whatsapp:hover { background: #07633a; }
 .floating-whatsapp .icon { width: 30px; height: 30px; }
 
 @keyframes whatsapp-enter {
-  from { opacity: 0; transform: translateX(22px); }
+  from { opacity: 0; transform: translateX(12px); }
   to { opacity: 1; transform: translateX(0); }
 }
 
@@ -618,7 +618,18 @@ dialog a { display: inline-block; color: #842b18; text-decoration: underline; }
   :root { --header-height: 74px; }
   .site-header { align-items: start; transition: top .24s ease; }
   .site-header.is-scrolled { top: -26px; transition-delay: var(--brand-end); }
-  .site-header:not(.is-scrolled) ~ .floating-whatsapp { display: none; }
+  .floating-whatsapp {
+    animation: none;
+    transition: opacity .46s ease, transform .46s ease, visibility 0s;
+  }
+
+  .site-header:not(.is-scrolled) ~ .floating-whatsapp {
+    visibility: hidden;
+    opacity: 0;
+    transform: translateX(12px);
+    pointer-events: none;
+    transition-delay: 0s, 0s, .46s;
+  }
   .brand {
     left: 50%;
     top: 8px;
@@ -767,5 +778,5 @@ dialog a { display: inline-block; color: #842b18; text-decoration: underline; }
   .site-header { --brand-sweep-duration: 0s; --brand-end: 0s; transition: none; }
   .is-scrolled .brand::after { animation: none; }
   .main-nav, .main-nav::before { transition: none; }
-  .floating-whatsapp { animation: none; }
+  .floating-whatsapp { animation: none; transition: none; }
 }
