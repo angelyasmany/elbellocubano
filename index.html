@@ -46,7 +46,17 @@
     <nav class="main-nav" aria-label="Navegación principal">
       <a href="#inicio">Inicio</a>
       <a href="trabajos.html">Trabajos</a>
-      <a href="#servicios">Servicios</a>
+      <details class="services-menu">
+        <summary>Servicios</summary>
+        <div class="services-menu-list">
+          <a href="#servicio-envios">Envíos a Cuba</a>
+          <a href="#servicio-musica">Clases de música</a>
+          <a href="#servicio-abogados">Abogados</a>
+          <a href="#servicio-promociones">Promociona tu negocio</a>
+          <a href="#servicio-dinero">Envío de dinero a Cuba</a>
+          <a href="#servicio-masajes">Masajes profesionales</a>
+        </div>
+      </details>
       <a href="#sobre-mi" data-dialog="sobre-mi" aria-haspopup="dialog">Sobre mí</a>
     </nav>
   </header>
@@ -60,27 +70,39 @@
         <p>Servicios y oportunidades<br class="hero-break-mobile">
           para<br class="hero-break-desktop">
           nuestra comunidad.</p>
-        <a class="explore" href="#servicios">Explorar servicios <span aria-hidden="true">→</span></a>
+        <a class="explore" href="#servicios">Descubrir servicios <span aria-hidden="true">→</span></a>
       </div>
     </section>
     <section class="services" id="servicios" aria-label="Servicios">
-      <article class="service-card">
+      <article class="service-card" id="servicio-envios">
         <div class="service-photo"><img src="assets/parcel.webp" width="372" height="163" alt="Dos personas pasan una caja marcada con la bandera de Cuba"></div>
         <div class="service-content">
           <div><h2><a href="https://elbellocubano.com/envios-internacionales.html"><svg class="service-heading-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-box"/></svg><span>Envíos a Cuba</span></a></h2><p class="service-description">Haz llegar a la familia lo que necesita, de forma segura y confiable.</p><p class="service-description-mobile">Paquetes para tu familia.</p><a class="service-whatsapp" href="https://wa.me/51970342941?text=Hola%2C%20vengo%20de%20parte%20del%20Bello%20Cubano%20y%20quiero%20informaci%C3%B3n%20sobre%20env%C3%ADos%20a%20Cuba." target="_blank" rel="noopener noreferrer" aria-label="Consultar por WhatsApp sobre envíos a Cuba"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2.5A13.4 13.4 0 0 0 4.5 22.8L2.6 29l6.5-1.8A13.5 13.5 0 1 0 16 2.5Zm0 24.3a10.8 10.8 0 0 1-5.5-1.5l-.4-.2-3.8 1.1 1.1-3.7-.3-.4A10.8 10.8 0 1 1 16 26.8Zm6.1-8.1c-.3-.2-1.8-.9-2.1-1-.3-.1-.5-.2-.7.2-.2.3-.8 1-.9 1.1-.2.2-.3.2-.7 0-.3-.2-1.2-.5-2.2-1.4-.8-.7-1.4-1.6-1.6-1.9-.2-.3 0-.5.2-.6l.5-.6c.1-.2.2-.4.1-.6l-.9-2.2c-.2-.5-.4-.4-.7-.4h-.6c-.2 0-.6.1-.9.4-.3.3-1.2 1.2-1.2 2.6s1.2 2.9 1.3 3.1c.2.2 2.4 3.7 5.8 5.1.8.4 1.4.5 1.9.6.8.2 2.1-.1 2.5-.5.6-.4 1-1.1 1.1-1.6.1-.5.1-.8 0-1-.1-.1-.3-.2-.5-.3Z"/></svg><span>WhatsApp</span></a></div>
         </div>
       </article>
-      <article class="service-card">
+      <article class="service-card" id="servicio-musica">
         <div class="service-photo"><img src="assets/music.webp" width="361" height="163" alt="Manos tocando una guitarra acústica"></div>
         <div class="service-content">
           <div><h2 class="music-service-title"><a href="https://elbellocubano.com/clases-de-musica.html"><svg class="service-heading-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-music"/></svg><span>Clases de música</span></a></h2><p class="service-description">Clases de piano, guitarra, batería y canto con El Bello Cubano.</p><p class="service-description-mobile">Piano, guitarra, batería y canto.</p><a class="service-whatsapp" href="https://wa.me/51964912979?text=Hola%2C%20quiero%20informaci%C3%B3n%20sobre%20clases%20de%20m%C3%BAsica." target="_blank" rel="noopener noreferrer" aria-label="Consultar por WhatsApp sobre clases de música"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2.5A13.4 13.4 0 0 0 4.5 22.8L2.6 29l6.5-1.8A13.5 13.5 0 1 0 16 2.5Zm0 24.3a10.8 10.8 0 0 1-5.5-1.5l-.4-.2-3.8 1.1 1.1-3.7-.3-.4A10.8 10.8 0 1 1 16 26.8Zm6.1-8.1c-.3-.2-1.8-.9-2.1-1-.3-.1-.5-.2-.7.2-.2.3-.8 1-.9 1.1-.2.2-.3.2-.7 0-.3-.2-1.2-.5-2.2-1.4-.8-.7-1.4-1.6-1.6-1.9-.2-.3 0-.5.2-.6l.5-.6c.1-.2.2-.4.1-.6l-.9-2.2c-.2-.5-.4-.4-.7-.4h-.6c-.2 0-.6.1-.9.4-.3.3-1.2 1.2-1.2 2.6s1.2 2.9 1.3 3.1c.2.2 2.4 3.7 5.8 5.1.8.4 1.4.5 1.9.6.8.2 2.1-.1 2.5-.5.6-.4 1-1.1 1.1-1.6.1-.5.1-.8 0-1-.1-.1-.3-.2-.5-.3Z"/></svg><span>WhatsApp</span></a></div>
         </div>
       </article>
-      <article class="service-card">
+      <article class="service-card" id="servicio-abogados">
         <div class="service-photo"><img src="assets/legal.webp" width="368" height="163" alt="Computadora, café y libreta sobre una mesa"></div>
         <div class="service-content">
           <div><h2><a href="#abogados" data-dialog="abogados" aria-haspopup="dialog"><svg class="service-heading-icon" viewBox="0 0 30 24" aria-hidden="true"><use href="#icon-handshake"/></svg><span>Abogados</span></a></h2><p class="service-description">Asesoría y trámites para cubanos en Perú.</p><p class="service-description-mobile">Asesoría para cubanos en Perú.</p><a class="service-whatsapp" href="https://wa.me/51964912979?text=Hola%2C%20quisiera%20informaci%C3%B3n%20sobre%20abogados." target="_blank" rel="noopener noreferrer" aria-label="Consultar por WhatsApp sobre abogados"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2.5A13.4 13.4 0 0 0 4.5 22.8L2.6 29l6.5-1.8A13.5 13.5 0 1 0 16 2.5Zm0 24.3a10.8 10.8 0 0 1-5.5-1.5l-.4-.2-3.8 1.1 1.1-3.7-.3-.4A10.8 10.8 0 1 1 16 26.8Zm6.1-8.1c-.3-.2-1.8-.9-2.1-1-.3-.1-.5-.2-.7.2-.2.3-.8 1-.9 1.1-.2.2-.3.2-.7 0-.3-.2-1.2-.5-2.2-1.4-.8-.7-1.4-1.6-1.6-1.9-.2-.3 0-.5.2-.6l.5-.6c.1-.2.2-.4.1-.6l-.9-2.2c-.2-.5-.4-.4-.7-.4h-.6c-.2 0-.6.1-.9.4-.3.3-1.2 1.2-1.2 2.6s1.2 2.9 1.3 3.1c.2.2 2.4 3.7 5.8 5.1.8.4 1.4.5 1.9.6.8.2 2.1-.1 2.5-.5.6-.4 1-1.1 1.1-1.6.1-.5.1-.8 0-1-.1-.1-.3-.2-.5-.3Z"/></svg><span>WhatsApp</span></a></div>
         </div>
+      </article>
+      <article class="service-card" id="servicio-promociones">
+        <div class="service-photo"><img src="assets/promocion-final.webp" alt="El Bello Cubano promocionando un negocio" loading="lazy"></div>
+        <div class="service-content"><div><h2><a href="https://elbellocubano.com/promociones.html"><span>Promociona tu negocio</span></a></h2><p class="service-description">Da a conocer tu negocio en redes sociales.</p><p class="service-description-mobile">Da a conocer tu negocio en redes sociales.</p></div></div>
+      </article>
+      <article class="service-card" id="servicio-dinero">
+        <div class="service-photo"><img src="assets/envio-dinero-soles-dolares-720w.webp" alt="Billetes y monedas para envío de dinero" loading="lazy"></div>
+        <div class="service-content"><div><h2><a href="https://elbellocubano.com/enviar-dinero.html"><span>Envía dinero a Cuba</span></a></h2><p class="service-description">Consulta las opciones para enviar dinero.</p><p class="service-description-mobile">Consulta las opciones para enviar dinero.</p></div></div>
+      </article>
+      <article class="service-card" id="servicio-masajes">
+        <div class="service-photo"><img src="assets/servicio-massage.webp" alt="Masajes profesionales" loading="lazy"></div>
+        <div class="service-content"><div><h2><a href="https://elbellocubano.com/masajes-profesionales.html"><span>Masajes profesionales</span></a></h2><p class="service-description">Conoce los servicios de masajes en Ica.</p><p class="service-description-mobile">Conoce los servicios de masajes en Ica.</p></div></div>
       </article>
     </section>
     <section class="followers" aria-labelledby="followers-title">

@@ -224,3 +224,19 @@ document.querySelector('#community-form').addEventListener('submit', (event) => 
   });
   window.addEventListener('online', () => sources.forEach((source) => update(source, true)));
 })();
+
+const servicesMenu = document.querySelector('.services-menu');
+if (servicesMenu) {
+  servicesMenu.addEventListener('click', (event) => {
+    if (event.target.closest('.services-menu-list a')) servicesMenu.open = false;
+  });
+  document.addEventListener('click', (event) => {
+    if (!servicesMenu.contains(event.target)) servicesMenu.open = false;
+  });
+  servicesMenu.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && servicesMenu.open) {
+      servicesMenu.open = false;
+      servicesMenu.querySelector('summary').focus();
+    }
+  });
+}

@@ -904,3 +904,17 @@ dialog a { display: inline-block; color: #842b18; text-decoration: underline; }
 .job-public-copy p{margin-top:8px;line-height:1.55;color:var(--ink);white-space:pre-wrap}
 #jobs-status{max-width:900px;margin:0 auto 12px;text-align:center}
 [data-theme="dark"] .job-public-card{background:#1b1e1c;border-color:#343a35}
+
+/* Menú de servicios y tarjetas adicionales. */
+.services-menu { position: relative; }
+.services-menu summary { display:flex; align-items:center; min-height:34px; padding:5px clamp(6px, calc(13 * var(--unit)), 17px); border-radius:11px; cursor:pointer; list-style:none; }
+.services-menu summary::-webkit-details-marker { display:none; }
+.services-menu summary:hover { color:var(--rust); }
+.services-menu summary:focus-visible { outline:2px solid var(--rust); outline-offset:3px; }
+.main-nav .services-menu-list { position:absolute; top:100%; left:50%; transform:translateX(-50%); width:max-content; min-width:220px; max-width:min(86vw,300px); padding:6px; background:#fffdf8; color:#14231b; border:1px solid #e4d9cb; border-radius:12px; box-shadow:0 6px 20px #0003; white-space:normal; z-index:10; }
+.main-nav .services-menu-list a { display:flex; min-height:40px; padding:9px 12px; font:500 15px/1.25 var(--sans); }
+.main-nav .services-menu-list a:hover, .main-nav .services-menu-list a:focus-visible { background:#f4eadc; }
+[data-theme="dark"] .main-nav .services-menu-list { background:#1b1e1c; color:#f6f3ed; border-color:#444; }
+[data-theme="dark"] .main-nav .services-menu-list a:hover, [data-theme="dark"] .main-nav .services-menu-list a:focus-visible { background:#303a32; }
+.service-card[id] { scroll-margin-top:calc(var(--header-height) + 12px); }
+@media(max-width:700px) { .services-menu summary { min-height:42px; padding-inline:clamp(4px,1.5vw,11px); } .main-nav .services-menu-list a { min-height:42px; padding:10px 12px; } }
