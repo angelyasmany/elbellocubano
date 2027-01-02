@@ -193,12 +193,12 @@
 .jobs-editor{padding:clamp(18px,3vw,28px)}
 .jobs-editor form{max-width:720px}
 .jobs-editor form .button{margin-top:16px}
-.job-photo-preview{display:block;width:min(100%,520px);max-height:320px;object-fit:contain;margin-top:12px;border-radius:12px;background:var(--surface);border:1px solid var(--line)}
+.job-photo-previews{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:12px;margin-top:14px}.job-photo-choice{display:flex;position:relative;flex-direction:column;gap:8px;padding:8px;border:2px solid var(--line);border-radius:12px;background:var(--surface);cursor:pointer}.job-photo-choice.is-cover{border-color:var(--green)}.job-photo-choice-image{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px;background:var(--surface)}.job-photo-choice input{position:absolute;top:14px;left:14px;width:22px;height:22px;accent-color:var(--green)}.job-photo-choice-caption{font:600 13px/1.3 var(--sans);text-align:center;color:var(--ink)}
 .jobs-admin-list{margin-top:34px;padding-top:24px;border-top:1px solid var(--line)}
 .jobs-admin-list h2{margin-bottom:8px}
 .job-admin-card{display:grid;grid-template-columns:minmax(100px,180px) minmax(0,1fr);gap:16px;padding:16px 0;border-bottom:1px solid var(--line)}
-.job-admin-photo{width:100%;aspect-ratio:1.5;object-fit:cover;border-radius:10px;background:var(--surface)}
+.job-admin-gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-content:start}.job-admin-photo{width:100%;aspect-ratio:1.5;object-fit:cover;border-radius:10px;background:var(--surface)}.job-admin-photo.is-cover{grid-column:1/-1;aspect-ratio:16/9}
 .job-admin-copy h3{margin-bottom:6px}
 .job-admin-copy p{white-space:pre-wrap;margin-bottom:12px}
 .admin-menu .brand-statistics-icon{flex:0 0 20px}
-@media(max-width:600px){.job-admin-card{grid-template-columns:1fr}.job-admin-photo{max-height:220px;object-fit:contain}.jobs-editor{padding:16px}.admin-menu{right:-4px}}
+@media(max-width:600px){.job-admin-card{grid-template-columns:1fr}.job-admin-photo{max-height:220px;object-fit:cover}.jobs-editor{padding:16px}.admin-menu{right:-4px}}
