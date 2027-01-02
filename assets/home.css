@@ -531,6 +531,8 @@ dialog::backdrop { background: #0e241fb0; }
 dialog h2 { padding-right: 18px; line-height: 1.12; }
 dialog p { margin: 12px 0; line-height: 1.55; }
 dialog a { display: inline-block; color: #842b18; text-decoration: underline; }
+.visa-options { padding-inline-start: 1.15rem; line-height: 1.45; }
+.visa-options li + li { margin-top: 8px; }
 .close-dialog {
   position: absolute;
   top: 8px;
