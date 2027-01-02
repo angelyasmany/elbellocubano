@@ -41,23 +41,28 @@
       const validPhotos = photos.filter(Boolean);
       validPhotos.forEach((url, index) => {
         const slide = document.createElement('div'); slide.className = 'job-public-slide'; slide.setAttribute('aria-label', (index + 1) + ' de ' + validPhotos.length);
-        const photo = document.createElement('img'); photo.src = url;
+        const photo = document.createElement('img'); photo.dataset.src = url;
+        if (index === 0) { photo.src = url; delete photo.dataset.src; }
         photo.alt = (index === 0 ? 'Portada del trabajo: ' : 'Imagen del trabajo: ') + item.title;
         photo.loading = 'lazy'; photo.decoding = 'async';
         const opener = document.createElement('button'); opener.type = 'button'; opener.className = 'job-public-image-button'; opener.setAttribute('aria-label', 'Ampliar imagen ' + (index + 1) + ' de ' + validPhotos.length + ' de ' + item.title);
-        opener.append(photo); opener.addEventListener('click', () => openViewer(validPhotos, index, item.title, current => gallery.scrollTo({left:current*gallery.clientWidth,behavior:'smooth'})));
+        opener.append(photo); opener.addEventListener('click', () => openViewer(validPhotos, index, item.title, current => { loadSlide(current); gallery.scrollTo({left:current*gallery.clientWidth,behavior:'smooth'}); }));
         slide.append(opener); gallery.append(slide);
       });
       media.append(gallery);
+      const loadSlide = index => {
+        const image = gallery.children[index]?.querySelector('img[data-src]');
+        if (image) { image.src = image.dataset.src; delete image.dataset.src; }
+      };
       if (validPhotos.length > 1) {
         const controls = document.createElement('div'); controls.className = 'job-gallery-controls';
         const previous = document.createElement('button'); previous.type = 'button'; previous.className = 'job-gallery-arrow'; previous.textContent = '‹'; previous.setAttribute('aria-label', 'Imagen anterior');
         const count = document.createElement('span'); count.className = 'job-gallery-count'; count.setAttribute('aria-live', 'polite'); count.textContent = '1 / ' + validPhotos.length;
         const next = document.createElement('button'); next.type = 'button'; next.className = 'job-gallery-arrow'; next.textContent = '›'; next.setAttribute('aria-label', 'Imagen siguiente');
-        const move = direction => { const current=Math.round(gallery.scrollLeft/Math.max(1,gallery.clientWidth));const target=(current+direction+validPhotos.length)%validPhotos.length;gallery.scrollTo({left:target*gallery.clientWidth,behavior:'smooth'}); };
+        const move = direction => { const current=Math.round(gallery.scrollLeft/Math.max(1,gallery.clientWidth));const target=(current+direction+validPhotos.length)%validPhotos.length;loadSlide(target);gallery.scrollTo({left:target*gallery.clientWidth,behavior:'smooth'}); };
         previous.addEventListener('click', () => move(-1)); next.addEventListener('click', () => move(1));
         let scheduled = false;
-        gallery.addEventListener('scroll', () => { if (scheduled) return; scheduled = true; requestAnimationFrame(() => { const index = Math.min(validPhotos.length - 1, Math.round(gallery.scrollLeft / gallery.clientWidth)); count.textContent = (index + 1) + ' / ' + validPhotos.length; scheduled = false; }); }, {passive:true});
+        gallery.addEventListener('scroll', () => { if (scheduled) return; scheduled = true; requestAnimationFrame(() => { const index = Math.min(validPhotos.length - 1, Math.round(gallery.scrollLeft / gallery.clientWidth)); loadSlide(index); count.textContent = (index + 1) + ' / ' + validPhotos.length; scheduled = false; }); }, {passive:true});
         controls.append(previous, count, next); media.append(controls);
         if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
           let paused=false,resumeTimer=0;
@@ -66,7 +71,7 @@
           gallery.addEventListener('focusin',()=>{paused=true;});
           gallery.addEventListener('focusout',event=>{if(!gallery.contains(event.relatedTarget))paused=false;});
           gallery.addEventListener('touchstart',()=>{paused=true;clearTimeout(resumeTimer);resumeTimer=setTimeout(()=>{paused=false;},7000);},{passive:true});
-          setInterval(()=>{if(paused||document.hidden||viewer.open)return;const current=Math.round(gallery.scrollLeft/Math.max(1,gallery.clientWidth));const target=(current+1)%validPhotos.length;gallery.scrollTo({left:target*gallery.clientWidth,behavior:'smooth'});},5000);
+          setInterval(()=>{if(paused||document.hidden||viewer.open)return;const current=Math.round(gallery.scrollLeft/Math.max(1,gallery.clientWidth));const target=(current+1)%validPhotos.length;loadSlide(target);gallery.scrollTo({left:target*gallery.clientWidth,behavior:'smooth'});},5000);
         }
       }
       const copy = document.createElement('div'); copy.className = 'job-public-copy';
