@@ -283,19 +283,27 @@ function renderJobPreviews(){
  });
 }
 function renderJobs(){
- const list=$('jobs-list');list.replaceChildren();
+ const list=$('jobs-list'),toolbar=$('jobs-edit-toolbar');list.replaceChildren();toolbar.replaceChildren();
  $('jobs-status').textContent=jobItems.length?jobItems.length+' trabajo'+(jobItems.length===1?'':'s')+' publicado'+(jobItems.length===1?'':'s')+'.':'Todavía no hay trabajos publicados.';
+ if(jobItems.length){
+  const edit=el('button','button secondary','Editar');edit.type='button';edit.dataset.editJob=jobItems[0].id;
+  if(jobItems.length>1){
+   const select=document.createElement('select');select.className='job-edit-select';select.setAttribute('aria-label','Seleccionar publicación para editar');
+   jobItems.forEach(job=>{const option=document.createElement('option');option.value=job.id;option.textContent=job.title;select.append(option);});
+   select.addEventListener('change',()=>{edit.dataset.editJob=select.value;});
+   toolbar.append(select);
+  }
+  toolbar.append(edit);
+ }
  for(const job of jobItems){
   const card=el('article','job-admin-card'),gallery=el('div','job-admin-gallery');
   const urls=Array.isArray(job.photoUrls)&&job.photoUrls.length?job.photoUrls:[job.photoUrl];
   urls.filter(Boolean).forEach((url,index)=>{const photo=el('img',index===0?'job-admin-photo is-cover':'job-admin-photo');photo.src=url;photo.alt=(index===0?'Portada del trabajo: ':'Imagen adicional de ')+job.title;gallery.append(photo);});
-  const editRow=el('div','job-admin-edit-row'),edit=el('button','button secondary','Editar');
-  edit.type='button';edit.dataset.editJob=job.id;editRow.append(edit);
   const body=el('div','job-admin-copy'),title=el('h3','',job.title),description=el('p','',job.description);
   const actions=el('div','job-admin-actions'),remove=el('button','button danger','Quitar publicación');
   remove.type='button';remove.dataset.removeJob=job.id;
   body.append(title,description);if(job.pay||job.city){const details=el('p','job-admin-meta',[job.pay,job.city].filter(Boolean).join(' · '));body.append(details);}
-  actions.append(remove);body.append(actions);card.append(editRow,gallery,body);list.append(card);
+  actions.append(remove);body.append(actions);card.append(gallery,body);list.append(card);
  }
 }
 async function loadJobs(){
