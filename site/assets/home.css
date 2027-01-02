@@ -790,3 +790,31 @@ dialog a { display: inline-block; color: #842b18; text-decoration: underline; }
   .main-nav, .main-nav::before { transition: none; }
   .floating-whatsapp { animation: none; transition: none; }
 }
+
+.service-whatsapp {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  margin-top: 8px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  background: #128c52;
+  color: #fff !important;
+  font: 700 12px/1 Arial, Helvetica, sans-serif;
+  text-decoration: none;
+  transition: background-color .2s ease, transform .2s ease;
+}
+
+.service-whatsapp:hover { background: #0d7544; transform: translateY(-1px); }
+.service-whatsapp svg { width: 15px; height: 15px; fill: currentColor; flex: none; }
+.service-whatsapp:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+
+@media (max-width: 700px) {
+  .service-content h2 a { align-items: center; }
+  .services .service-card:nth-child(2) .service-content h2 { font-size: clamp(9px, 2.75vw, 12px); }
+  .service-whatsapp { gap: 3px; margin-top: 6px; padding: 5px 6px; font-size: clamp(8px, 2.25vw, 10px); }
+  .service-whatsapp svg { width: 12px; height: 12px; }
+}
