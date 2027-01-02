@@ -66,9 +66,9 @@ img { display: block; max-width: 100%; }
 }
 
 .site-header {
-  --brand-sweep-duration: .48s;
+  --brand-sweep-duration: .42s;
   --brand-sweep-easing: cubic-bezier(.42, 0, .3, 1);
-  --brand-end: calc(var(--brand-sweep-duration) + .12s);
+  --brand-end: calc(var(--brand-sweep-duration) + .08s);
   position: sticky;
   top: 0;
   z-index: 5;
@@ -92,16 +92,17 @@ img { display: block; max-width: 100%; }
   justify-items: start;
   gap: 2px;
   clip-path: inset(-2px 0 -2px 0);
-  transition: clip-path var(--brand-sweep-duration) var(--brand-sweep-easing);
+  transition: clip-path var(--brand-sweep-duration) var(--brand-sweep-easing),
+    opacity var(--brand-sweep-duration) ease-in;
 }
 
 .brand::after {
   content: "";
   position: absolute;
-  top: -2px;
-  bottom: -2px;
+  top: 10%;
+  bottom: 10%;
   left: 100%;
-  width: 3px;
+  width: 2px;
   transform: translateX(-50%);
   border-radius: 999px;
   background: var(--rust);
@@ -163,7 +164,10 @@ img { display: block; max-width: 100%; }
   transition-delay: var(--brand-end);
 }
 
-.is-scrolled .brand-lockup { clip-path: inset(-2px 100% -2px 0); }
+.is-scrolled .brand-lockup {
+  clip-path: inset(-2px 100% -2px 0);
+  opacity: 0;
+}
 
 .is-scrolled .brand::after {
   left: 0;
@@ -173,7 +177,8 @@ img { display: block; max-width: 100%; }
 
 @keyframes brand-line-fade {
   0%, 100% { opacity: 0; }
-  14%, 80% { opacity: 1; }
+  30% { opacity: .56; }
+  68% { opacity: .38; }
 }
 
 .is-scrolled .main-nav { left: 50%; transition-delay: var(--brand-sweep-duration); }
