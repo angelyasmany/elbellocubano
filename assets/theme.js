@@ -40,6 +40,7 @@
 
   document.addEventListener('DOMContentLoaded', () => {
     const selector = document.querySelector('#theme-preference');
+    if (!selector) return;
     selector.value = preference;
     selector.addEventListener('change', () => {
       preference = selector.value;

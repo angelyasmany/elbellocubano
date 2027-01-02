@@ -841,3 +841,51 @@ dialog a { display: inline-block; color: #842b18; text-decoration: underline; }
 [data-theme="dark"] .service-card::after {
   background: linear-gradient(to bottom, transparent, #111312);
 }
+
+.jobs-main {
+  width: min(92%, 980px);
+  margin: clamp(30px, 7vw, 86px) auto;
+}
+.jobs-panel {
+  min-height: 300px;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 18px;
+  padding: clamp(28px, 6vw, 70px);
+  border: 1px solid #e9ddcd;
+  border-radius: 22px;
+  background: linear-gradient(145deg, #fffaf1, var(--paper));
+  box-shadow: 0 8px 26px #39231012;
+  text-align: center;
+}
+.jobs-kicker {
+  color: var(--rust);
+  font: 700 13px/1.2 var(--sans);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.jobs-panel h1 {
+  color: var(--ink);
+  font-size: clamp(32px, 5vw, 56px);
+}
+.jobs-panel p {
+  max-width: 640px;
+  color: var(--ink);
+  font-size: clamp(16px, 2.1vw, 20px);
+  line-height: 1.55;
+}
+.jobs-back {
+  display: inline-flex;
+  margin-top: 8px;
+  padding: 11px 18px;
+  border-radius: 999px;
+  background: var(--green);
+  color: #fffaf1;
+  font: 700 14px/1.2 var(--sans);
+}
+[data-theme="dark"] .jobs-panel {
+  border-color: #343a35;
+  background: linear-gradient(145deg, #202622, var(--paper));
+  box-shadow: 0 8px 26px #0003;
+}
