@@ -298,6 +298,9 @@ if (servicesMenu) {
     if (Date.now() < suppressClickUntil) { event.preventDefault(); event.stopPropagation(); }
   }, true);
   carousel.classList.add('is-enhanced'); updateCards();
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    if (!reduced.matches && !document.hidden) move(1);
+  }));
   setInterval(() => {
     if (reduced.matches || document.hidden || Date.now() < until || (window.matchMedia('(hover: hover)').matches && carousel.matches(':hover')) || track.contains(document.activeElement)) return;
     move(1);
