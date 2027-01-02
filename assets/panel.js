@@ -264,7 +264,7 @@ async function prepareJobPhoto(file){
    const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
    canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);
    const quality=[.82,.68,.54,.4,.4,.4,.4][attempt];data=canvas.toDataURL('image/webp',quality);
-   if(data.length<=85000)return data;
+   if(data.length<=70000)return data;
    scale*=.78;
   }
   throw new Error('Una imagen quedó demasiado pesada. Elige una imagen más sencilla.');
@@ -300,7 +300,7 @@ async function loadJobs(){
 }
 $('job-photos').addEventListener('change',async event=>{
  error('job-error','');const files=Array.from(event.target.files||[]);
- if(files.length>4){jobPhotos=[];jobCoverIndex=0;renderJobPreviews();event.target.value='';return error('job-error','Puedes agregar hasta 4 imágenes por trabajo.');}
+ if(files.length>5){jobPhotos=[];jobCoverIndex=0;renderJobPreviews();event.target.value='';return error('job-error','Puedes agregar hasta 5 imágenes por trabajo.');}
  try{jobPhotos=await Promise.all(files.map(prepareJobPhoto));jobCoverIndex=0;renderJobPreviews();}
  catch(err){jobPhotos=[];jobCoverIndex=0;renderJobPreviews();event.target.value='';error('job-error',err.message);}
 });
