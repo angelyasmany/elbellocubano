@@ -280,6 +280,23 @@ img { display: block; max-width: 100%; }
   color: #14231b;
 }
 
+.service-content h2 a {
+  display: flex;
+  align-items: flex-start;
+  gap: .35em;
+}
+
+.service-heading-icon {
+  flex: none;
+  width: 1.1em;
+  height: 1.1em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .service-content p, .story-content > p:not(.category) {
   margin-top: .32em;
   font-size: clamp(13px, calc(13.2 * var(--unit)), 18px);
@@ -656,6 +673,7 @@ dialog a { display: inline-block; color: #842b18; text-decoration: underline; }
   }
 
   .service-content h2 { font-size: clamp(12px, 3.25vw, 19px); letter-spacing: -.035em; }
+  .service-content h2 a { justify-content: center; }
   .service-content p { font-size: clamp(11px, 2.85vw, 15px); }
   .service-description { display: none; }
   .service-description-mobile { display: block; }

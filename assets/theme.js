@@ -1,6 +1,6 @@
 (() => {
-  const darkStartsAt = 6;
-  const darkEndsAt = 18;
+  const darkStartsAt = 18;
+  const darkEndsAt = 6;
   const storageKey = 'elbellocubano-theme';
   const modes = ['auto', 'light', 'dark'];
   const root = document.documentElement;
@@ -19,7 +19,7 @@
     clearTimeout(timer);
     const now = new Date();
     const hour = now.getHours();
-    const scheduledDark = hour >= darkStartsAt && hour < darkEndsAt;
+    const scheduledDark = hour >= darkStartsAt || hour < darkEndsAt;
     const dark = preference === 'dark' || (preference === 'auto' && scheduledDark);
 
     root.dataset.theme = dark ? 'dark' : 'light';
@@ -27,7 +27,7 @@
 
     if (preference !== 'auto') return;
     const next = new Date(now);
-    if (hour >= darkEndsAt) next.setDate(now.getDate() + 1);
+    if (hour >= darkStartsAt) next.setDate(now.getDate() + 1);
     next.setHours(scheduledDark ? darkEndsAt : darkStartsAt, 0, 0, 0);
     timer = setTimeout(applyTheme, next - now);
   }
