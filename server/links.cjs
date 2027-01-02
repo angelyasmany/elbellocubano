@@ -284,11 +284,26 @@ async function adminHandler(req,res) {
     if(req.method==='GET') {
       if(action==='donation-total'){const saved=await read('ayuda-cuba-total.json',false);const cents=saved?.data?.cents??0;if(!Number.isSafeInteger(cents)||cents<0)throw fail(503,'El total no está disponible.');return json(res,200,{meta:1000,recaudado:cents/100});}
       if(action==='status')return json(res,200,{configured:!!state?.data.admin,authenticated:!!s,recoveryChannels:recovery.status().channels,...(s?{username:state.data.admin.username,csrf:s.csrf,role:'owner'}:{})});
-      if(action==='jobs-public'){const saved=await read('trabajos.json',false);const items=(saved?.data?.items||[]).filter(item=>item?.id&&item?.title&&item?.description&&item?.photoPath).map(item=>({id:item.id,title:item.title,description:item.description,photoUrl:'https://elbellocubano.com/api/enlaces?action=job-photo&id='+encodeURIComponent(item.id)}));res.setHeader('Access-Control-Allow-Origin','*');res.setHeader('Access-Control-Allow-Methods','GET, HEAD');return json(res,200,{items});}
-      if(action==='job-photo'){const saved=await read('trabajos.json',false);const item=(saved?.data?.items||[]).find(row=>row.id===String(req.query.id||''));if(!item?.photoPath)throw fail(404,'Imagen no disponible.');const photo=await blob.get(item.photoPath,{access:'private',useCache:false});if(!photo||photo.statusCode!==200)throw fail(404,'Imagen no disponible.');res.setHeader('Content-Type',photo.blob.contentType);res.setHeader('Content-Security-Policy',"default-src 'none'; sandbox");res.statusCode=200;return res.end(Buffer.from(await new Response(photo.stream).arrayBuffer()));}
+      if(action==='jobs-public'){
+        const saved=await read('trabajos.json',false);
+        const items=(saved?.data?.items||[]).filter(item=>item?.id&&item?.title&&item?.description&&(item?.photoPaths?.length||item?.photoPath)).map(item=>{
+          const photoPaths=Array.isArray(item.photoPaths)&&item.photoPaths.length?item.photoPaths:[item.photoPath];
+          const photoUrls=photoPaths.map((_,index)=>'https://elbellocubano.com/api/enlaces?action=job-photo&id='+encodeURIComponent(item.id)+'&index='+index);
+          return {id:item.id,title:item.title,description:item.description,photoUrl:photoUrls[0],photoUrls};
+        });
+        res.setHeader('Access-Control-Allow-Origin','*');res.setHeader('Access-Control-Allow-Methods','GET, HEAD');return json(res,200,{items});
+      }
+      if(action==='job-photo'){
+        const saved=await read('trabajos.json',false),item=(saved?.data?.items||[]).find(row=>row.id===String(req.query.id||''));
+        const photoPaths=Array.isArray(item?.photoPaths)&&item.photoPaths.length?item.photoPaths:(item?.photoPath?[item.photoPath]:[]);
+        const index=Number(req.query.index||0);if(!Number.isInteger(index)||index<0||index>=photoPaths.length)throw fail(404,'Imagen no disponible.');
+        const path=photoPaths[index];if(!path?.startsWith(ROOT+'job-photos/')||path.includes('..'))throw fail(404,'Imagen no disponible.');
+        const photo=await blob.get(path,{access:'private',useCache:false});if(!photo||photo.statusCode!==200)throw fail(404,'Imagen no disponible.');
+        res.setHeader('Content-Type',photo.blob.contentType);res.setHeader('Content-Security-Policy',"default-src 'none'; sandbox");res.statusCode=200;return res.end(Buffer.from(await new Response(photo.stream).arrayBuffer()));
+      }
       if(!s)throw fail(401,'Inicia sesión para continuar.');
       if(action==='recovery-settings')return json(res,200,recovery.status(state.data.admin));
-      if(action==='jobs'){const saved=await read('trabajos.json',false);const items=(saved?.data?.items||[]).map(item=>({id:item.id,title:item.title,description:item.description,photoUrl:'/api/enlaces?action=job-photo&id='+encodeURIComponent(item.id),createdAt:item.createdAt}));return json(res,200,{items});}
+      if(action==='jobs'){const saved=await read('trabajos.json',false);const items=(saved?.data?.items||[]).map(item=>{const photoPaths=Array.isArray(item.photoPaths)&&item.photoPaths.length?item.photoPaths:(item.photoPath?[item.photoPath]:[]);const photoUrls=photoPaths.map((_,index)=>'/api/enlaces?action=job-photo&id='+encodeURIComponent(item.id)+'&index='+index);return {id:item.id,title:item.title,description:item.description,photoUrl:photoUrls[0]||'',photoUrls,createdAt:item.createdAt};});return json(res,200,{items});}
       if(action==='brands')return json(res,200,{revision:state.data.revision,brands:state.data.brands.filter(b=>!b.deletedAt).map(publicBrand),trash:state.data.brands.filter(b=>b.deletedAt).map(publicBrand)});
       if(action==='global-statistics'){
         const period=Number(req.query.period||1);if(![1,7,30,90].includes(period))throw fail(400,'Período no válido.');
@@ -328,16 +343,20 @@ async function adminHandler(req,res) {
     if(action==='job-create'){
       const title=String(input.title||'').trim(),description=String(input.description||'').trim();
       if(title.length<2||title.length>100||description.length<5||description.length>1200)throw fail(400,'Escribe un título y una descripción válidos.');
-      const photo=decodeLogo(input.photo),id=crypto.randomUUID(),photoPath=ROOT+'job-photos/'+id+'.'+photo.extension;
-      await blob.put(photoPath,photo.bytes,{access:'private',contentType:photo.type,addRandomSuffix:false});
-      try{const old=await read('trabajos.json');const items=old?.data?.items||[];const next={version:1,items:[{id,title,description,photoPath,createdAt:new Date().toISOString()},...items]};await write('trabajos.json',next,old?.etag);return json(res,201,{ok:true,id});}
-      catch(err){try{await blob.del(photoPath);}catch{}throw err;}
+      if(!Array.isArray(input.photos)||input.photos.length<1||input.photos.length>4)throw fail(400,'Selecciona entre 1 y 4 imágenes.');
+      const photos=input.photos.map(decodeLogo);const id=crypto.randomUUID(),photoPaths=photos.map((photo,index)=>ROOT+'job-photos/'+id+'-'+index+'.'+photo.extension);
+      const uploaded=[];
+      try{
+        for(let index=0;index<photos.length;index++){const photo=photos[index];await blob.put(photoPaths[index],photo.bytes,{access:'private',contentType:photo.type,addRandomSuffix:false});uploaded.push(photoPaths[index]);}
+        const old=await read('trabajos.json');const items=old?.data?.items||[];const next={version:1,items:[{id,title,description,photoPaths,createdAt:new Date().toISOString()},...items]};await write('trabajos.json',next,old?.etag);return json(res,201,{ok:true,id});
+      }catch(err){for(const path of uploaded)try{await blob.del(path);}catch{}throw err;}
     }
     if(action==='job-delete'){
       const id=String(input.id||'');if(!id)throw fail(400,'No se encontró el trabajo.');
       const old=await read('trabajos.json');const items=old?.data?.items||[];const item=items.find(row=>row.id===id);if(!item)throw fail(404,'El trabajo ya no está disponible.');
       const next=items.filter(row=>row.id!==id);await write('trabajos.json',{version:1,items:next},old?.etag);
-      if(item.photoPath?.startsWith(ROOT+'job-photos/')&&!item.photoPath.includes('..'))try{await blob.del(item.photoPath);}catch{}
+      const paths=Array.isArray(item.photoPaths)?item.photoPaths:(item.photoPath?[item.photoPath]:[]);
+      for(const path of paths)if(path?.startsWith(ROOT+'job-photos/')&&!path.includes('..'))try{await blob.del(path);}catch{}
       return json(res,200,{ok:true});
     }
     if(action==='donation-correct'){

@@ -6,7 +6,7 @@ const panelUrl=new URL(location.href);
 const chatAttribution=panelUrl.searchParams.getAll('utm_source').filter(value=>value.toLowerCase()==='chatgpt.com');
 for(const value of chatAttribution)panelUrl.searchParams.delete('utm_source',value);
 if(location.hash||chatAttribution.length)history.replaceState(history.state,'',panelUrl.pathname+panelUrl.search);
-let csrf='',revision=0,brands=[],trash=[],currentView='brands',deleting=null,purgeTarget=null,purgeBusy=false,editing=null,personalMode=false,logoData,logoBusy=false,slugChanged=false,setupMode=false,toastTimer,jobPhotoData=null,jobItems=[];
+let csrf='',revision=0,brands=[],trash=[],currentView='brands',deleting=null,purgeTarget=null,purgeBusy=false,editing=null,personalMode=false,logoData,logoBusy=false,slugChanged=false,setupMode=false,toastTimer,jobPhotos=[],jobCoverIndex=0,jobItems=[];
 const show=(id,visible=true)=>{const node=$(id);node.hidden=!visible;if(node.parentElement?.classList.contains('password-field'))node.parentElement.hidden=!visible;};
 function toast(message){$('toast').textContent=message;show('toast');clearTimeout(toastTimer);toastTimer=setTimeout(()=>show('toast',false),5000);}
 function error(id,message){$(id).textContent=message;show(id,!!message);}
@@ -254,26 +254,43 @@ $('remove-logo').onclick=()=>{logoData=null;$('brand-logo').value='';$('preview-
 $('try-whatsapp').onclick=()=>{try{const contact=contactPayload(),recipient=contact.contactType==='username'?contact.whatsappUsername:contact.phone.slice(1);const target='https://wa.me/'+encodeURIComponent(recipient)+'?text='+encodeURIComponent($('brand-message').value);window.open(target,'_blank','noopener,noreferrer');}catch(e){error('editor-error',e.message);}};
 $('brand-form').addEventListener('submit',async e=>{e.preventDefault();if(logoBusy)return;error('editor-error','');$('save-brand').disabled=true;try{const data={revision,...(personalMode?{personal:true,personalAlias:$('personal-alias').value}:{}),id:$('brand-id').value||undefined,name:$('brand-name').value,slug:$('brand-slug').value.trim(),...contactPayload(),message:$('brand-message').value,active:$('brand-active').checked,...(logoData!==undefined?{logoData}:{})};await api('save',data);closeEditor();currentView='brands';await load();toast(personalMode?'Tu WhatsApp personal está guardado.':editing?'Cambios guardados. Tu enlace sigue siendo el mismo.':'Marca creada. Ya puedes copiar y compartir su enlace.');}catch(err){error('editor-error',err.message);if(err.status===409&&!['SLUG_IN_TRASH','SLUG_EXISTS'].includes(err.code)){await load();closeEditor();toast(err.message+' Abre la marca de nuevo para editarla.');}}finally{$('save-brand').disabled=false;}});
 async function prepareJobPhoto(file){
- if(!file)return;
- if(!['image/jpeg','image/png','image/webp'].includes(file.type))throw new Error('Elige una imagen PNG, JPG o WebP.');
- if(file.size>8*1024*1024)throw new Error('La imagen debe ocupar menos de 8 MB.');
+ if(!file)return null;
+ if(!['image/jpeg','image/png','image/webp'].includes(file.type))throw new Error('Elige imágenes PNG, JPG o WebP.');
+ if(file.size>8*1024*1024)throw new Error('Cada imagen debe ocupar menos de 8 MB.');
  const bitmap=await createImageBitmap(file);
  try{
-  const scale=Math.min(1,1400/Math.max(bitmap.width,bitmap.height));
-  const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
-  canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);
-  let data=canvas.toDataURL('image/webp',.8);if(data.length>300000)data=canvas.toDataURL('image/webp',.5);
-  if(data.length>330000)throw new Error('La imagen sigue siendo muy grande. Elige una imagen más sencilla.');
-  jobPhotoData=data;$('job-photo-preview').src=data;show('job-photo-preview');
+  let scale=Math.min(1,1400/Math.max(bitmap.width,bitmap.height)),data='';
+  for(let attempt=0;attempt<7;attempt++){
+   const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+   canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);
+   const quality=[.82,.68,.54,.4,.4,.4,.4][attempt];data=canvas.toDataURL('image/webp',quality);
+   if(data.length<=85000)return data;
+   scale*=.78;
+  }
+  throw new Error('Una imagen quedó demasiado pesada. Elige una imagen más sencilla.');
  }finally{bitmap.close();}
+}
+function renderJobPreviews(){
+ const area=$('job-photo-previews');area.replaceChildren();
+ if(!jobPhotos.length){area.hidden=true;return;}
+ area.hidden=false;
+ jobPhotos.forEach((data,index)=>{
+  const label=el('label','job-photo-choice'+(index===jobCoverIndex?' is-cover':''));
+  const image=el('img','job-photo-choice-image');image.src=data;image.alt='Imagen '+(index+1)+' del trabajo';
+  const radio=document.createElement('input');radio.type='radio';radio.name='job-cover';radio.value=String(index);radio.checked=index===jobCoverIndex;radio.setAttribute('aria-label','Usar imagen '+(index+1)+' como portada');
+  const caption=el('span','job-photo-choice-caption',index===jobCoverIndex?'Portada principal':'Elegir como portada');
+  label.append(image,radio,caption);area.append(label);
+ });
 }
 function renderJobs(){
  const list=$('jobs-list');list.replaceChildren();
  $('jobs-status').textContent=jobItems.length?jobItems.length+' trabajo'+(jobItems.length===1?'':'s')+' publicado'+(jobItems.length===1?'':'s')+'.':'Todavía no hay trabajos publicados.';
  for(const job of jobItems){
-  const card=el('article','job-admin-card'),photo=el('img','job-admin-photo');photo.src=job.photoUrl;photo.alt='Imagen de '+job.title;
+  const card=el('article','job-admin-card'),gallery=el('div','job-admin-gallery');
+  const urls=Array.isArray(job.photoUrls)&&job.photoUrls.length?job.photoUrls:[job.photoUrl];
+  urls.filter(Boolean).forEach((url,index)=>{const photo=el('img',index===0?'job-admin-photo is-cover':'job-admin-photo');photo.src=url;photo.alt=(index===0?'Portada del trabajo: ':'Imagen adicional de ')+job.title;gallery.append(photo);});
   const body=el('div','job-admin-copy'),title=el('h3','',job.title),description=el('p','',job.description);
-  const remove=el('button','button danger','Quitar publicación');remove.type='button';remove.dataset.removeJob=job.id;body.append(title,description,remove);card.append(photo,body);list.append(card);
+  const remove=el('button','button danger','Quitar publicación');remove.type='button';remove.dataset.removeJob=job.id;body.append(title,description,remove);card.append(gallery,body);list.append(card);
  }
 }
 async function loadJobs(){
@@ -281,12 +298,22 @@ async function loadJobs(){
  try{const data=await api('jobs');jobItems=data.items||[];renderJobs();}
  catch(err){$('jobs-status').textContent=err.message;}
 }
-$('job-photo').addEventListener('change',async event=>{error('job-error','');try{await prepareJobPhoto(event.target.files[0]);}catch(err){jobPhotoData=null;show('job-photo-preview',false);error('job-error',err.message);}});
+$('job-photos').addEventListener('change',async event=>{
+ error('job-error','');const files=Array.from(event.target.files||[]);
+ if(files.length>4){jobPhotos=[];jobCoverIndex=0;renderJobPreviews();event.target.value='';return error('job-error','Puedes agregar hasta 4 imágenes por trabajo.');}
+ try{jobPhotos=await Promise.all(files.map(prepareJobPhoto));jobCoverIndex=0;renderJobPreviews();}
+ catch(err){jobPhotos=[];jobCoverIndex=0;renderJobPreviews();event.target.value='';error('job-error',err.message);}
+});
+$('job-photo-previews').addEventListener('change',event=>{
+ const radio=event.target.closest('input[name="job-cover"]');if(!radio)return;
+ jobCoverIndex=Number(radio.value);renderJobPreviews();
+});
 $('job-form').addEventListener('submit',async event=>{
  event.preventDefault();error('job-error','');
- if(!jobPhotoData)return error('job-error','Selecciona una imagen para el trabajo.');
+ if(!jobPhotos.length)return error('job-error','Selecciona al menos una imagen para el trabajo.');
+ const photos=[jobPhotos[jobCoverIndex],...jobPhotos.filter((_,index)=>index!==jobCoverIndex)];
  const button=$('job-submit');button.disabled=true;$('job-message').textContent='Publicando…';
- try{await api('job-create',{title:$('job-title').value.trim(),description:$('job-description').value.trim(),photo:jobPhotoData});$('job-form').reset();jobPhotoData=null;show('job-photo-preview',false);$('job-message').textContent='Trabajo publicado.';await loadJobs();}
+ try{await api('job-create',{title:$('job-title').value.trim(),description:$('job-description').value.trim(),photos});$('job-form').reset();jobPhotos=[];jobCoverIndex=0;renderJobPreviews();$('job-message').textContent='Trabajo publicado.';await loadJobs();}
  catch(err){error('job-error',err.message);$('job-message').textContent='';}
  finally{button.disabled=false;}
 });
