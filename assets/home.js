@@ -1,24 +1,7 @@
-const homeLink = document.querySelector('.main-nav a[href="#inicio"]');
-const servicesLink = document.querySelector('.main-nav a[href="#servicios"]');
-const services = document.querySelector('#servicios');
-const stories = document.querySelector('#historias');
 const header = document.querySelector('.site-header');
 
 function updateHeader() {
   header.classList.toggle('is-scrolled', window.scrollY > 8);
-
-  const readingLine = header.offsetHeight + 40;
-  const current = services.getBoundingClientRect().top > readingLine
-    ? homeLink
-    : stories.getBoundingClientRect().top > readingLine ? servicesLink : null;
-
-  for (const link of [homeLink, servicesLink]) {
-    if (link === current) {
-      link.setAttribute('aria-current', 'location');
-    } else {
-      link.removeAttribute('aria-current');
-    }
-  }
 }
 
 window.addEventListener('scroll', updateHeader, { passive: true });

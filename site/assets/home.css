@@ -158,7 +158,6 @@ img { display: block; max-width: 100%; }
 }
 
 .main-nav a:hover { color: var(--rust); }
-.main-nav a[aria-current] { background: var(--green); color: #fffaf1; }
 .is-scrolled .brand {
   visibility: hidden;
   pointer-events: none;
@@ -267,7 +266,7 @@ img { display: block; max-width: 100%; }
   border-radius: 11px;
 }
 
-.service-photo img { aspect-ratio: 2; }
+.service-photo img { aspect-ratio: 1.65; }
 
 .service-content {
   padding: .62rem clamp(11px, calc(17 * var(--unit)), 23px) 1.6rem;
